@@ -32,6 +32,18 @@ export async function tenantFileFetch(path: string): Promise<Response> {
   return response;
 }
 
+/** Authenticated platform-wide response for marketing/admin exports that are not tenant scoped. */
+export async function globalFileFetch(path: string): Promise<Response> {
+  const token = getAccessToken();
+  const init: RequestInit = { headers: token ? { Authorization: `Bearer ${token}` } : undefined };
+  let response = await safeFetch(`${baseUrl(false)}${path}`, init);
+  if (response.status === 401 && token) {
+    await new Promise((resolve) => setTimeout(resolve, 400));
+    response = await safeFetch(`${baseUrl(false)}${path}`, init);
+  }
+  return response;
+}
+
 const TOKEN_KEY = "trn.accessToken";
 
 export function apiEnabled(): boolean {
@@ -230,6 +242,18 @@ export async function downloadFile(path: string, filename: string): Promise<void
     throw new ApiError(response.status, await readProblemMessage(response));
   }
 
+  const blob = await response.blob();
+  const url = URL.createObjectURL(blob);
+  const anchor = document.createElement("a");
+  anchor.href = url;
+  anchor.download = filename;
+  anchor.click();
+  URL.revokeObjectURL(url);
+}
+
+export async function downloadGlobalFile(path: string, filename: string): Promise<void> {
+  const response = await globalFileFetch(path);
+  if (!response.ok) throw new ApiError(response.status, await readProblemMessage(response));
   const blob = await response.blob();
   const url = URL.createObjectURL(blob);
   const anchor = document.createElement("a");

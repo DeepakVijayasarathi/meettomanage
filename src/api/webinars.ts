@@ -1,4 +1,4 @@
-import { apiFetchGlobal } from "@/lib/api";
+import { apiFetchGlobal, downloadGlobalFile } from "@/lib/api";
 import type { ApiPaged, ApiPlatformDemoRequest } from "@/api/marketing";
 
 const root = "/api/marketing/webinars";
@@ -14,6 +14,8 @@ export interface WebinarDetails {
   hostRole?: string | null;
   hostPhoto?: string | null;
   teamName?: string | null;
+  recordingUrl?: string | null;
+  replayPublished?: boolean;
 }
 
 export interface Webinar {
@@ -32,7 +34,7 @@ export const listWebinars = () => apiFetchGlobal<WebinarSummary[]>(root, undefin
 export const getWebinar = (slug: string) => apiFetchGlobal<Webinar>(`${root}/${encodeURIComponent(slug)}`, undefined, false);
 export const askWebinarQuestion = (slug: string, question: string) =>
   apiFetchGlobal<{ reply: string }>(`${root}/${encodeURIComponent(slug)}/questions`, { method: "POST", body: JSON.stringify({ question }) }, false);
-export const registerForWebinar = (slug: string, input: { fullName: string; workEmail: string; phone: string; academyName: string; visitorId?: string }) =>
+export const registerForWebinar = (slug: string, input: { fullName: string; workEmail: string; phone: string; academyName: string; visitorId?: string; source?: string; medium?: string }) =>
   apiFetchGlobal<{ joinUrl?: string } | undefined>(`${root}/${encodeURIComponent(slug)}/register`, { method: "POST", body: JSON.stringify(input) }, false);
 export const listManagedWebinars = () => apiFetchGlobal<Webinar[]>(`${root}/manage`);
 export type WebinarRegistration = Pick<ApiPlatformDemoRequest, "id" | "fullName" | "workEmail" | "phone" | "academyName" | "createdAtUtc">;
@@ -54,6 +56,8 @@ export interface WebinarAnalytics {
 }
 export const getWebinarAnalytics = (id: string) =>
   apiFetchGlobal<WebinarAnalytics>(`${root}/manage/${id}/analytics`);
+export const exportWebinarRegistrations = (id: string, slug: string) =>
+  downloadGlobalFile(`${root}/manage/${id}/registrations.csv`, `${slug}-registrations.csv`);
 export const saveWebinar = (input: WebinarInput, id?: string) => apiFetchGlobal<void>(
   id ? `${root}/manage/${id}` : `${root}/manage`,
   { method: id ? "PUT" : "POST", body: JSON.stringify(input) },

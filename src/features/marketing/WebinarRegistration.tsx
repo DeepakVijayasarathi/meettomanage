@@ -8,7 +8,7 @@ import { Seo } from "@/components/Seo";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { marketingVisitorId, resetFormVisible, trackFormVisible, trackMarketingEvent } from "@/lib/analytics";
+import { marketingAttribution, marketingVisitorId, resetFormVisible, trackFormVisible, trackMarketingEvent } from "@/lib/analytics";
 import { apiEnabled, userMessage } from "@/lib/api";
 import { useLightBrandScope } from "@/lib/theme";
 import { localWebinarTime, readWebinarSchedule, webinarCalendarUrl, type WebinarSchedule } from "@/lib/webinarCalendar";
@@ -109,6 +109,7 @@ function RegistrationForm({ webinar }: { webinar?: Webinar }) {
         `${timeFormatter.format(schedule.startsAt)} to ${timeFormatter.format(schedule.endsAt)}`
   );
   const closed = Boolean(webinar && schedule && schedule.endsAt.getTime() <= Date.now());
+  const replayUrl = closed && details?.replayPublished && /^https:\/\//i.test(details.recordingUrl ?? "") ? details.recordingUrl! : undefined;
   const registrationUrl = new URL(webinar ? webinarPath(webinar.slug) : window.location.pathname, window.location.origin);
   if (schedule && !webinar) {
     registrationUrl.searchParams.set("start", schedule.startsAt.toISOString());
@@ -156,7 +157,8 @@ function RegistrationForm({ webinar }: { webinar?: Webinar }) {
     setError("");
     setSubmitting(true);
     try {
-      const contact = { fullName, workEmail, phone, academyName, visitorId: marketingVisitorId() };
+      const attribution = marketingAttribution();
+      const contact = { fullName, workEmail, phone, academyName, visitorId: marketingVisitorId(), source: attribution.utmSource ?? attribution.referrerHost, medium: attribution.utmMedium };
       if (webinar) {
         const confirmation = await registerForWebinar(webinar.slug, contact);
         if (confirmation?.joinUrl && /^https:\/\/[^\s/]+\//i.test(confirmation.joinUrl)) setJoinUrl(confirmation.joinUrl);
@@ -254,6 +256,7 @@ function RegistrationForm({ webinar }: { webinar?: Webinar }) {
                   </div>
                 </dl>
               )}
+              {replayUrl && <a href={replayUrl} target="_blank" rel="noopener noreferrer" onClick={() => trackMarketingEvent("content_cta_clicked", registrationUrl.pathname, "webinar-replay")} className="mt-5 inline-flex min-h-12 items-center gap-2 rounded-lg bg-[#B53B0C] px-5 font-bold text-white hover:bg-[#913009]"><Video className="h-5 w-5" /> Watch the webinar replay</a>}
               {academyWebinar && (
                 <>
                   <p className="mt-4 text-base text-[#5F4A40]">For teachers, tutors, coaches, and academy owners.</p>

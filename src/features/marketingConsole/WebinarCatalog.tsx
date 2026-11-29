@@ -1,8 +1,8 @@
 import { useState, type FormEvent } from "react";
 import { Link, useHref } from "react-router-dom";
-import { BarChart3, CalendarDays, CalendarPlus, CheckCircle2, Clock3, Copy, ExternalLink, ImagePlus, MonitorPlay, Radio, Search, Sparkles, Trash2, UserRound, UsersRound } from "lucide-react";
-import { Bar, BarChart, CartesianGrid, Cell, Pie, PieChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
-import { createWebinarAttendeeLink, getWebinarAnalytics, listManagedWebinars, listWebinarRegistrations, saveWebinar, startWebinar, type Webinar, type WebinarAnalytics } from "@/api/webinars";
+import { BarChart3, CalendarDays, CalendarPlus, CheckCircle2, Clock3, Copy, Download, ExternalLink, ImagePlus, MonitorPlay, Radio, Search, Sparkles, Trash2, UserRound, UsersRound } from "lucide-react";
+import { Bar, BarChart, CartesianGrid, Cell, Line, LineChart, Pie, PieChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
+import { createWebinarAttendeeLink, exportWebinarRegistrations, getWebinarAnalytics, listManagedWebinars, listWebinarRegistrations, saveWebinar, startWebinar, type Webinar, type WebinarAnalytics } from "@/api/webinars";
 import { useApiData } from "@/api/hooks";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -112,6 +112,7 @@ export default function WebinarCatalog() {
         title, excerpt, description, benefits: value("benefits"), offers: value("offers"),
         start: start.toISOString(), end: end.toISOString(), isPublished: publish, bannerImage: banner,
         hostName: value("hostName"), hostRole: value("hostRole"), teamName: value("teamName"), hostPhoto,
+        recordingUrl: value("recordingUrl"), replayPublished: form.get("replayPublished") === "on",
       }, editing?.id);
       reload();
       setEditing(undefined);
@@ -197,6 +198,12 @@ export default function WebinarCatalog() {
               <label className="block space-y-1 text-sm">Starts in your time zone<Input type="datetime-local" name="start" required defaultValue={localInput(details ? new Date(details.start) : undefined)} /></label>
               <label className="block space-y-1 text-sm">Ends in your time zone<Input type="datetime-local" name="end" required defaultValue={localInput(details ? new Date(details.end) : undefined)} /></label>
             </div>
+            <fieldset className="space-y-3 rounded-xl border bg-muted/20 p-4">
+              <legend className="px-1 text-sm font-medium">Recording and replay</legend>
+              <label className="block space-y-1 text-sm">Recording URL<Input type="url" name="recordingUrl" maxLength={500} defaultValue={details?.recordingUrl ?? ""} placeholder="https://…" /></label>
+              <label className="flex items-center gap-2 text-sm"><input type="checkbox" name="replayPublished" defaultChecked={details?.replayPublished} className="h-4 w-4 rounded border" /> Publish replay on the webinar page</label>
+              <p className="text-xs text-muted-foreground">Use an HTTPS YouTube, Vimeo, or hosted recording link. Publishing makes it visible after the live session.</p>
+            </fieldset>
             <div className="flex flex-wrap gap-2">
               <Button type="submit" value="publish" disabled={saving || readingImage}>{editing?.isPublished ? "Update published webinar" : "Publish webinar"}</Button>
               <Button type="submit" variant="outline" disabled={saving || readingImage}>{editing?.isPublished ? "Unpublish and save draft" : "Save draft"}</Button>
@@ -262,6 +269,12 @@ function WebinarOverview({ webinars, counts, countsLoading }: { webinars: Webina
   const nextWebinar = webinars
     .filter((webinar) => webinar.isPublished && new Date(webinar.details.start).getTime() > now)
     .sort((a, b) => new Date(a.details.start).getTime() - new Date(b.details.start).getTime())[0];
+  const dailyMap = new Map<string, number>();
+  counts.forEach((webinar) => webinar.dailyRegistrations.forEach((point) => dailyMap.set(point.date.slice(0, 10), (dailyMap.get(point.date.slice(0, 10)) ?? 0) + point.count)));
+  const dailyTrend = [...dailyMap].sort(([a], [b]) => a.localeCompare(b)).map(([date, registrations]) => ({ date, registrations }));
+  const sourceMap = new Map<string, number>();
+  counts.forEach((webinar) => webinar.sources.forEach((source) => sourceMap.set(source.name, (sourceMap.get(source.name) ?? 0) + source.count)));
+  const acquisitionSources = [...sourceMap].sort((a, b) => b[1] - a[1]).slice(0, 6).map(([name, value]) => ({ name, value }));
 
   return (
     <>
@@ -308,6 +321,10 @@ function WebinarOverview({ webinars, counts, countsLoading }: { webinars: Webina
           </div>
         </CardContent>
       </Card>
+      <div className="grid gap-4 lg:grid-cols-[1.5fr_1fr]">
+        <Card><CardHeader className="pb-2"><CardTitle className="text-base">Registration momentum</CardTitle><p className="text-xs text-muted-foreground">Saved registrations by day across all webinars.</p></CardHeader><CardContent>{dailyTrend.length ? <div className="h-52"><ResponsiveContainer width="100%" height="100%"><LineChart data={dailyTrend} margin={{ top: 8, right: 12, left: -20, bottom: 0 }}><CartesianGrid vertical={false} strokeDasharray="3 3" className="stroke-border" /><XAxis dataKey="date" tickLine={false} axisLine={false} tick={{ fontSize: 10 }} tickFormatter={(date) => new Date(`${date}T00:00:00`).toLocaleDateString(undefined, { month: "short", day: "numeric" })} /><YAxis allowDecimals={false} tickLine={false} axisLine={false} tick={{ fontSize: 10 }} /><Tooltip labelFormatter={(date) => new Date(`${date}T00:00:00`).toLocaleDateString()} formatter={(value) => [`${value} registrations`, "Registrations"]} /><Line type="monotone" dataKey="registrations" stroke="#7C3AED" strokeWidth={3} dot={{ r: 4, fill: "#EC4899", strokeWidth: 0 }} activeDot={{ r: 6 }} /></LineChart></ResponsiveContainer></div> : <p className="flex h-52 items-center justify-center text-sm text-muted-foreground">Registration trends will appear after the first signup.</p>}</CardContent></Card>
+        <Card><CardHeader className="pb-2"><CardTitle className="text-base">Acquisition sources</CardTitle><p className="text-xs text-muted-foreground">Where webinar landing visitors came from.</p></CardHeader><CardContent>{acquisitionSources.length ? <div className="grid h-52 grid-cols-[8rem_1fr] items-center"><ResponsiveContainer width="100%" height="100%"><PieChart><Pie data={acquisitionSources} dataKey="value" nameKey="name" innerRadius={38} outerRadius={58} paddingAngle={3} stroke="none">{acquisitionSources.map((source, index) => <Cell key={source.name} fill={WEBINAR_COLORS[index % WEBINAR_COLORS.length]} />)}</Pie><Tooltip /></PieChart></ResponsiveContainer><div className="space-y-2">{acquisitionSources.map((source, index) => <div key={source.name} className="flex items-center gap-2 text-xs"><span className="h-2.5 w-2.5 rounded-full" style={{ backgroundColor: WEBINAR_COLORS[index % WEBINAR_COLORS.length] }} /><span className="min-w-0 flex-1 truncate text-muted-foreground">{source.name}</span><b>{source.value}</b></div>)}</div></div> : <p className="flex h-52 items-center justify-center text-sm text-muted-foreground">Source data will appear with tracked visitors.</p>}</CardContent></Card>
+      </div>
     </>
   );
 }
@@ -422,6 +439,14 @@ function WebinarRow({ webinar, analytics, countsLoading, disabled, onEdit }: { w
 
 function WebinarRegistrations({ webinar }: { webinar: Webinar }) {
   const [page, setPage] = useState(1);
+  const [exporting, setExporting] = useState(false);
+  const [exportError, setExportError] = useState("");
+  async function exportCsv() {
+    setExporting(true); setExportError("");
+    try { await exportWebinarRegistrations(webinar.id, webinar.slug); }
+    catch (error) { setExportError(userMessage(error, "Could not export registrations.")); }
+    finally { setExporting(false); }
+  }
   return (
     <Dialog onOpenChange={(open) => { if (open) setPage(1); }}>
       <DialogTrigger asChild><Button size="sm" variant="outline">Registrations</Button></DialogTrigger>
@@ -430,6 +455,8 @@ function WebinarRegistrations({ webinar }: { webinar: Webinar }) {
           <DialogTitle>Webinar registrations</DialogTitle>
           <DialogDescription>{webinar.title}</DialogDescription>
         </DialogHeader>
+        <div className="flex items-center justify-between gap-3"><p className="text-xs text-muted-foreground">Export includes contact, acquisition source, CRM status and owner.</p><Button size="sm" variant="outline" disabled={exporting} onClick={exportCsv}><Download className="h-4 w-4" />{exporting ? "Exporting…" : "Export CSV"}</Button></div>
+        {exportError && <p role="alert" className="text-sm text-destructive">{exportError}</p>}
         <RegistrationPage key={page} webinarId={webinar.id} page={page} onPageChange={setPage} />
       </DialogContent>
     </Dialog>
