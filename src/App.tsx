@@ -519,6 +519,7 @@ export default function App() {
               <Route path="blog-posts" element={<MarketingBlogPosts />} />
               <Route path="seo" element={<MarketingSeo />} />
               <Route path="tracking" element={<MarketingAnalytics />} />
+              <Route path="settings" element={<MarketingAutomation />} />
             </Route>
 
             {/* Founder Dashboard ("executive"): a Sub Admin persona (RoleDefinition

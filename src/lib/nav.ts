@@ -183,6 +183,12 @@ const MARKETING_NAV: NavSection[] = [
       { label: "Tracking tags", to: "/marketing/tracking", icon: BarChart3 },
     ],
   },
+  {
+    title: "Configuration",
+    items: [
+      { label: "Settings", to: "/marketing/settings", icon: Settings },
+    ],
+  },
 ];
 
 export const TEACHER_NAV: NavSection[] = [

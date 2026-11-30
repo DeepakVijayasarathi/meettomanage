@@ -34,6 +34,7 @@ export default function WebinarCatalog() {
   const smtp = useApiData(getWebinarSmtp, { isEnabled: false, host: "", port: 587, username: "", fromAddress: "", useTls: true, passwordConfigured: false }, undefined, { cacheKey: "webinar-smtp", ttlMs: 30_000 });
   const [smtpTestTo, setSmtpTestTo] = useState("");
   const [smtpFeedback, setSmtpFeedback] = useState("");
+  const [smtpSaving, setSmtpSaving] = useState(false);
   const details = editing?.details;
   const hosts = webinarHosts(editing);
   const now = Date.now();
@@ -111,11 +112,6 @@ export default function WebinarCatalog() {
     setSaving(true);
     setSaveError("");
     try {
-      await saveWebinarSmtp({
-        isEnabled: form.get("smtpEnabled") === "on", host: value("smtpHost"), port: Number(form.get("smtpPort") ?? 587),
-        username: value("smtpUsername"), password: value("smtpPassword") || undefined, fromAddress: value("smtpFromAddress"),
-        useTls: form.get("smtpUseTls") === "on",
-      });
       await saveWebinar({
         title, excerpt, description, benefits: value("benefits"), offers: value("offers"),
         start: start.toISOString(), end: end.toISOString(), isPublished: publish, bannerImage: banner,
@@ -141,6 +137,18 @@ export default function WebinarCatalog() {
     } finally {
       setSaving(false);
     }
+  }
+
+  async function saveSmtp(formElement: HTMLFormElement) {
+    const form = new FormData(formElement);
+    const read = (key: string) => String(form.get(key) ?? "").trim();
+    setSmtpSaving(true); setSmtpFeedback("");
+    try {
+      await saveWebinarSmtp({ isEnabled: form.get("smtpEnabled") === "on", host: read("smtpHost"), port: Number(form.get("smtpPort") ?? 587),
+        username: read("smtpUsername"), password: read("smtpPassword") || undefined, fromAddress: read("smtpFromAddress"), useTls: form.get("smtpUseTls") === "on" });
+      setSmtpFeedback("SMTP settings saved. You can now send a test email."); smtp.reload();
+    } catch (err) { setSmtpFeedback(userMessage(err, "Could not save SMTP settings.")); }
+    finally { setSmtpSaving(false); }
   }
 
   return (
@@ -237,6 +245,7 @@ export default function WebinarCatalog() {
                     <label className="space-y-1 text-xs text-muted-foreground sm:col-span-2">From address<Input type="email" name="smtpFromAddress" maxLength={255} defaultValue={smtp.data?.fromAddress ?? ""} placeholder="webinars@yourdomain.com" /></label>
                   </div>
                   <label className="flex items-center gap-2 text-sm"><input type="checkbox" name="smtpUseTls" defaultChecked={smtp.data?.useTls ?? true} className="h-4 w-4 rounded border" /> Use TLS (recommended)</label>
+                  <Button type="button" variant="outline" disabled={smtpSaving} onClick={(event) => { const form = event.currentTarget.form; if (form) void saveSmtp(form); }}>{smtpSaving ? "Saving SMTP…" : "Save SMTP settings"}</Button>
                   <div className="flex flex-wrap gap-2"><Input type="email" value={smtpTestTo} onChange={(event) => setSmtpTestTo(event.target.value)} placeholder="Test recipient email" className="max-w-xs" /><Button type="button" variant="outline" disabled={!smtpTestTo} onClick={async () => { try { const result = await testWebinarSmtp(smtpTestTo); setSmtpFeedback(result.message); } catch (err) { setSmtpFeedback(userMessage(err, "Test email failed.")); } }}>Send test email</Button></div>
                   {smtpFeedback && <p role="status" className="text-xs text-muted-foreground">{smtpFeedback}</p>}
                   <p className="text-xs text-muted-foreground">The password is never returned to the browser. Saving a blank password keeps the existing credential.</p>

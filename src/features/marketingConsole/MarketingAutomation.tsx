@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { Link } from "react-router-dom";
+import { Link, useLocation } from "react-router-dom";
 import { CalendarCheck2, Flame, Loader2, Mail, Play, Timer, UserCheck, Workflow } from "lucide-react";
 import { PageHeader } from "@/components/PageHeader";
 import { InlineAlert } from "@/components/InlineAlert";
@@ -44,18 +44,25 @@ const hours = (v: number | null) => v === null ? "–" : v < 1 ? `${Math.round(v
 
 /** Marketing console → Lead automation: the lifecycle funnel, what the automations did, and their switches. */
 export default function MarketingAutomation() {
+  const settingsView = useLocation().pathname.endsWith("/settings");
   const { toast } = useToast();
   const live = apiEnabled();
   const [days, setDays] = useState(90);
   const { data, loading, error, reload } = useApiData(() => getLeadAutomation(days), EMPTY, EMPTY, { cacheKey: `lead-automation-${days}`, ttlMs: 30_000 });
   const [settings, setSettings] = useState<Record<string, string>>({});
   const [bookingUrl, setBookingUrl] = useState("");
+  const [alertRecipients, setAlertRecipients] = useState("");
+  const [dayReminderHours, setDayReminderHours] = useState("24");
+  const [finalReminderMinutes, setFinalReminderMinutes] = useState("60");
   const [saving, setSaving] = useState<string | null>(null);
   const [running, setRunning] = useState(false);
 
   useEffect(() => {
     setSettings(data.settings);
     setBookingUrl(data.settings["leadAutomation.bookingUrl"] ?? "");
+    setAlertRecipients(data.settings["leadAutomation.leadAlertRecipients"] ?? "");
+    setDayReminderHours(data.settings["leadAutomation.demoReminderDayHours"] ?? "24");
+    setFinalReminderMinutes(data.settings["leadAutomation.demoReminderFinalMinutes"] ?? "60");
   }, [data.settings]);
 
   async function save(values: Record<string, string>, label: string) {
@@ -84,8 +91,8 @@ export default function MarketingAutomation() {
     <div>
       <PageHeader
         eyebrow="Marketing"
-        title="Lead automation"
-        description="What happens to a lead from the first enquiry to a paying academy, and what ran automatically. Move leads through demo stages from Demo Requests."
+        title={settingsView ? "Marketing settings" : "Lead automation"}
+        description={settingsView ? "Configure demo and webinar email delivery, reminder rules, templates, and lifecycle automation." : "What happens to a lead from the first enquiry to a paying academy, and what ran automatically. Move leads through demo stages from Demo Requests."}
         actions={<div className="flex gap-2">
           <select aria-label="Period" className="h-10 rounded-md border bg-background px-3 text-sm" value={days} onChange={(e) => setDays(Number(e.target.value))}>
             <option value={30}>Last 30 days</option><option value={90}>Last 90 days</option><option value={180}>Last 6 months</option><option value={365}>Last 12 months</option>
@@ -184,6 +191,23 @@ export default function MarketingAutomation() {
         <div className="mt-4 rounded-lg bg-muted/50 p-3 text-xs text-muted-foreground">
           Academy accounts also get two automatic e-mails from the platform: setup help when a trial has no students or classes after 2 days, and a review and referral request after 60 days of active paid use. Edit or switch them off under Platform → Email templates (<code>trial_setup_help</code>, <code>review_request</code>).
         </div>
+      </section>
+
+      <section className="mb-6 rounded-xl border bg-card p-5">
+        <h2 className="font-semibold">Demo email delivery rules</h2>
+        <p className="mb-4 text-xs text-muted-foreground">These values are read from saved configuration for every new request and scheduled automation run.</p>
+        <div className="grid gap-4 lg:grid-cols-2">
+          <label className="space-y-1 text-sm">Team alert recipients<Input value={alertRecipients} onChange={(e) => setAlertRecipients(e.target.value)} placeholder="sales@example.com, owner@example.com" /><span className="block text-xs text-muted-foreground">Comma-separated. The assigned owner is also notified.</span></label>
+          <div className="grid grid-cols-2 gap-3">
+            <label className="space-y-1 text-sm">Advance reminder (hours)<Input type="number" min={2} max={168} value={dayReminderHours} onChange={(e) => setDayReminderHours(e.target.value)} /></label>
+            <label className="space-y-1 text-sm">Final reminder (minutes)<Input type="number" min={10} max={180} value={finalReminderMinutes} onChange={(e) => setFinalReminderMinutes(e.target.value)} /></label>
+          </div>
+        </div>
+        <Button className="mt-3" size="sm" variant="outline" disabled={saving !== null} onClick={() => void save({
+          "leadAutomation.leadAlertRecipients": alertRecipients,
+          "leadAutomation.demoReminderDayHours": dayReminderHours,
+          "leadAutomation.demoReminderFinalMinutes": finalReminderMinutes,
+        }, "delivery-rules")}>{saving === "delivery-rules" && <Loader2 className="h-4 w-4 animate-spin" />}Save delivery rules</Button>
       </section>
 
       <section className="mb-6 rounded-xl border bg-card p-5">
