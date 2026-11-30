@@ -2,7 +2,7 @@ import { useState, type FormEvent } from "react";
 import { Link, useHref } from "react-router-dom";
 import { BarChart3, CalendarDays, CalendarPlus, CheckCircle2, Clock3, Copy, Download, ExternalLink, ImagePlus, MonitorPlay, Radio, Search, Sparkles, Trash2, UserRound, UsersRound } from "lucide-react";
 import { Bar, BarChart, CartesianGrid, Cell, Line, LineChart, Pie, PieChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
-import { createWebinarAttendeeLink, exportWebinarRegistrations, getWebinarAnalytics, listManagedWebinars, listWebinarRegistrations, saveWebinar, startWebinar, type Webinar, type WebinarAnalytics } from "@/api/webinars";
+import { createWebinarAttendeeLink, exportWebinarRegistrations, getWebinarAnalytics, getWebinarSmtp, listManagedWebinars, listWebinarRegistrations, saveWebinar, saveWebinarSmtp, startWebinar, testWebinarSmtp, type Webinar, type WebinarAnalytics } from "@/api/webinars";
 import { useApiData } from "@/api/hooks";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -31,6 +31,9 @@ export default function WebinarCatalog() {
   const [hostPhotoError, setHostPhotoError] = useState("");
   const [catalogQuery, setCatalogQuery] = useState("");
   const [catalogFilter, setCatalogFilter] = useState<"all" | "upcoming" | "draft" | "completed">("all");
+  const smtp = useApiData(getWebinarSmtp, { isEnabled: false, host: "", port: 587, username: "", fromAddress: "", useTls: true, passwordConfigured: false }, undefined, { cacheKey: "webinar-smtp", ttlMs: 30_000 });
+  const [smtpTestTo, setSmtpTestTo] = useState("");
+  const [smtpFeedback, setSmtpFeedback] = useState("");
   const details = editing?.details;
   const hosts = webinarHosts(editing);
   const now = Date.now();
@@ -108,11 +111,27 @@ export default function WebinarCatalog() {
     setSaving(true);
     setSaveError("");
     try {
+      await saveWebinarSmtp({
+        isEnabled: form.get("smtpEnabled") === "on", host: value("smtpHost"), port: Number(form.get("smtpPort") ?? 587),
+        username: value("smtpUsername"), password: value("smtpPassword") || undefined, fromAddress: value("smtpFromAddress"),
+        useTls: form.get("smtpUseTls") === "on",
+      });
       await saveWebinar({
         title, excerpt, description, benefits: value("benefits"), offers: value("offers"),
         start: start.toISOString(), end: end.toISOString(), isPublished: publish, bannerImage: banner,
         hostName: value("hostName"), hostRole: value("hostRole"), teamName: value("teamName"), hostPhoto,
         recordingUrl: value("recordingUrl"), replayPublished: form.get("replayPublished") === "on",
+        confirmationEmailEnabled: form.get("confirmationEmailEnabled") === "on",
+        dayReminderEnabled: form.get("dayReminderEnabled") === "on",
+        hourReminderEnabled: form.get("hourReminderEnabled") === "on",
+        followUpEmailEnabled: form.get("followUpEmailEnabled") === "on",
+        dayReminderHours: Number(form.get("dayReminderHours") ?? 24),
+        finalReminderMinutes: Number(form.get("finalReminderMinutes") ?? 60),
+        followUpDelayHours: Number(form.get("followUpDelayHours") ?? 2),
+        confirmationSubject: value("confirmationSubject"), confirmationBody: value("confirmationBody"),
+        advanceReminderSubject: value("advanceReminderSubject"), advanceReminderBody: value("advanceReminderBody"),
+        finalReminderSubject: value("finalReminderSubject"), finalReminderBody: value("finalReminderBody"),
+        followUpSubject: value("followUpSubject"), followUpBody: value("followUpBody"),
       }, editing?.id);
       reload();
       setEditing(undefined);
@@ -203,6 +222,59 @@ export default function WebinarCatalog() {
               <label className="block space-y-1 text-sm">Recording URL<Input type="url" name="recordingUrl" maxLength={500} defaultValue={details?.recordingUrl ?? ""} placeholder="https://…" /></label>
               <label className="flex items-center gap-2 text-sm"><input type="checkbox" name="replayPublished" defaultChecked={details?.replayPublished} className="h-4 w-4 rounded border" /> Publish replay on the webinar page</label>
               <p className="text-xs text-muted-foreground">Use an HTTPS YouTube, Vimeo, or hosted recording link. Publishing makes it visible after the live session.</p>
+            </fieldset>
+            <fieldset className="space-y-4 rounded-xl border bg-muted/20 p-4">
+              <legend className="px-1 text-sm font-medium">Email automation</legend>
+              <details className="rounded-lg border bg-background p-3">
+                <summary className="cursor-pointer text-sm font-medium">Webinar SMTP delivery</summary>
+                <div className="mt-3 space-y-3">
+                  <label className="flex items-center gap-2 text-sm"><input type="checkbox" name="smtpEnabled" defaultChecked={smtp.data?.isEnabled} className="h-4 w-4 rounded border" /> Enable SMTP email delivery</label>
+                  <div className="grid gap-3 sm:grid-cols-2">
+                    <label className="space-y-1 text-xs text-muted-foreground">SMTP host<Input name="smtpHost" maxLength={255} defaultValue={smtp.data?.host ?? ""} placeholder="smtp.example.com" /></label>
+                    <label className="space-y-1 text-xs text-muted-foreground">Port<Input type="number" name="smtpPort" min={1} max={65535} defaultValue={smtp.data?.port ?? 587} /></label>
+                    <label className="space-y-1 text-xs text-muted-foreground">Username<Input name="smtpUsername" autoComplete="off" maxLength={255} defaultValue={smtp.data?.username ?? ""} /></label>
+                    <label className="space-y-1 text-xs text-muted-foreground">Password<Input type="password" name="smtpPassword" autoComplete="new-password" maxLength={255} placeholder={smtp.data?.passwordConfigured ? "Saved — leave blank to keep" : "SMTP password"} /></label>
+                    <label className="space-y-1 text-xs text-muted-foreground sm:col-span-2">From address<Input type="email" name="smtpFromAddress" maxLength={255} defaultValue={smtp.data?.fromAddress ?? ""} placeholder="webinars@yourdomain.com" /></label>
+                  </div>
+                  <label className="flex items-center gap-2 text-sm"><input type="checkbox" name="smtpUseTls" defaultChecked={smtp.data?.useTls ?? true} className="h-4 w-4 rounded border" /> Use TLS (recommended)</label>
+                  <div className="flex flex-wrap gap-2"><Input type="email" value={smtpTestTo} onChange={(event) => setSmtpTestTo(event.target.value)} placeholder="Test recipient email" className="max-w-xs" /><Button type="button" variant="outline" disabled={!smtpTestTo} onClick={async () => { try { const result = await testWebinarSmtp(smtpTestTo); setSmtpFeedback(result.message); } catch (err) { setSmtpFeedback(userMessage(err, "Test email failed.")); } }}>Send test email</Button></div>
+                  {smtpFeedback && <p role="status" className="text-xs text-muted-foreground">{smtpFeedback}</p>}
+                  <p className="text-xs text-muted-foreground">The password is never returned to the browser. Saving a blank password keeps the existing credential.</p>
+                </div>
+              </details>
+              <p className="text-xs text-muted-foreground">Choose which messages registrants receive and when. Existing webinars default to all messages enabled.</p>
+              <label className="flex items-start gap-2 text-sm"><input type="checkbox" name="confirmationEmailEnabled" defaultChecked={details?.confirmationEmailEnabled ?? true} className="mt-0.5 h-4 w-4 rounded border" /><span><strong>Registration confirmation</strong><span className="block text-xs font-normal text-muted-foreground">Send immediately with webinar details and the attendee joining link.</span></span></label>
+              <div className="grid gap-3 rounded-lg border bg-background p-3 sm:grid-cols-[1fr_10rem] sm:items-center">
+                <label className="flex items-start gap-2 text-sm"><input type="checkbox" name="dayReminderEnabled" defaultChecked={details?.dayReminderEnabled ?? true} className="mt-0.5 h-4 w-4 rounded border" /><span><strong>Advance reminder</strong><span className="block text-xs font-normal text-muted-foreground">Remind each registrant before the final reminder window.</span></span></label>
+                <label className="space-y-1 text-xs text-muted-foreground">Hours before<Input type="number" name="dayReminderHours" min={2} max={168} required defaultValue={details?.dayReminderHours ?? 24} /></label>
+              </div>
+              <div className="grid gap-3 rounded-lg border bg-background p-3 sm:grid-cols-[1fr_10rem] sm:items-center">
+                <label className="flex items-start gap-2 text-sm"><input type="checkbox" name="hourReminderEnabled" defaultChecked={details?.hourReminderEnabled ?? true} className="mt-0.5 h-4 w-4 rounded border" /><span><strong>Final reminder</strong><span className="block text-xs font-normal text-muted-foreground">Send a starting-soon message close to the event.</span></span></label>
+                <label className="space-y-1 text-xs text-muted-foreground">Minutes before<Input type="number" name="finalReminderMinutes" min={10} max={180} required defaultValue={details?.finalReminderMinutes ?? 60} /></label>
+              </div>
+              <div className="grid gap-3 rounded-lg border bg-background p-3 sm:grid-cols-[1fr_10rem] sm:items-center">
+                <label className="flex items-start gap-2 text-sm"><input type="checkbox" name="followUpEmailEnabled" defaultChecked={details?.followUpEmailEnabled ?? true} className="mt-0.5 h-4 w-4 rounded border" /><span><strong>Post-webinar follow-up</strong><span className="block text-xs font-normal text-muted-foreground">Thank registrants, share the published replay, and offer a demo.</span></span></label>
+                <label className="space-y-1 text-xs text-muted-foreground">Hours after<Input type="number" name="followUpDelayHours" min={0} max={168} required defaultValue={details?.followUpDelayHours ?? 2} /></label>
+              </div>
+              <p className="text-xs text-muted-foreground">SMTP must be configured, and webinar reminders use the global “Demo reminders” automation switch.</p>
+              <details className="rounded-lg border bg-background p-3">
+                <summary className="cursor-pointer text-sm font-medium">Advanced email templates</summary>
+                <div className="mt-3 space-y-4">
+                  <p className="text-xs text-muted-foreground">Available variables: {"{{name}}"}, {"{{title}}"}, {"{{start}}"}, {"{{webinarUrl}}"}, {"{{joinUrl}}"}, {"{{replayUrl}}"}. HTML is supported in message bodies. Leave any field blank to use the default.</p>
+                  {[
+                    ["Confirmation", "confirmationSubject", "confirmationBody", details?.confirmationSubject, details?.confirmationBody],
+                    ["Advance reminder", "advanceReminderSubject", "advanceReminderBody", details?.advanceReminderSubject, details?.advanceReminderBody],
+                    ["Final reminder", "finalReminderSubject", "finalReminderBody", details?.finalReminderSubject, details?.finalReminderBody],
+                    ["Follow-up", "followUpSubject", "followUpBody", details?.followUpSubject, details?.followUpBody],
+                  ].map(([label, subjectName, bodyName, subject, body]) => (
+                    <fieldset key={subjectName} className="space-y-2 rounded-lg border p-3">
+                      <legend className="px-1 text-sm font-medium">{label}</legend>
+                      <label className="block space-y-1 text-xs text-muted-foreground">Subject<Input name={String(subjectName)} maxLength={180} defaultValue={String(subject ?? "")} placeholder="Use default subject" /></label>
+                      <label className="block space-y-1 text-xs text-muted-foreground">HTML message<Textarea name={String(bodyName)} maxLength={8000} rows={5} defaultValue={String(body ?? "")} placeholder="Use default branded message" /></label>
+                    </fieldset>
+                  ))}
+                </div>
+              </details>
             </fieldset>
             <div className="flex flex-wrap gap-2">
               <Button type="submit" value="publish" disabled={saving || readingImage}>{editing?.isPublished ? "Update published webinar" : "Publish webinar"}</Button>

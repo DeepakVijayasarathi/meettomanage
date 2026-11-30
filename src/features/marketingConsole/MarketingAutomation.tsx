@@ -7,6 +7,7 @@ import { EmptyState } from "@/components/EmptyState";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { Textarea } from "@/components/ui/textarea";
 import { Switch } from "@/components/ui/switch";
 import { useToast } from "@/hooks/use-toast";
 import { useApiData } from "@/api/hooks";
@@ -27,6 +28,15 @@ const AUTOMATIONS: { key: string; icon: typeof Mail; title: string; body: string
   { key: "leadAutomation.trialSync", icon: Workflow, title: "Follow leads into their trial", body: "Leads are matched to the academy account opened with the same e-mail and move to Trial, Active trial (students added and a class held) and Customer on their own." },
   { key: "leadAutomation.highIntentAlerts", icon: Flame, title: "High-intent alerts", body: "A lead who views pricing twice in a week after a demo or during a trial is flagged, and the owner and team inbox get an e-mail." },
 ];
+const EMAIL_TEMPLATES = [
+  ["acknowledgement", "Demo request acknowledgement", "Sent immediately to the prospect."],
+  ["newLeadAlert", "New lead team alert", "Sent to the assigned owner and configured marketing inbox."],
+  ["demoConfirmation", "Demo booking confirmation", "Sent when the lead is moved to Demo booked."],
+  ["demoReminderDay", "Advance demo reminder", "Sent approximately one day before the booked demo."],
+  ["demoReminderHour", "Final demo reminder", "Sent approximately one hour before the demo."],
+  ["demoRecap", "Post-demo recap", "Sent when the lead is moved to Demo done."],
+  ["highIntentAlert", "High-intent alert", "Sent when a qualified lead repeatedly views pricing."],
+] as const;
 
 const when = (iso: string | null) => iso ? new Intl.DateTimeFormat(undefined, { dateStyle: "medium", timeStyle: "short" }).format(new Date(iso)) : "";
 const pct = (v: number | null) => v === null ? "–" : `${v}%`;
@@ -173,6 +183,26 @@ export default function MarketingAutomation() {
         </ul>
         <div className="mt-4 rounded-lg bg-muted/50 p-3 text-xs text-muted-foreground">
           Academy accounts also get two automatic e-mails from the platform: setup help when a trial has no students or classes after 2 days, and a review and referral request after 60 days of active paid use. Edit or switch them off under Platform → Email templates (<code>trial_setup_help</code>, <code>review_request</code>).
+        </div>
+      </section>
+
+      <section className="mb-6 rounded-xl border bg-card p-5">
+        <h2 className="font-semibold">Demo-request email templates</h2>
+        <p className="mb-4 text-xs text-muted-foreground">Every lifecycle email is configurable here. Leave a subject or body blank to use the tested default. HTML is supported.</p>
+        <p className="mb-4 rounded-lg bg-muted/50 p-3 text-xs text-muted-foreground">Variables: {"{{name}}"}, {"{{fullName}}"}, {"{{academyName}}"}, {"{{email}}"}, {"{{phone}}"}, {"{{message}}"}, {"{{source}}"}, {"{{demoTime}}"}, {"{{bookingUrl}}"}, {"{{siteUrl}}"}, {"{{trialUrl}}"}, {"{{consoleUrl}}"}, {"{{recapNote}}"}, {"{{pricingViews}}"}, {"{{stage}}"}.</p>
+        <div className="space-y-3">
+          {EMAIL_TEMPLATES.map(([key, title, description]) => {
+            const subjectKey = `leadAutomation.email.${key}.subject`;
+            const bodyKey = `leadAutomation.email.${key}.body`;
+            return <details key={key} className="rounded-lg border p-3">
+              <summary className="cursor-pointer"><span className="font-medium">{title}</span><span className="ms-2 text-xs text-muted-foreground">{description}</span></summary>
+              <div className="mt-3 space-y-2">
+                <label className="block space-y-1 text-xs text-muted-foreground">Subject<Input maxLength={180} value={settings[subjectKey] ?? ""} onChange={(e) => setSettings((current) => ({ ...current, [subjectKey]: e.target.value }))} placeholder="Use default subject" /></label>
+                <label className="block space-y-1 text-xs text-muted-foreground">HTML body<Textarea rows={6} maxLength={12000} value={settings[bodyKey] ?? ""} onChange={(e) => setSettings((current) => ({ ...current, [bodyKey]: e.target.value }))} placeholder="Use default email body" /></label>
+                <Button size="sm" variant="outline" disabled={saving !== null} onClick={() => void save({ [subjectKey]: settings[subjectKey] ?? "", [bodyKey]: settings[bodyKey] ?? "" }, `email-${key}`)}>{saving === `email-${key}` && <Loader2 className="h-4 w-4 animate-spin" />}Save template</Button>
+              </div>
+            </details>;
+          })}
         </div>
       </section>
 

@@ -16,6 +16,21 @@ export interface WebinarDetails {
   teamName?: string | null;
   recordingUrl?: string | null;
   replayPublished?: boolean;
+  confirmationEmailEnabled?: boolean;
+  dayReminderEnabled?: boolean;
+  hourReminderEnabled?: boolean;
+  followUpEmailEnabled?: boolean;
+  dayReminderHours?: number;
+  finalReminderMinutes?: number;
+  followUpDelayHours?: number;
+  confirmationSubject?: string | null;
+  confirmationBody?: string | null;
+  advanceReminderSubject?: string | null;
+  advanceReminderBody?: string | null;
+  finalReminderSubject?: string | null;
+  finalReminderBody?: string | null;
+  followUpSubject?: string | null;
+  followUpBody?: string | null;
 }
 
 export interface Webinar {
@@ -65,3 +80,8 @@ export const saveWebinar = (input: WebinarInput, id?: string) => apiFetchGlobal<
 export const startWebinar = (id: string) => apiFetchGlobal<{ url: string }>(`${root}/manage/${id}/host`, { method: "POST" });
 export const createWebinarAttendeeLink = (id: string) =>
   apiFetchGlobal<{ url: string; expiresAtUtc: string }>(`${root}/manage/${id}/attendee-link`, { method: "POST" });
+export interface WebinarSmtpSettings { isEnabled: boolean; host: string; port: number; username: string; fromAddress: string; useTls: boolean; passwordConfigured: boolean }
+export const getWebinarSmtp = () => apiFetchGlobal<WebinarSmtpSettings>(`${root}/manage/smtp`);
+export const saveWebinarSmtp = (input: Omit<WebinarSmtpSettings, "passwordConfigured"> & { password?: string }) =>
+  apiFetchGlobal<void>(`${root}/manage/smtp`, { method: "PUT", body: JSON.stringify(input) });
+export const testWebinarSmtp = (to: string) => apiFetchGlobal<{ ok: boolean; message: string }>(`${root}/manage/smtp/test`, { method: "POST", body: JSON.stringify({ to }) });
