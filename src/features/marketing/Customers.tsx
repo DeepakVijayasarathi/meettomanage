@@ -1,5 +1,6 @@
 import { Link } from "react-router-dom";
-import { ArrowRight } from "lucide-react";
+import { ArrowRight, BarChart3, CalendarCheck2, Quote } from "lucide-react";
+import { trackMarketingEvent } from "@/lib/analytics";
 import { cn } from "@/lib/utils";
 import { BTN_PRIMARY } from "./MarketingNav";
 import { PageShell } from "./PageShell";
@@ -47,6 +48,13 @@ export default function Customers() {
       }}
     >
       <section className="bg-white pb-[clamp(64px,7vw,104px)]">
+        <div className="mx-auto mb-8 max-w-[1000px] px-5">
+          <div className="grid gap-5 rounded-3xl border border-[#EBCFB7] bg-[#FFF6EE] p-7 lg:grid-cols-[1.2fr_.8fr] lg:items-center">
+            <div><p className="text-xs font-bold uppercase tracking-[0.12em] text-[#C2410C]">Founding customer programme</p><h2 className="font-display mt-2 text-2xl font-extrabold">Build an attributable case study with us.</h2><p className="mt-3 text-sm leading-6 text-[#57534E]">We establish a baseline before migration, document the launch method and review measurable results after 30 and 90 days. Nothing is published without your written approval.</p></div>
+            <ul className="space-y-3 text-sm font-semibold text-[#492B21]"><li className="flex gap-2"><BarChart3 className="h-5 w-5 text-[#C2410C]" />Baseline: admin hours, overdue fees and follow-up workload</li><li className="flex gap-2"><CalendarCheck2 className="h-5 w-5 text-[#C2410C]" />Dated 30- and 90-day outcome reviews</li><li className="flex gap-2"><Quote className="h-5 w-5 text-[#C2410C]" />Customer attribution and approval before publishing</li></ul>
+            <Link to="/get-started?intent=case-study&from=customers" onClick={() => trackMarketingEvent("sales_cta_clicked", "/customers", "case-study:apply")} className={cn(BTN_PRIMARY, "w-fit lg:col-span-2")}>Apply for the programme <ArrowRight className="h-4 w-4" /></Link>
+          </div>
+        </div>
         <ul className="mx-auto grid max-w-[1000px] gap-5 px-5 md:grid-cols-2">
           {STORIES.map((s) => (
             <li key={s.slug}>

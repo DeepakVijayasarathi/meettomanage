@@ -515,7 +515,30 @@ export default function Pricing() {
 
       <section className="mx-auto max-w-[1280px] px-5 pb-[clamp(72px,8vw,120px)]">
         {loading && <p className="mb-4 text-center text-sm text-[#5B6472]" aria-live="polite">{t.loading}</p>}
-        {lang === "en" && <div className={cn(HERO_OVERLAP, "mb-6 grid gap-3 rounded-3xl border border-[#EBCFB7] bg-[#FFF8F3] p-4 sm:grid-cols-3 sm:p-5")}>
+        {lang === "en" && <div className={cn(HERO_OVERLAP, "mb-6 overflow-hidden rounded-3xl border border-[#F0B98C] bg-[#1C1917] p-6 text-white shadow-[0_28px_70px_-38px_rgba(28,25,23,0.8)] sm:p-8")}>
+          <div className="grid gap-7 lg:grid-cols-[1.25fr_.75fr] lg:items-center">
+            <div>
+              <p className="text-xs font-bold uppercase tracking-[0.14em] text-orange-300">Founding customer package · first 5 coaching institutes</p>
+              <h2 className="font-display mt-3 text-2xl font-extrabold tracking-[-0.025em] sm:text-3xl">Move fee collection and daily administration into one system.</h2>
+              <p className="mt-3 max-w-2xl text-sm leading-6 text-white/75">Built for institutes managing 100–500 active students. Your first year includes spreadsheet migration, fee-plan configuration, staff setup and guided training—not just software access.</p>
+              <ul className="mt-5 grid gap-2 text-sm sm:grid-cols-2">
+                {["Up to 500 active students", "Admissions, fees, attendance and reports", "Student and prospect spreadsheet migration", "Two live staff-training sessions", "30-day guided launch", "Named onboarding contact"].map((item) => <li key={item} className="flex items-start gap-2"><CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-orange-300" />{item}</li>)}
+              </ul>
+            </div>
+            <div className="rounded-2xl bg-white p-5 text-[#1C1917] sm:p-6">
+              <p className="text-xs font-bold uppercase tracking-[0.1em] text-[#C2410C]">Founding annual price</p>
+              <p className="font-display mt-2 text-4xl font-extrabold">₹24,999</p>
+              <p className="text-sm text-[#5B6472]">for the first year · plus GST</p>
+              <p className="mt-4 text-xs leading-5 text-[#5B6472]">Subject to onboarding fit and the published founding-customer agreement. Renewal price is confirmed in writing before purchase.</p>
+              <Link
+                to="/get-started?plan=founding-500&cycle=Year&intent=migration&from=pricing-founding"
+                onClick={() => trackMarketingEvent("sales_cta_clicked", "/pricing", "founding-500:apply")}
+                className="mt-5 inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-xl bg-[#C2410C] px-5 font-bold text-white hover:bg-[#9A3412]"
+              >Apply for a founding place <ArrowRight className="h-4 w-4" /></Link>
+            </div>
+          </div>
+        </div>}
+        {lang === "en" && <div className="mb-6 grid gap-3 rounded-3xl border border-[#EBCFB7] bg-[#FFF8F3] p-4 sm:grid-cols-3 sm:p-5">
           {[
             { stage: "Tuition centre", plan: plans.find((plan) => plan.code === "basic")?.name ?? academyPricing.basic.name, reason: "Online fees, your branding and class recordings for up to 75 students." },
             { stage: "Growing academy", plan: "Pro", reason: "Add admissions, reports, payouts and WhatsApp for up to 250 students." },
