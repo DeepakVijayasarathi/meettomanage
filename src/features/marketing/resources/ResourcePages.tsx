@@ -36,7 +36,7 @@ function breadcrumbData(title?: string, path?: string) {
 
 export function ResourceLibrary() {
   return <PageShell eyebrow="Free resources" title="Practical templates for running your coaching centre."
-    sub="Download a fee tracker or teacher-handover checklist, with worked examples and clear instructions. No account or email required."
+    sub="Download operational templates with worked examples, then follow the matching admissions, attendance, fee, live-class or centre-management workflow. No account or email required."
     seo={{ title: "Free Coaching Centre Templates | Meet to Manage", description: "Download free coaching centre templates: a fee tracker CSV and teacher-handover checklist. Worked examples, setup instructions and no signup required.", path: "/resources" }}
     jsonLd={[breadcrumbData(), { "@context": "https://schema.org", "@type": "CollectionPage", name: "Free coaching centre templates", url: SITE+"/resources", hasPart: RESOURCE_GUIDES.map(g => ({ "@type": "WebPage", name: g.title, url: SITE+"/resources/"+g.slug })) }]}>
     <section className="pb-20">
@@ -57,7 +57,8 @@ export function ResourceLibrary() {
         <div className="rounded-3xl bg-[#FFF6EE] p-7 sm:p-9">
           <h2 className={H2}>Start with a clear process. Connect it when you need to.</h2>
           <p className="mt-4 max-w-3xl text-[15px] leading-relaxed text-[#625A53]">These files help a small team keep consistent records. They are manual templates: they do not create invoices, send reminders or change class schedules. Read the worked examples before replacing the fictional rows with your own records.</p>
-          <p className="mt-4 max-w-3xl text-[15px] leading-relaxed text-[#625A53]">If you need classes, attendance, fees and parent access connected, explore <Link to="/solutions/fee-management-software-for-coaching-centres" className={LINK}>fee management</Link>, the <Link to="/solutions/live-class-software-for-institutes" className={LINK}>live classroom</Link> and <Link to="/pricing" className={LINK}>plans</Link>. Our <Link to="/blog" className={LINK}>academy operations blog</Link> explains the wider workflows.</p>
+          <p className="mt-4 max-w-3xl text-[15px] leading-relaxed text-[#625A53]">Choose the workflow that matches the problem you are solving: <Link to="/solutions/tuition-centre-management-software" className={LINK}>centre operations</Link>, <Link to="/solutions/coaching-centre-admission-crm" className={LINK}>admissions and demo follow-up</Link>, <Link to="/solutions/fee-management-software-for-coaching-centres" className={LINK}>fees and collections</Link>, <Link to="/solutions/online-attendance-software-for-institutes" className={LINK}>attendance and scheduling</Link>, or the <Link to="/solutions/live-class-software-for-institutes" className={LINK}>live classroom and parent follow-up</Link>.</p>
+          <p className="mt-4 max-w-3xl text-[15px] leading-relaxed text-[#625A53]">Compare <Link to="/pricing" className={LINK}>plans</Link> only after mapping your current process. The <Link to="/blog" className={LINK}>academy operations blog</Link> contains practical guides for each workflow.</p>
         </div>
       </div>
     </section>

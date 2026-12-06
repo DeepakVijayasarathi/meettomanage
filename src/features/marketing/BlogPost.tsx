@@ -311,11 +311,15 @@ export default function BlogPost() {
     : topic === "Teaching" || (topic === "Operations" && /teacher|schedul|leave|batch/i.test(`${slug} ${post?.title ?? ""}`))
       ? { to: "/resources/teacher-handover-checklist", title: "Make the next class handover clearer.", body: "A free editable checklist for session details, lesson resources and after-class follow-up. No signup required.", label: "Get the teacher-handover checklist" }
       : null;
+  const solutionHaystack = `${slug} ${post?.title ?? ""}`.toLowerCase();
+  const attendanceIntent = /attendance|schedul|timetable|availability|reschedul|calendar|batch/.test(solutionHaystack);
   const relatedSolution = topic === "Admissions"
     ? { to: "/solutions/coaching-centre-admission-crm", eyebrow: "Related product workflow", title: "Manage enquiries, demos and follow-ups in one admission CRM", body: "Give every lead an owner, stage and dated next action, then carry the same family into payment and enrolment.", label: "Explore admission CRM" }
     : topic === "Billing"
       ? { to: "/solutions/fee-management-software-for-coaching-centres", eyebrow: "Related product workflow", title: "Connect invoices, reminders and payments to each student", body: "See the fee-management workflow for online payments, cash entries, part payments, receipts and overdue follow-up.", label: "Explore fee management" }
-      : topic === "Teaching"
+      : attendanceIntent
+        ? { to: "/solutions/online-attendance-software-for-institutes", eyebrow: "Related product workflow", title: "Connect schedules, live sessions and attendance", body: "See how recurring batches, session changes and attendance records stay visible to staff and families.", label: "Explore attendance software" }
+        : topic === "Teaching"
         ? { to: "/solutions/live-class-software-for-institutes", eyebrow: "Related product workflow", title: "Run the live class and its follow-up in one platform", body: "Connect video, whiteboard, activities, recordings and attendance to the teacher and parent portals.", label: "Explore live-class software" }
         : { to: "/solutions/tuition-centre-management-software", eyebrow: "Related product workflow", title: "Run the centre from enquiry to paid class", body: "See how batches, scheduling, attendance, fees, admissions and parent updates work from one shared student record.", label: "Explore centre management" };
   const progress = useScrollProgress();

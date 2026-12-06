@@ -91,6 +91,20 @@ const BUYER_PATHS = [
     solution: "/solutions/fee-management-software-for-coaching-centres",
   },
   {
+    analyticsKey: "attendance",
+    en: { label: "Plan attendance", title: "Make schedules and attendance easier to trust", body: "Start with the clash-free timetable guide, then see how scheduled sessions and attendance connect for staff and parents.", solutionLabel: "Explore attendance software" },
+    ar: { label: "خطط للحضور", title: "اجعل الجداول والحضور أكثر وضوحاً", body: "ابدأ بدليل الجدول الخالي من التعارضات، ثم شاهد كيف ترتبط الحصص المجدولة والحضور للموظفين وأولياء الأمور.", solutionLabel: "استكشف برنامج الحضور" },
+    article: "/blog/how-to-build-a-clash-free-timetable-for-a-growing-academy",
+    solution: "/solutions/online-attendance-software-for-institutes",
+  },
+  {
+    analyticsKey: "retention",
+    en: { label: "Keep families", title: "Give parents useful visibility without more messages", body: "Compare a parent portal with chat groups, then see how classes, recordings, attendance and family updates stay connected.", solutionLabel: "Explore live-class workflow" },
+    ar: { label: "حافظ على الأسر", title: "امنح أولياء الأمور رؤية مفيدة دون مزيد من الرسائل", body: "قارن بوابة أولياء الأمور بمجموعات الدردشة، ثم شاهد كيف تبقى الحصص والتسجيلات والحضور والتحديثات مترابطة.", solutionLabel: "استكشف سير الحصص المباشرة" },
+    article: "/blog/parent-portal-versus-whatsapp-group-a-detailed-comparison",
+    solution: "/solutions/live-class-software-for-institutes",
+  },
+  {
     analyticsKey: "platform",
     en: { label: "Choose software", title: "Know what to check before buying a platform", body: "Work through the practical software checklist, then see how classes, attendance, admissions and fees connect.", solutionLabel: "Explore centre management" },
     ar: { label: "اختر البرنامج", title: "اعرف ما يجب التحقق منه قبل شراء منصة", body: "راجع قائمة التحقق العملية، ثم شاهد كيف ترتبط الحصص والحضور والقبول والرسوم معاً.", solutionLabel: "استكشف إدارة المركز" },
@@ -108,7 +122,7 @@ function BuyerPathsSection({ lang }: { lang: keyof typeof T }) {
         <h2 id="buyer-paths-heading" className="font-display mt-3 text-[clamp(1.6rem,3vw,2.35rem)] font-extrabold tracking-[-0.025em] text-[#111]">{copy.buyerHeading}</h2>
         <p className="mt-3 leading-relaxed text-[#5B6472]">{copy.buyerIntro}</p>
       </div>
-      <div className="mt-7 grid gap-5 lg:grid-cols-3">
+      <div className="mt-7 grid gap-5 md:grid-cols-2 xl:grid-cols-5">
         {BUYER_PATHS.map((path) => {
           const text = path[lang];
           return (

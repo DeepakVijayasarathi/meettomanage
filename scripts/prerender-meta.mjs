@@ -213,6 +213,12 @@ function blogProductBridge(post) {
       label: "See the fee-management workflow",
       copy: "Track collections, overdue fees, receipts, and parent reminders without maintaining separate spreadsheets.",
     };
+  } else if (/attendance|schedul|timetable|availability|reschedul|calendar|batch/.test(topic)) {
+    solution = {
+      href: "/solutions/online-attendance-software-for-institutes",
+      label: "See the attendance and scheduling workflow",
+      copy: "Connect recurring batches, timetable changes, live sessions, and attendance records for staff and families.",
+    };
   } else if (/class|whiteboard|gamif|recording|teacher|zoom|lesson/.test(topic)) {
     solution = {
       href: "/solutions/live-class-software-for-institutes",
@@ -278,7 +284,7 @@ if (blogIndex && posts.length) {
   const items = orderedPosts
     .map((p) => `<li><h2><a href="${p.path}">${esc(p.heading ?? p.title)}</a></h2>${p.description ? `<p>${esc(p.description)}</p>` : ""}</li>`)
     .join("");
-  const buyerPaths = `<section><h2>Start with your biggest problem</h2><p>Use these practical guides to diagnose the problem, then see the matching product workflow.</p><ul><li><a href="/blog/admissions-crm-for-coaching-centres-the-complete-workflow">Improve enquiry and admission follow-up</a></li><li><a href="/blog/fee-management-software-for-coaching-institutes-a-buyer-guide">Choose a better fee-management process</a></li><li><a href="/blog/online-coaching-software-checklist">Plan an online coaching workflow</a></li></ul></section>`;
+  const buyerPaths = `<section><h2>Start with your biggest problem</h2><p>Use these practical guides to diagnose the problem, then see the matching product workflow.</p><ul><li><a href="/blog/online-coaching-software-checklist">Plan a complete coaching-centre workflow</a></li><li><a href="/blog/admissions-crm-for-coaching-centres-the-complete-workflow">Improve enquiry and admission follow-up</a></li><li><a href="/blog/fee-management-software-for-coaching-institutes-a-buyer-guide">Choose a better fee-management process</a></li><li><a href="/blog/how-to-build-a-clash-free-timetable-for-a-growing-academy">Connect scheduling and attendance</a></li><li><a href="/blog/parent-portal-versus-whatsapp-group-a-detailed-comparison">Improve parent visibility and retention</a></li></ul></section>`;
   blogIndex.contentHtml = `${buyerPaths}<ul class="post-list">${items}</ul>`;
   blogIndex.jsonLd = {
     "@context": "https://schema.org",
