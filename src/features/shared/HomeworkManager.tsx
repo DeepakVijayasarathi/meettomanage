@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import { BookOpenCheck, CheckCircle2, ClipboardList, Download, FileUp, Megaphone, Pencil, Plus, Trash2 } from "lucide-react";
+import { BookOpenCheck, CheckCircle2, ClipboardList, Download, FileUp, Megaphone, Pencil, Plus, Sparkles, Trash2 } from "lucide-react";
 import { PageHeader } from "@/components/PageHeader";
 import { KpiCard } from "@/components/KpiCard";
 import { DataTable, type DataTableColumn } from "@/components/DataTable";
@@ -14,6 +14,7 @@ import { useApiData } from "@/api/hooks";
 import { useToast } from "@/hooks/use-toast";
 import { apiEnabled } from "@/lib/api";
 import { formatDate } from "@/lib/utils";
+import { createTeachingDraft } from "@/api/chatbot";
 import {
   createAssignment, deleteAssignment, downloadAssignmentAttachment, downloadSubmissionFile, getAssignment, gradeSubmission,
   listAssignableBatches, listAssignments, releaseResults, updateAssignment,
@@ -74,6 +75,7 @@ export default function HomeworkManager({ scope }: { scope: "teacher" | "staff" 
   const { data: rows, error, reload } = useApiData(() => listAssignments(), []);
   const [form, setForm] = useState<FormState | null>(null);
   const [saving, setSaving] = useState(false);
+  const [drafting, setDrafting] = useState(false);
   const [openId, setOpenId] = useState<string | null>(null);
 
   const visible = useMemo(() => (batchFilter === ALL ? rows : rows.filter((r) => r.batchId === batchFilter)), [rows, batchFilter]);
@@ -107,6 +109,37 @@ export default function HomeworkManager({ scope }: { scope: "teacher" | "staff" 
       toast({ variant: "error", title: "Couldn't save", description: errorText(e) });
     } finally {
       setSaving(false);
+    }
+  };
+
+  const draftWithAi = async () => {
+    if (!form) return;
+    if (form.topic.trim().length < 2) {
+      toast({ variant: "error", title: "Add a topic first", description: "The teaching assistant uses the topic to create a relevant draft." });
+      return;
+    }
+    const batch = batches.find((item) => item.id === form.batchId);
+    setDrafting(true);
+    try {
+      const result = await createTeachingDraft({
+        kind: form.kind,
+        topic: form.topic.trim(),
+        existingTitle: form.title.trim() || undefined,
+        batchName: batch?.name,
+        studentCount: batch?.studentCount,
+        maxMarks: form.maxMarks.trim() ? Number(form.maxMarks) : undefined,
+        guidance: form.instructions.trim().slice(0, 600) || undefined,
+      });
+      setForm((current) => current ? { ...current, title: result.title, instructions: result.instructions } : current);
+      toast({
+        variant: "success",
+        title: result.aiPowered ? "AI draft ready" : "Starter draft ready",
+        description: result.aiPowered ? "Review and edit it before setting the work." : "AI was unavailable, so a safe starter draft was used. Review it before saving.",
+      });
+    } catch (e) {
+      toast({ variant: "error", title: "Couldn't create the draft", description: errorText(e) });
+    } finally {
+      setDrafting(false);
     }
   };
 
@@ -213,6 +246,19 @@ export default function HomeworkManager({ scope }: { scope: "teacher" | "staff" 
                   <Label htmlFor="hw-topic">Topic (helps Mito explain mistakes)</Label>
                   <Input id="hw-topic" maxLength={120} value={form.topic} onChange={(e) => setForm({ ...form, topic: e.target.value })} placeholder="e.g. Fractions" />
                 </div>
+                {!form.id && (
+                  <div className="rounded-lg border border-primary/25 bg-primary/5 p-3">
+                    <div className="flex flex-wrap items-center justify-between gap-3">
+                      <div>
+                        <p className="flex items-center gap-1.5 text-sm font-semibold"><Sparkles className="h-4 w-4 text-primary" />AI Teaching Assistant</p>
+                        <p className="mt-1 text-xs text-muted-foreground">Creates an editable title and clear instructions from the topic. Nothing is published until you choose Set work.</p>
+                      </div>
+                      <Button type="button" size="sm" variant="outline" onClick={draftWithAi} disabled={drafting || form.topic.trim().length < 2}>
+                        <Sparkles className="mr-1.5 h-4 w-4" />{drafting ? "Drafting…" : form.title || form.instructions ? "Improve with AI" : "Draft with AI"}
+                      </Button>
+                    </div>
+                  </div>
+                )}
                 <div className="grid gap-1.5">
                   <Label htmlFor="hw-file">Worksheet (PDF, photo or Word, up to 15 MB)</Label>
                   <Input id="hw-file" type="file" accept=".pdf,.jpg,.jpeg,.png,.heic,.webp,.doc,.docx,.txt" onChange={(e) => setForm({ ...form, file: e.target.files?.[0] ?? null })} />

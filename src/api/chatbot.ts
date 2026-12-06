@@ -148,6 +148,27 @@ export async function askBusinessCopilot(question: string, history: BusinessCopi
   return apiFetch("/api/chatbot/business-copilot", { method: "POST", body: JSON.stringify({ question, history }) });
 }
 
+export interface TeachingDraftRequest {
+  kind: "Homework" | "Test";
+  topic: string;
+  existingTitle?: string;
+  batchName?: string;
+  studentCount?: number;
+  maxMarks?: number;
+  guidance?: string;
+}
+
+export interface TeachingDraftResponse {
+  title: string;
+  instructions: string;
+  aiPowered: boolean;
+  generatedAtUtc: string;
+}
+
+export function createTeachingDraft(request: TeachingDraftRequest): Promise<TeachingDraftResponse> {
+  return apiFetch("/api/chatbot/teaching-assistant/draft", { method: "POST", body: JSON.stringify(request) });
+}
+
 /** Active FAQs — every signed-in role, used by the widget's browse view and local matching. */
 export async function listActiveFaqs(): Promise<ApiChatFaq[]> {
   return apiFetch<ApiChatFaq[]>("/api/chatbot/faqs");
