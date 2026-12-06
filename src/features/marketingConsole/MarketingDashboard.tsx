@@ -384,7 +384,7 @@ export default function MarketingDashboard() {
 
       <Card className="mt-6 overflow-hidden border-primary/20 bg-gradient-to-br from-primary/[0.06] via-card to-card shadow-sm">
         <CardHeader className="flex-row items-start justify-between gap-4 space-y-0">
-          <div><CardTitle className="flex items-center gap-2 text-base"><Sparkles aria-hidden="true" className="h-4 w-4 text-primary" />Next moves</CardTitle><p className="mt-1 text-sm text-muted-foreground">Hetzner AI analyzes the selected period using only the aggregate figures shown here.</p></div>
+          <div><CardTitle className="flex items-center gap-2 text-base"><Sparkles aria-hidden="true" className="h-4 w-4 text-primary" />Next moves</CardTitle><p className="mt-1 text-sm text-muted-foreground">The private AI assistant analyzes the selected period using only the aggregate figures shown here.</p></div>
           <Button size="sm" onClick={() => void analyze()} disabled={loading || insightsLoading}>
             {insightsLoading ? <Loader2 aria-hidden="true" className="h-4 w-4 animate-spin" /> : <Sparkles aria-hidden="true" className="h-4 w-4" />}{insights ? "Refresh analysis" : "Analyze period"}
           </Button>
@@ -393,7 +393,7 @@ export default function MarketingDashboard() {
           {insightsError && <p role="alert" className="text-sm text-destructive">{insightsError}</p>}
           {!insights && !insightsError && <p className="text-sm text-muted-foreground">Generate a concise diagnosis and prioritized actions from the {periodLabel} data.</p>}
           {insights && <div className="space-y-4 text-sm">
-            <div className="flex flex-wrap items-center gap-2"><p className="font-medium">{insights.summary}</p><span className="rounded-full bg-muted px-2 py-0.5 text-xs text-muted-foreground">{insights.aiPowered ? "Hetzner AI" : "Measured-data fallback"}</span></div>
+            <div className="flex flex-wrap items-center gap-2"><p className="font-medium">{insights.summary}</p><span className="rounded-full bg-muted px-2 py-0.5 text-xs text-muted-foreground">{insights.aiPowered ? "AI analysis" : "Measured-data fallback"}</span></div>
             <div className="grid gap-4 md:grid-cols-2">
               <div><h3 className="mb-2 font-semibold">What the data says</h3><ul className="list-disc space-y-1.5 ps-5 text-muted-foreground">{insights.observations.map((item) => <li key={item}>{item}</li>)}</ul></div>
               <div><h3 className="mb-2 font-semibold">Prioritized next actions</h3><ol className="list-decimal space-y-1.5 ps-5 text-muted-foreground">{insights.nextActions.map((item) => <li key={item}>{item}</li>)}</ol></div>

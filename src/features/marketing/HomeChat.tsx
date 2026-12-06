@@ -410,7 +410,7 @@ export function ChatText({ text }: { text: string }) {
 }
 
 /** Floating chat on the homepage: answers a prospective academy's, school's, tutor's or coaching
-    centre's questions through the backend's Hetzner AI assistant (POST /api/marketing/chat — the API
+    centre's questions through the backend's server-side AI assistant (POST /api/marketing/chat — the API
     key never reaches the browser) and keeps WhatsApp/email/Request a Demo one tap away
     underneath. Questions can be typed or spoken (browser speech recognition, where supported);
     spoken replies require the visitor to enable audio explicitly. The greeting is local and never sent, so the
