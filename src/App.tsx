@@ -52,6 +52,7 @@ const ForgotPin = lazy(() => import("@/features/auth/ForgotPin"));
 // kept out of every academy portal.
 const MarketingLogin = lazy(() => import("@/features/marketingConsole/MarketingLogin"));
 const MarketingDashboard = lazy(() => import("@/features/marketingConsole/MarketingDashboard"));
+const MarketingGrowth = lazy(() => import("@/features/marketingConsole/MarketingGrowth"));
 const MarketingWebinars = lazy(() => import("@/features/marketingConsole/MarketingWebinars"));
 const WebinarRegistration = lazy(() => import("@/features/marketing/WebinarRegistration"));
 const WebinarsPage = lazy(() => import("@/features/marketing/WebinarListing"));
@@ -505,6 +506,7 @@ export default function App() {
             <Route path="/marketing/login" element={<MarketingLogin />} />
             <Route path="/marketing" element={<RequireAuth role="marketing"><MarketingShell><Outlet /></MarketingShell></RequireAuth>}>
               <Route index element={<MarketingDashboard />} />
+              <Route path="growth" element={<MarketingGrowth />} />
               <Route path="webinars" element={<MarketingWebinars />} />
               <Route path="demo-requests" element={<MarketingDemoRequests />} />
               <Route path="leads/:id" element={<LeadDetailPage />} />
