@@ -27,7 +27,10 @@ export default defineConfig({
     css: false,
     // Agent worktrees under .claude/ hold full repo copies with their own node_modules
     // resolution; collecting them yields duplicate-React failures unrelated to this app.
-    exclude: [...configDefaults.exclude, ".claude/**", "e2e/**"],
+    // desktop/demo-guard.test.cjs is a standalone Node assertion script (run by
+    // desktop/package.json), not a Vitest suite. Vitest 5 started collecting it and
+    // failing CI with "No test suite found", which prevented Jenkins deployment.
+    exclude: [...configDefaults.exclude, ".claude/**", "e2e/**", "desktop/**"],
   },
   build: {
     rollupOptions: {
