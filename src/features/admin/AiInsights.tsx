@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
-import { AlertTriangle, BookOpenCheck, BriefcaseBusiness, CheckCircle2, Clipboard, Download, GraduationCap, IndianRupee, Mic, MicOff, RefreshCw, RotateCcw, Send, Sparkles, Trash2, TrendingDown, TrendingUp, Users, Volume2, VolumeX, WalletCards } from "lucide-react";
-import { askBusinessCopilot, getBusinessAiBrief, type BusinessAiBrief, type BusinessCopilotMessage } from "@/api/chatbot";
+import { AlertTriangle, BookOpenCheck, BriefcaseBusiness, CheckCircle2, Clipboard, Download, GraduationCap, IndianRupee, Mail, Mic, MicOff, RefreshCw, RotateCcw, Send, Sparkles, Trash2, TrendingDown, TrendingUp, Users, Volume2, VolumeX, WalletCards } from "lucide-react";
+import { askBusinessCopilot, createAdminCommunicationDraft, getBusinessAiBrief, type AdminCommunicationDraftResponse, type BusinessAiBrief, type BusinessCopilotMessage } from "@/api/chatbot";
 import { useApiData } from "@/api/hooks";
 import { PageHeader } from "@/components/PageHeader";
 import { InlineAlert } from "@/components/InlineAlert";
@@ -8,6 +8,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 import { formatCurrency, formatDate } from "@/lib/utils";
+import { useToast } from "@/hooks/use-toast";
 
 type Priority = "All" | "Action needed" | "Monitor" | "On track";
 type CopilotMode = "Executive" | "Finance" | "Students" | "Classes" | "Growth";
@@ -119,6 +120,7 @@ function CopilotResponse({ content }: { content: string }) {
 }
 
 export default function AiInsights() {
+  const { toast } = useToast();
   const { data, loading, error, reload } = useApiData<BusinessAiBrief | null>(() => getBusinessAiBrief(), null);
   const [messages, setMessages] = useState<CopilotUiMessage[]>(() => {
     try {
@@ -138,6 +140,13 @@ export default function AiInsights() {
   const [speakReplies, setSpeakReplies] = useState(true);
   const [voiceLanguage, setVoiceLanguage] = useState("en-IN");
   const [voiceError, setVoiceError] = useState<string | null>(null);
+  const [communicationPurpose, setCommunicationPurpose] = useState("Fee reminder");
+  const [communicationChannel, setCommunicationChannel] = useState<"Email" | "WhatsApp" | "SMS" | "Portal">("WhatsApp");
+  const [communicationTone, setCommunicationTone] = useState<"Warm" | "Professional" | "Firm" | "Encouraging">("Warm");
+  const [communicationAudience, setCommunicationAudience] = useState("Parents and guardians");
+  const [communicationContext, setCommunicationContext] = useState("");
+  const [communicationDraft, setCommunicationDraft] = useState<AdminCommunicationDraftResponse | null>(null);
+  const [draftingCommunication, setDraftingCommunication] = useState(false);
   const recognitionRef = useRef<SpeechRecognitionLike | null>(null);
   const conversationRef = useRef<HTMLDivElement | null>(null);
   const askRef = useRef<(text: string, fromVoice?: boolean) => void>(() => undefined);
@@ -211,6 +220,36 @@ export default function AiInsights() {
     const anchor = document.createElement("a"); anchor.href = url; anchor.download = `ai-copilot-${new Date().toISOString().slice(0, 10)}.md`; anchor.click(); URL.revokeObjectURL(url);
   }
 
+  async function draftCommunication() {
+    if (communicationContext.trim().length < 5) {
+      toast({ variant: "error", title: "Add verified context", description: "Include the exact facts, requested action, and any confirmed date or amount." });
+      return;
+    }
+    setDraftingCommunication(true);
+    try {
+      const draft = await createAdminCommunicationDraft({
+        purpose: communicationPurpose,
+        channel: communicationChannel,
+        tone: communicationTone,
+        audience: communicationAudience,
+        context: communicationContext.trim(),
+      });
+      setCommunicationDraft(draft);
+      toast({ variant: "success", title: draft.aiPowered ? "AI communication draft ready" : "Starter draft ready", description: "Review every fact before copying or sending it." });
+    } catch (err) {
+      toast({ variant: "error", title: "Couldn't create the draft", description: err instanceof Error ? err.message : "Please try again." });
+    } finally {
+      setDraftingCommunication(false);
+    }
+  }
+
+  async function copyCommunication() {
+    if (!communicationDraft) return;
+    const text = [communicationDraft.subject, communicationDraft.body].filter(Boolean).join("\n\n");
+    await navigator.clipboard.writeText(text);
+    toast({ variant: "success", title: "Draft copied", description: "Paste it into your approved communication workflow after reviewing it." });
+  }
+
   const actionNeeded = data?.studentProgressInsights.filter((x) => x.priority === "Action needed").length ?? 0;
   const monitoring = data?.studentProgressInsights.filter((x) => x.priority === "Monitor").length ?? 0;
   const missingNotes = data?.recentClassSummaries.filter((x) => x.summary.startsWith("Class completed;")).length ?? 0;
@@ -220,6 +259,17 @@ export default function AiInsights() {
   return <div>
     <PageHeader eyebrow="Business Intelligence" title="AI Command Center" description="Live business answers, student risk signals, class summaries, and prioritized owner actions." actions={<Button variant="outline" onClick={reload} disabled={loading}><RefreshCw className={`mr-2 h-4 w-4 ${loading ? "animate-spin" : ""}`} />Refresh data</Button>} />
     {error && <InlineAlert variant="error" className="mb-4">{error}</InlineAlert>}
+    <Card className="mb-5 border-primary/25"><CardHeader><CardTitle className="flex items-center gap-2"><Mail className="h-5 w-5 text-primary" />Admin Communication Studio <span className="rounded-full bg-muted px-2 py-0.5 text-[10px] font-medium text-muted-foreground">Review before sending</span></CardTitle></CardHeader><CardContent>
+      <div className="grid gap-3 md:grid-cols-2 lg:grid-cols-4">
+        <label className="space-y-1 text-xs font-medium">Purpose<select value={communicationPurpose} onChange={(e) => { setCommunicationPurpose(e.target.value); setCommunicationDraft(null); }} className="h-10 w-full rounded-md border bg-background px-3 text-sm"><option>Fee reminder</option><option>Attendance follow-up</option><option>Class update</option><option>Renewal reminder</option><option>Parent meeting</option><option>General announcement</option></select></label>
+        <label className="space-y-1 text-xs font-medium">Channel<select value={communicationChannel} onChange={(e) => { setCommunicationChannel(e.target.value as typeof communicationChannel); setCommunicationDraft(null); }} className="h-10 w-full rounded-md border bg-background px-3 text-sm"><option>Email</option><option>WhatsApp</option><option>SMS</option><option>Portal</option></select></label>
+        <label className="space-y-1 text-xs font-medium">Tone<select value={communicationTone} onChange={(e) => { setCommunicationTone(e.target.value as typeof communicationTone); setCommunicationDraft(null); }} className="h-10 w-full rounded-md border bg-background px-3 text-sm"><option>Warm</option><option>Professional</option><option>Firm</option><option>Encouraging</option></select></label>
+        <label className="space-y-1 text-xs font-medium">Audience<input value={communicationAudience} onChange={(e) => { setCommunicationAudience(e.target.value); setCommunicationDraft(null); }} maxLength={200} className="h-10 w-full rounded-md border bg-background px-3 text-sm" /></label>
+      </div>
+      <label className="mt-3 block space-y-1 text-xs font-medium">Verified facts and requested action<textarea value={communicationContext} onChange={(e) => { setCommunicationContext(e.target.value); setCommunicationDraft(null); }} maxLength={1500} rows={4} placeholder="Example: Invoice MTM-104 is ₹2,500 and was due 5 December. Ask the family to pay through the portal or contact the office if already paid." className="w-full rounded-md border bg-background px-3 py-2 text-sm" /><span className="block text-[11px] font-normal text-muted-foreground">AI uses only what you enter here. Do not include unnecessary sensitive information.</span></label>
+      <div className="mt-3 flex flex-wrap items-center gap-2"><Button onClick={() => void draftCommunication()} disabled={draftingCommunication || communicationAudience.trim().length < 2 || communicationContext.trim().length < 5}><Sparkles className="mr-2 h-4 w-4" />{draftingCommunication ? "Drafting…" : "Create editable draft"}</Button>{communicationDraft && <Button variant="outline" onClick={() => void copyCommunication()}><Clipboard className="mr-2 h-4 w-4" />Copy reviewed draft</Button>}<p className="text-xs text-muted-foreground">Nothing is sent automatically.</p></div>
+      {communicationDraft && <div className="mt-4 rounded-xl border bg-muted/30 p-4">{communicationDraft.subject && <div className="mb-3"><p className="text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">Subject</p><p className="mt-1 text-sm font-semibold">{communicationDraft.subject}</p></div>}<p className="text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">Message</p><p className="mt-1 whitespace-pre-wrap text-sm leading-6">{communicationDraft.body}</p><p className="mt-3 border-t pt-2 text-[11px] text-muted-foreground">{communicationDraft.aiPowered ? "AI-generated draft" : "Safe starter draft"} · Generated {formatDate(communicationDraft.generatedAtUtc, "datetime")} · Verify facts before use</p></div>}
+    </CardContent></Card>
     <Card className="mb-5 border-primary/30"><CardHeader><div className="flex flex-wrap items-center justify-between gap-3"><CardTitle className="flex items-center gap-2"><Sparkles className="h-5 w-5 text-primary" />Business Copilot <span className="rounded-full bg-success/10 px-2 py-0.5 text-[10px] font-medium text-success">Live data</span></CardTitle><div className="flex flex-wrap items-center gap-1"><Button variant={speakReplies ? "secondary" : "ghost"} size="sm" onClick={() => { setSpeakReplies((x) => !x); if (speakReplies) stopSpeaking(); }} disabled={!speechSupported}>{speakReplies ? <Volume2 className="mr-2 h-4 w-4" /> : <VolumeX className="mr-2 h-4 w-4" />}{speakReplies ? "Voice on" : "Voice off"}</Button>{messages.length > 0 && <><Button variant="ghost" size="sm" onClick={regenerate} disabled={asking}><RotateCcw className="mr-2 h-4 w-4" />Regenerate</Button><Button variant="ghost" size="sm" onClick={exportTranscript}><Download className="mr-2 h-4 w-4" />Export</Button><Button variant="ghost" size="sm" onClick={clearChat}><Trash2 className="mr-2 h-4 w-4" />Clear</Button></>}</div></div></CardHeader><CardContent>
       <div className="mb-3 flex gap-2 overflow-x-auto pb-1">{modes.map((item) => <button key={item.name} type="button" onClick={() => setMode(item.name)} className={`flex shrink-0 items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-medium transition ${mode === item.name ? "border-primary bg-primary text-primary-foreground" : "bg-background hover:border-primary hover:text-primary"}`}>{item.icon}{item.name}</button>)}</div>
       <div ref={conversationRef} className="max-h-96 space-y-3 overflow-y-auto rounded-xl bg-muted/40 p-4">

@@ -169,6 +169,25 @@ export function createTeachingDraft(request: TeachingDraftRequest): Promise<Teac
   return apiFetch("/api/chatbot/teaching-assistant/draft", { method: "POST", body: JSON.stringify(request) });
 }
 
+export interface AdminCommunicationDraftRequest {
+  purpose: string;
+  channel: "Email" | "WhatsApp" | "SMS" | "Portal";
+  tone: "Warm" | "Professional" | "Firm" | "Encouraging";
+  audience: string;
+  context: string;
+}
+
+export interface AdminCommunicationDraftResponse {
+  subject: string;
+  body: string;
+  aiPowered: boolean;
+  generatedAtUtc: string;
+}
+
+export function createAdminCommunicationDraft(request: AdminCommunicationDraftRequest): Promise<AdminCommunicationDraftResponse> {
+  return apiFetch("/api/chatbot/admin/communication-draft", { method: "POST", body: JSON.stringify(request) });
+}
+
 /** Active FAQs — every signed-in role, used by the widget's browse view and local matching. */
 export async function listActiveFaqs(): Promise<ApiChatFaq[]> {
   return apiFetch<ApiChatFaq[]>("/api/chatbot/faqs");
