@@ -58,19 +58,21 @@ for (const [title, matches] of Map.groupBy(pages.filter((page) => page.title), (
   if (matches.length > 1) failures.push(`duplicate title "${title}" on ${matches.map((page) => page.route).join(", ")}`);
 }
 
+// Every static sitemap URL must have its own generated HTML file. This prevents a new
+// marketing route from silently falling back to the homepage shell and metadata.
+const sitemapXml = await readFile(path.resolve(import.meta.dirname, "../public/sitemap-pages.xml"), "utf8");
+const sitemapRoutes = [...sitemapXml.matchAll(/<loc>https:\/\/meettomanage\.cloud([^<]*)<\/loc>/g)]
+  .map((match) => match[1] || "/");
+const generatedRoutes = new Set(pages.map((page) => page.route));
+for (const route of sitemapRoutes) {
+  if (!generatedRoutes.has(route)) failures.push(`sitemap route has no generated HTML: ${route}`);
+}
+for (const page of PAGES.filter((item) => !item.noindex && !item.path.startsWith("/blog/"))) {
+  if (!sitemapRoutes.includes(page.path)) failures.push(`indexable prerender route is missing from sitemap-pages.xml: ${page.path}`);
+}
+
 const knownRoutes = new Set(pages.map((page) => page.route));
 const utilityRoutes = new Set(["/demo-login", "/portal-select", "/register", "/forgot-password", "/reset-pin", "/terms",
-  // SPA routes (React Router) that are not prerendered but appear as internal links on prerendered pages.
-  "/compare", "/testimonials",
-  "/alternatives/classplus-alternative-for-coaching-centres",
-  "/alternatives/topshelf-alternative-for-coaching-centres",
-  "/alternatives/class4all-alternative-for-coaching-centres",
-  "/alternatives/eduprise-alternative-for-coaching-centres",
-  "/alternatives/eaddkar-alternative-for-coaching-centres",
-  "/alternatives/tutorcruncher-alternative-for-coaching-centres",
-  "/solutions/music-class-software",
-  "/solutions/dance-class-software",
-  "/solutions/coding-class-software",
   // Boot screen links that appear on / index but are SPA routes.
   "/pricing", "/blog", "/get-started", "/solutions/live-class-software-for-institutes",
   "/solutions/online-attendance-software-for-institutes", "/customers",
@@ -89,7 +91,8 @@ if (failures.length) {
 }
 const blogCount = pages.filter((page) => page.route.startsWith("/blog/")).length;
 if (blogCount < 10) {
-  console.warn(`seo-audit: only ${blogCount} article pages were generated; check build-time access to the blog API`);
+  console.error(`seo-audit: only ${blogCount} article pages were generated; check build-time access to the blog API`);
+  process.exit(1);
 }
 
 // Validate the OG image dimensions match the hardcoded 1200x630 in index.html.

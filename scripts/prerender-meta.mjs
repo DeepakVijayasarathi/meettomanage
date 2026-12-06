@@ -223,22 +223,21 @@ function blogProductBridge(post) {
   return `<aside class="product-bridge"><h2>Put this guide into practice</h2><p>${esc(solution.copy)}</p><p><a href="${solution.href}">${esc(solution.label)}</a></p></aside>`;
 }
 
-/** Every published post with its full text, from the API. A build must never fail because the API is down. */
+/** Every published post with its full text, from the API. Missing API data must fail the
+ * production build: otherwise published articles silently ship with homepage metadata. */
 async function blogPages() {
-  try {
     const posts = (await getJson(`${API}/api/blog`, 3)).filter((p) => typeof p.slug === "string" && /^[a-z0-9-]+$/.test(p.slug));
+    if (posts.length < 10) {
+      throw new Error(`expected at least 10 published blog posts, received ${posts.length}`);
+    }
     const pages = [];
     const makePage = async (p) => {
-      let content = "";
-      let contentHtml = "";
-      let wordCount = 0;
-      try {
-        content = (await getJson(`${API}/api/blog/${p.slug}`)).content ?? "";
-        contentHtml = markdownToHtml(content);
-        wordCount = content.trim().split(/\s+/).filter(Boolean).length;
-      } catch (err) {
-        console.warn(`prerender-meta: no body for ${p.slug} (${err.message})`);
+      const content = (await getJson(`${API}/api/blog/${p.slug}`, 3)).content ?? "";
+      if (!content.trim()) {
+        throw new Error(`published blog post ${p.slug} has no body`);
       }
+      const contentHtml = markdownToHtml(content);
+      const wordCount = content.trim().split(/\s+/).filter(Boolean).length;
       const cover = `/blog/${p.slug}.webp`;
       return {
         path: `/blog/${p.slug}`,
@@ -260,10 +259,6 @@ async function blogPages() {
       pages.push(...await Promise.all(posts.slice(index, index + concurrency).map(makePage)));
     }
     return pages;
-  } catch (err) {
-    console.warn(`prerender-meta: skipped blog posts (${err.message})`);
-    return [];
-  }
 }
 
 // Live posts replace the hand-written fallback entries for the same path.
