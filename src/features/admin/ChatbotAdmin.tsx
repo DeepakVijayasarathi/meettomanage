@@ -153,7 +153,7 @@ function AiProviderPanel() {
       <CardHeader><CardTitle className="flex items-center gap-2"><Bot className="h-5 w-5" /> Portal AI assistant</CardTitle>
         <CardDescription>{managed
           ? "AI for your academy (portal chatbot, business copilot and Mito) is provided by the platform. Usage counts against your plan's monthly AI allowance."
-          : "Configure Hetzner Inference or another OpenAI/Ollama-compatible provider used by every portal. The authorization key is encrypted and only sent by the server."}</CardDescription></CardHeader>
+          : "Configure the OpenAI/Ollama-compatible provider used by every portal. Any authorization key is encrypted and only sent by the server."}</CardDescription></CardHeader>
       <CardContent className="space-y-5">
         {(loadError || error) && <InlineAlert variant="error">{error ?? loadError ?? "Unable to load."}</InlineAlert>}
         <div className="flex items-center justify-between rounded-lg border p-4"><div><Label>Use AI answers</Label><p className="text-xs text-muted-foreground">When unavailable, the chatbot safely falls back to FAQs and teacher escalation.</p></div><Switch aria-label="Use AI answers" checked={form.enabled} onCheckedChange={(enabled) => setForm((f) => ({ ...f, enabled }))} /></div>

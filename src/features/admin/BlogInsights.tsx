@@ -180,7 +180,7 @@ export function BlogInsights({ onDraft }: { onDraft: (draft: BlogDraftPrefill) =
 
       <Card className="xl:col-span-2">
         <CardHeader className="flex flex-row items-start justify-between gap-3 space-y-0 pb-3">
-          <div><CardTitle className="flex items-center gap-2 text-base"><Sparkles className="h-4 w-4 text-primary" />AI content performance analysis</CardTitle><CardDescription>Hetzner AI reviews measured reader behaviour and recommends actions to increase demo bookings. It never invents missing numbers.</CardDescription></div>
+          <div><CardTitle className="flex items-center gap-2 text-base"><Sparkles className="h-4 w-4 text-primary" />AI content performance analysis</CardTitle><CardDescription>Ollama AI reviews measured reader behaviour and recommends actions to increase demo bookings. It never invents missing numbers.</CardDescription></div>
           <Button size="sm" onClick={() => void analyze()} disabled={analysisLoading}>{analysisLoading ? <Loader2 className="h-4 w-4 animate-spin" /> : <Sparkles className="h-4 w-4" />}{analysis ? "Analyze again" : "Analyze performance"}</Button>
         </CardHeader>
         <CardContent>

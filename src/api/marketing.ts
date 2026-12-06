@@ -161,7 +161,7 @@ export interface SalesChatTurn {
 }
 
 /**
- * Public — no login required. The homepage chat assistant (Hetzner AI, called server-side so the
+ * Public — no login required. The homepage chat assistant (Ollama AI, called server-side so the
  * key never reaches the browser). Sends the conversation so far; the backend accepts at most
  * 20 turns and must start with the visitor, so older turns are trimmed from the front.
  * `bookedName` is set when the assistant booked a platform demo during this turn.
