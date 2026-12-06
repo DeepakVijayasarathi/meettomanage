@@ -79,6 +79,7 @@ const CaseStudyAlphabet = lazy(() => import("@/features/marketing/CaseStudyAlpha
 const ResourceLibrary = lazy(() => import("@/features/marketing/resources/ResourcePages").then(m => ({ default: m.ResourceLibrary })));
 const FeeTrackerGuide = lazy(() => import("@/features/marketing/resources/ResourcePages").then(m => ({ default: m.FeeTrackerGuide })));
 const TeacherHandoverGuide = lazy(() => import("@/features/marketing/resources/ResourcePages").then(m => ({ default: m.TeacherHandoverGuide })));
+const AdmissionPipelineGuide = lazy(() => import("@/features/marketing/resources/ResourcePages").then(m => ({ default: m.AdmissionPipelineGuide })));
 const FreeGames = lazy(() => import("@/features/marketing/games/FreeGames"));
 const AlphabetGamePage = lazy(() => import("@/features/marketing/games/FreeGames").then(m => ({ default: m.AlphabetGamePage })));
 const PhonicsGamePage = lazy(() => import("@/features/marketing/games/FreeGames").then(m => ({ default: m.PhonicsGamePage })));
@@ -290,6 +291,7 @@ export default function App() {
             <Route path="/resources" element={<MarketingTranslationLayer><ResourceLibrary /></MarketingTranslationLayer>} />
             <Route path="/resources/coaching-centre-fee-tracker" element={<MarketingTranslationLayer><FeeTrackerGuide /></MarketingTranslationLayer>} />
             <Route path="/resources/teacher-handover-checklist" element={<MarketingTranslationLayer><TeacherHandoverGuide /></MarketingTranslationLayer>} />
+            <Route path="/resources/coaching-centre-admission-pipeline-template" element={<MarketingTranslationLayer><AdmissionPipelineGuide /></MarketingTranslationLayer>} />
             <Route path="/free-games" element={<MarketingTranslationLayer><FreeGames /></MarketingTranslationLayer>} />
             <Route path="/free-games/alphabet" element={<MarketingTranslationLayer><AlphabetGamePage /></MarketingTranslationLayer>} />
             <Route path="/free-games/phonics" element={<MarketingTranslationLayer><PhonicsGamePage /></MarketingTranslationLayer>} />

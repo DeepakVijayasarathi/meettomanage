@@ -1,0 +1,4 @@
+LeadId,CreatedDate,ProspectName,ContactChannel,Source,CourseOrSubject,Stage,Owner,DemoDate,DemoAttendance,NextAction,NextActionDue,Outcome,ClosedReason,Notes
+SAMPLE-LEAD-001,2026-12-05,Sample Parent A,Email,Website,Class 8 Mathematics,Demo booked,Admissions A,2026-12-08,,Confirm assigned teacher,2026-12-07,,,
+SAMPLE-LEAD-002,2026-12-05,Sample Parent B,Phone,Referral,Spoken English,Contacted,Admissions B,,,Share course options,2026-12-07,,,
+SAMPLE-LEAD-003,2026-12-04,Sample Parent C,WhatsApp,Google Business Profile,Abacus,Decision pending,Admissions A,2026-12-05,Attended,Check family decision,2026-12-09,,,

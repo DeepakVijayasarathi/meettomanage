@@ -186,5 +186,86 @@ export const RESOURCE_GUIDES: ResourceGuide[] = [
       { to: "/solutions/online-attendance-software-for-institutes", label: "See how class attendance works" },
       { to: "/resources/coaching-centre-fee-tracker", label: "Download the coaching centre fee tracker" }
     ]
+  },
+  {
+    slug: "coaching-centre-admission-pipeline-template",
+    title: "Free coaching centre admission pipeline template",
+    seoTitle: "Coaching Centre Admission Pipeline Template | Free CSV",
+    description: "Download a free coaching centre admission pipeline CSV. Track enquiries, demo bookings, follow-ups, owners and enrolment outcomes without losing the next action.",
+    category: "Admissions and demo conversion",
+    intro: [
+      "An admissions pipeline should show who enquired, who owns the next action, and when that action is due. This template gives a small coaching centre one row per prospective learner, from first enquiry through demo and enrolment outcome.",
+      "The sample rows are fictional. Download the CSV, remove the examples, and adapt the stage names to your real process. Do not store passwords, payment-card data, sensitive student notes or information your admissions team does not need."
+    ],
+    download: {
+      href: "/templates/coaching-centre-admission-pipeline.csv",
+      filename: "coaching-centre-admission-pipeline.csv",
+      label: "Download the admission pipeline",
+      format: "CSV"
+    },
+    sections: [
+      {
+        id: "define-stages",
+        title: "1. Define a small set of clear admission stages",
+        paragraphs: [
+          "Use stages that describe the prospect's current position rather than vague activity labels. A practical starting sequence is New enquiry, Contacted, Demo booked, Demo completed, Decision pending, Enrolled and Closed.",
+          "Define what must be true before a record moves forward. For example, Demo booked should contain a confirmed date, time, subject and assigned teacher. Enrolled should mean the agreed package and first payment or approved payment arrangement are recorded in the appropriate system."
+        ]
+      },
+      {
+        id: "assign-owner",
+        title: "2. Give every enquiry an owner and dated next action",
+        paragraphs: [
+          "An unassigned enquiry is easy to miss. Record one accountable owner, the next action, and its due date. The next action should be specific, such as confirm Tuesday demo slot or send programme options, rather than follow up.",
+          "Review overdue next actions daily. If ownership changes, update the owner instead of duplicating the row. Keep a short activity summary, but use your approved communication system for the full conversation."
+        ]
+      },
+      {
+        id: "track-source-demo",
+        title: "3. Preserve the source and demo outcome",
+        paragraphs: [
+          "Use consistent source labels such as Website, Referral, Google Business Profile, Event or Partner. Do not create a new spelling for the same source each week; consistent labels make later comparison possible.",
+          "After a demo, record attendance and a concise outcome. Separate Did not attend from Not interested. A missed demo may need rescheduling, while a family that declined should have a closed reason that helps the team learn without assigning blame."
+        ]
+      },
+      {
+        id: "close-reconcile",
+        title: "4. Close records and reconcile enrolments",
+        paragraphs: [
+          "Every pipeline record should eventually reach Enrolled or Closed. Use a short controlled list of closed reasons, such as No response, Timing, Price, Course fit, Chose another provider or Duplicate enquiry.",
+          "Regularly compare enrolled pipeline records with actual student and payment records. The spreadsheet is a working tracker, not proof of payment or enrolment by itself. Restrict access, retain it only as long as needed, and follow your privacy obligations."
+        ],
+        bullets: [
+          "Review new and overdue records every working day.",
+          "Review demo attendance and pending decisions at least weekly.",
+          "Report conversion only after agreeing the exact start and end stages.",
+          "Remove duplicate and test records before calculating results."
+        ]
+      }
+    ],
+    table: {
+      caption: "Fictional examples from the CSV. Names and contact details are placeholders, not customer records.",
+      columns: ["Lead", "Source", "Stage", "Owner", "Next action", "Due date"],
+      rows: [
+        ["SAMPLE-LEAD-001", "Website", "Demo booked", "Admissions A", "Confirm teacher", "2026-12-08"],
+        ["SAMPLE-LEAD-002", "Referral", "Contacted", "Admissions B", "Share course options", "2026-12-07"],
+        ["SAMPLE-LEAD-003", "Google Business Profile", "Decision pending", "Admissions A", "Check decision", "2026-12-09"]
+      ]
+    },
+    faq: [
+      {
+        q: "Does the template send messages or assign demo teachers?",
+        a: "No. It is a manual CSV tracker. Your team must update stages, owners and dates. It does not send reminders, check teacher availability or create student accounts."
+      },
+      {
+        q: "What information should not be stored in the admissions CSV?",
+        a: "Do not store passwords, payment-card data, unnecessary medical or educational details, or long copies of private conversations. Keep only the information your authorised admissions team needs for the stated follow-up purpose."
+      }
+    ],
+    related: [
+      { to: "/solutions/coaching-centre-admission-crm", label: "Explore the connected admission CRM" },
+      { to: "/blog/admissions-crm-for-coaching-centres-the-complete-workflow", label: "Read the complete admissions workflow" },
+      { to: "/get-started", label: "Walk through your admission process" }
+    ]
   }
 ];

@@ -126,3 +126,4 @@ export function ResourceGuidePage({ slug }: { slug: string }) {
 
 export function FeeTrackerGuide() { return <ResourceGuidePage slug="coaching-centre-fee-tracker" />; }
 export function TeacherHandoverGuide() { return <ResourceGuidePage slug="teacher-handover-checklist" />; }
+export function AdmissionPipelineGuide() { return <ResourceGuidePage slug="coaching-centre-admission-pipeline-template" />; }
