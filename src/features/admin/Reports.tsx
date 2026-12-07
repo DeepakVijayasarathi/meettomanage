@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState, type ReactNode } from "react";
-import { BarChart3, Download, FileBarChart2, LineChart as LineChartIcon, Sparkles, Table2 } from "lucide-react";
+import { BarChart3, Bookmark, Download, FileBarChart2, Link2, LineChart as LineChartIcon, Sparkles, Table2, Trash2 } from "lucide-react";
 import { Bar, BarChart, CartesianGrid, Cell, Line, LineChart, ResponsiveContainer, Tooltip as RTooltip, XAxis, YAxis } from "recharts";
 import { useSearchParams } from "react-router-dom";
 import { askBusinessCopilot } from "@/api/chatbot";
@@ -25,6 +25,9 @@ const REPORT_OPTIONS: { value: ReportType; label: string }[] = [
   { value: "performance", label: "Teacher performance" }, { value: "conversion", label: "Enrollment conversion" },
 ];
 const validTypes = new Set(REPORT_OPTIONS.map((item) => item.value));
+interface SavedReportView { id: string; name: string; reportType: ReportType; view: ViewType; sort: SortType; limit: string; filter: string; }
+const SAVED_VIEWS_KEY = "m2m.admin.dynamic-report-views.v1";
+function loadViews(): SavedReportView[] { try { const value = JSON.parse(localStorage.getItem(SAVED_VIEWS_KEY) ?? "[]") as SavedReportView[]; return Array.isArray(value) ? value.slice(0, 10) : []; } catch { return []; } }
 interface ReportSources { attendance: { week: string; attendance: number }[]; revenueTrend: ApiDashboardSummary["revenueTrend"]; utilization: { teacher: string; utilization: number }[]; funnel: ApiDashboardSummary["enrollmentFunnel"]; }
 
 function reportRows(type: ReportType, sources: ReportSources): { columns: string[]; rows: (string | number)[][] } {
@@ -35,20 +38,30 @@ function reportRows(type: ReportType, sources: ReportSources): { columns: string
 }
 
 export default function AdminReports() {
-  const [searchParams] = useSearchParams();
+  const [searchParams, setSearchParams] = useSearchParams();
   const requestedType = searchParams.get("type") as ReportType | null;
   const [reportType, setReportType] = useState<ReportType>(requestedType && validTypes.has(requestedType) ? requestedType : "revenue");
   const [generated, setGenerated] = useState(searchParams.get("generate") === "1");
-  const [view, setView] = useState<ViewType>("bar");
-  const [sort, setSort] = useState<SortType>("source");
-  const [limit, setLimit] = useState("all");
-  const [filter, setFilter] = useState("");
+  const requestedView = searchParams.get("view") as ViewType | null;
+  const requestedSort = searchParams.get("sort") as SortType | null;
+  const requestedLimit = searchParams.get("limit") || "all";
+  const [view, setView] = useState<ViewType>(requestedView && ["bar", "line", "table"].includes(requestedView) ? requestedView : "bar");
+  const [sort, setSort] = useState<SortType>(requestedSort && ["source", "high", "low", "label"].includes(requestedSort) ? requestedSort : "source");
+  const [limit, setLimit] = useState(["all", "5", "10", "20"].includes(requestedLimit) ? requestedLimit : "all");
+  const [filter, setFilter] = useState(searchParams.get("filter") || "");
+  const [savedViews, setSavedViews] = useState<SavedReportView[]>(loadViews);
+  const [viewName, setViewName] = useState("");
+  const [shareStatus, setShareStatus] = useState("");
   const [analysis, setAnalysis] = useState<string | null>(null);
   const [analyzing, setAnalyzing] = useState(false);
   const [analysisError, setAnalysisError] = useState<string | null>(null);
   useEffect(() => {
     const nextType = searchParams.get("type") as ReportType | null;
     if (nextType && validTypes.has(nextType)) setReportType(nextType);
+    const nextView = searchParams.get("view") as ViewType | null; if (nextView && ["bar", "line", "table"].includes(nextView)) setView(nextView);
+    const nextSort = searchParams.get("sort") as SortType | null; if (nextSort && ["source", "high", "low", "label"].includes(nextSort)) setSort(nextSort);
+    if (searchParams.has("limit")) { const nextLimit = searchParams.get("limit") || "all"; setLimit(["all", "5", "10", "20"].includes(nextLimit) ? nextLimit : "all"); }
+    if (searchParams.has("filter")) setFilter(searchParams.get("filter") || "");
     if (searchParams.get("generate") === "1") { setGenerated(true); setAnalysis(null); }
   }, [searchParams]);
   const { data: summary } = useApiData<Pick<ApiDashboardSummary, "revenueTrend" | "enrollmentFunnel" | "weeklyAttendanceTrend">>(
@@ -73,6 +86,19 @@ export default function AdminReports() {
     const url = URL.createObjectURL(new Blob([toCsv(raw.columns, rows)], { type: "text/csv;charset=utf-8;" }));
     const anchor = document.createElement("a"); anchor.href = url; anchor.download = `${reportType}-dynamic-report-${new Date().toISOString().slice(0, 10)}.csv`; anchor.click(); URL.revokeObjectURL(url);
   }
+  function persistViews(next: SavedReportView[]) { setSavedViews(next); localStorage.setItem(SAVED_VIEWS_KEY, JSON.stringify(next)); }
+  function saveCurrentView() {
+    const name = viewName.trim(); if (!name) return;
+    const saved: SavedReportView = { id: crypto.randomUUID(), name: name.slice(0, 60), reportType, view, sort, limit, filter };
+    persistViews([saved, ...savedViews].slice(0, 10)); setViewName(""); setShareStatus("View saved in this browser.");
+  }
+  function applyView(saved: SavedReportView) { setReportType(saved.reportType); setView(saved.view); setSort(saved.sort); setLimit(saved.limit); setFilter(saved.filter); setGenerated(true); setAnalysis(null); }
+  async function copyShareLink() {
+    const params = new URLSearchParams({ type: reportType, view, sort, limit, filter, generate: "1" });
+    setSearchParams(params, { replace: true });
+    const url = `${window.location.origin}${window.location.pathname}?${params.toString()}`;
+    await navigator.clipboard.writeText(url); setShareStatus("Share link copied.");
+  }
   async function analyzeReport() {
     if (rows.length === 0) return;
     setAnalyzing(true); setAnalysisError(null);
@@ -93,6 +119,7 @@ export default function AdminReports() {
       <Control label="Filter labels"><input value={filter} onChange={(event) => setFilter(event.target.value)} placeholder="Search rows" className="h-10 w-full rounded-md border bg-background px-3 text-sm" /></Control>
       <div className="flex items-end"><Button className="w-full" onClick={() => { setGenerated(true); setAnalysis(null); }}><Sparkles className="mr-2 h-4 w-4" />Build report</Button></div>
     </CardContent></Card>
+    <Card className="mt-3"><CardContent className="p-4"><div className="flex flex-wrap items-end gap-2"><div className="min-w-[220px] flex-1"><Label htmlFor="report-view-name">Save this report view</Label><input id="report-view-name" value={viewName} onChange={(event) => setViewName(event.target.value)} maxLength={60} placeholder="e.g. Weekly attendance review" className="mt-1.5 h-9 w-full rounded-md border bg-background px-3 text-sm" /></div><Button size="sm" variant="outline" onClick={saveCurrentView} disabled={!viewName.trim()}><Bookmark className="mr-1.5 h-4 w-4" />Save view</Button><Button size="sm" variant="outline" onClick={() => void copyShareLink()}><Link2 className="mr-1.5 h-4 w-4" />Copy share link</Button></div>{shareStatus && <p className="mt-2 text-xs text-success">{shareStatus}</p>}{savedViews.length > 0 && <div className="mt-3 flex flex-wrap gap-2">{savedViews.map((saved) => <span key={saved.id} className="inline-flex items-center rounded-full border bg-background"><button type="button" onClick={() => applyView(saved)} className="max-w-[220px] truncate px-3 py-1.5 text-xs hover:text-primary">{saved.name}</button><button type="button" onClick={() => persistViews(savedViews.filter((item) => item.id !== saved.id))} className="border-l px-2 py-1.5 text-muted-foreground hover:text-destructive" aria-label={`Delete saved report ${saved.name}`}><Trash2 className="h-3.5 w-3.5" /></button></span>)}</div>}<p className="mt-2 text-[11px] text-muted-foreground">Saved views stay in this browser. Share links contain configuration only, never report data.</p></CardContent></Card>
     {generated && <><div className={`mt-6 grid gap-5 ${view === "table" ? "" : "lg:grid-cols-2"}`}>
       {view !== "table" && <ChartCard title={title}><ResponsiveContainer width="100%" height="100%">{view === "line" ? <LineChart data={rows.map(([label, value]) => ({ label, value }))} margin={{ left: -12, right: 12, top: 8 }}><CartesianGrid strokeDasharray="3 3" vertical={false} stroke="hsl(var(--border))" /><XAxis dataKey="label" tickLine={false} axisLine={false} fontSize={11} /><YAxis tickLine={false} axisLine={false} fontSize={12} width={54} /><RTooltip /><Line type="monotone" dataKey="value" stroke={CHART_PALETTE[0]} strokeWidth={2.5} dot={{ r: 4 }} /></LineChart> : <BarChart data={rows.map(([label, value]) => ({ label, value }))} margin={{ left: -12, right: 12, top: 8, bottom: reportType === "performance" ? 40 : 0 }}><CartesianGrid strokeDasharray="3 3" vertical={false} stroke="hsl(var(--border))" /><XAxis dataKey="label" tickLine={false} axisLine={false} fontSize={10} angle={reportType === "performance" ? -45 : 0} textAnchor={reportType === "performance" ? "end" : "middle"} height={reportType === "performance" ? 60 : 24} /><YAxis tickLine={false} axisLine={false} fontSize={12} width={54} /><RTooltip /><Bar dataKey="value" radius={[6, 6, 0, 0]} maxBarSize={42}>{rows.map((_, index) => <Cell key={index} fill={CHART_PALETTE[index % CHART_PALETTE.length]} />)}</Bar></BarChart>}</ResponsiveContainer></ChartCard>}
       <Card><CardContent className="p-5"><div className="mb-3 flex flex-wrap items-center justify-between gap-2"><div className="flex items-center gap-2"><FileBarChart2 className="h-5 w-5 text-primary" /><div><p className="text-sm font-semibold">Live data preview</p><p className="text-xs text-muted-foreground">{rows.length} of {raw.rows.length} rows</p></div></div><div className="flex gap-2"><Button size="sm" variant="outline" onClick={() => void analyzeReport()} disabled={analyzing || rows.length === 0}><Sparkles className="mr-1.5 h-3.5 w-3.5" />{analyzing ? "Analyzing…" : "Analyze with AI"}</Button><Button size="sm" variant="outline" onClick={exportCurrentView} disabled={rows.length === 0}><Download className="mr-1.5 h-3.5 w-3.5" />Export view</Button></div></div><div className="max-h-[420px] overflow-auto rounded-lg border"><Table><TableHeader><TableRow>{raw.columns.map((column) => <TableHead key={column}>{column}</TableHead>)}</TableRow></TableHeader><TableBody>{rows.map((row, rowIndex) => <TableRow key={`${row[0]}-${rowIndex}`}>{row.map((cell, columnIndex) => <TableCell key={columnIndex} className={columnIndex === 1 ? "font-semibold" : undefined}>{typeof cell === "number" && raw.columns[columnIndex].includes("%") ? formatPercent(cell) : cell}</TableCell>)}</TableRow>)}</TableBody></Table></div>{rows.length === 0 && <p className="py-8 text-center text-sm text-muted-foreground">No rows match the current filter.</p>}</CardContent></Card>

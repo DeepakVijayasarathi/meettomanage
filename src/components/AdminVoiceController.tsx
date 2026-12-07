@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
-import { Bot, CheckCircle2, Mic, MicOff, Navigation, Send, ShieldCheck, Sparkles, Volume2, VolumeX } from "lucide-react";
-import { useNavigate } from "react-router-dom";
+import { Bot, CheckCircle2, History, Mic, MicOff, Navigation, Send, ShieldCheck, Sparkles, Trash2, Volume2, VolumeX } from "lucide-react";
+import { useLocation, useNavigate } from "react-router-dom";
 import { askBusinessCopilot } from "@/api/chatbot";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
@@ -18,6 +18,9 @@ interface SpeechRecognitionLike {
   stop(): void;
   abort(): void;
 }
+interface VoiceHistoryItem { command: string; kind: "navigate" | "query" | "blocked" | "help"; createdAt: string; }
+const HISTORY_KEY = "m2m.admin.voice-history.v1";
+function loadHistory(): VoiceHistoryItem[] { try { const items = JSON.parse(localStorage.getItem(HISTORY_KEY) ?? "[]") as VoiceHistoryItem[]; return Array.isArray(items) ? items.slice(0, 8) : []; } catch { return []; } }
 
 function recognitionConstructor() {
   const browser = window as typeof window & { SpeechRecognition?: new () => SpeechRecognitionLike; webkitSpeechRecognition?: new () => SpeechRecognitionLike };
@@ -26,6 +29,7 @@ function recognitionConstructor() {
 
 export function AdminVoiceController() {
   const navigate = useNavigate();
+  const location = useLocation();
   const [open, setOpen] = useState(false);
   const [listening, setListening] = useState(false);
   const [working, setWorking] = useState(false);
@@ -35,9 +39,14 @@ export function AdminVoiceController() {
   const [transcript, setTranscript] = useState("");
   const [answer, setAnswer] = useState("Say “open billing” or ask “what needs my attention today?”");
   const [error, setError] = useState<string | null>(null);
+  const [history, setHistory] = useState<VoiceHistoryItem[]>(loadHistory);
   const recognition = useRef<SpeechRecognitionLike | null>(null);
   const supported = typeof window !== "undefined" && Boolean(recognitionConstructor());
   const canSpeak = typeof window !== "undefined" && "speechSynthesis" in window;
+  function remember(command: string, kind: VoiceHistoryItem["kind"]) {
+    const next = [{ command, kind, createdAt: new Date().toISOString() }, ...history.filter((item) => item.command !== command)].slice(0, 8);
+    setHistory(next); localStorage.setItem(HISTORY_KEY, JSON.stringify(next));
+  }
 
   function stopSpeaking() {
     if (canSpeak) window.speechSynthesis.cancel();
@@ -56,24 +65,28 @@ export function AdminVoiceController() {
   }
 
   async function execute(value = transcript) {
-    const text = value.trim();
+    let text = value.trim();
     if (!text || working) return;
+    if (/^(repeat|repeat last|do that again)$/i.test(text) && history[0]) { text = history[0].command; setTranscript(text); }
     setError(null);
     const command = resolveAdminVoiceCommand(text);
     setAnswer(command.response);
     if (command.kind === "navigate") {
+      remember(text, command.kind);
       speak(command.response);
       window.setTimeout(() => { navigate(command.path); setOpen(false); }, 450);
       return;
     }
     if (command.kind === "blocked" || command.kind === "help") {
+      remember(text, command.kind);
       speak(command.response);
       return;
     }
     setWorking(true);
     try {
-      const result = await askBusinessCopilot(`[Voice controller] ${command.prompt}`, []);
+      const result = await askBusinessCopilot(`[Voice controller on ${location.pathname}] ${command.prompt}`, []);
       setAnswer(result.answer);
+      remember(text, command.kind);
       speak(result.answer);
     } catch (caught) {
       const message = caught instanceof Error ? caught.message : "The voice assistant could not answer.";
@@ -142,6 +155,7 @@ export function AdminVoiceController() {
         {error && <InlineAlert variant="error">{error}</InlineAlert>}
         <div className="rounded-xl border p-4" aria-live="polite"><div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wide text-muted-foreground">{working ? <Sparkles className="h-4 w-4 animate-pulse text-primary" /> : <CheckCircle2 className="h-4 w-4 text-success" />}Controller response</div><p className="mt-2 whitespace-pre-wrap text-sm leading-6">{answer}</p>{speaking && <button type="button" onClick={stopSpeaking} className="mt-2 text-xs font-medium text-primary hover:underline">Stop speaking</button>}</div>
         <div className="grid gap-3 sm:grid-cols-2"><div className="rounded-lg border p-3"><p className="flex items-center gap-2 text-sm font-semibold"><Navigation className="h-4 w-4 text-primary" />Navigation examples</p><p className="mt-1 text-xs leading-5 text-muted-foreground">“Open billing” · “Go to users” · “Show reports” · “Open AI insights”</p></div><div className="rounded-lg border p-3"><p className="flex items-center gap-2 text-sm font-semibold"><Sparkles className="h-4 w-4 text-primary" />Analysis examples</p><p className="mt-1 text-xs leading-5 text-muted-foreground">“What needs attention today?” · “Analyze overdue fees” · “Which students are at risk?”</p></div></div>
+        <div className="rounded-lg border p-3"><div className="flex items-center justify-between gap-2"><p className="flex items-center gap-2 text-sm font-semibold"><History className="h-4 w-4 text-primary" />Recent voice commands</p>{history.length > 0 && <button type="button" onClick={() => { setHistory([]); localStorage.removeItem(HISTORY_KEY); }} className="flex items-center gap-1 text-xs text-muted-foreground hover:text-destructive"><Trash2 className="h-3.5 w-3.5" />Clear</button>}</div>{history.length === 0 ? <p className="mt-2 text-xs text-muted-foreground">Commands stay in this browser so you can repeat them quickly.</p> : <div className="mt-2 flex flex-wrap gap-2">{history.slice(0, 5).map((item) => <button key={`${item.createdAt}-${item.command}`} type="button" onClick={() => { setTranscript(item.command); void execute(item.command); }} disabled={working} className="max-w-full truncate rounded-full border bg-background px-3 py-1.5 text-xs hover:border-primary hover:text-primary">{item.command}</button>)}</div>}</div>
         <div className="flex items-start gap-2 rounded-lg border border-success/30 bg-success/5 p-3 text-xs text-muted-foreground"><ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-success" /><span>Safety boundary: voice can navigate and analyze. Sending messages, payments, refunds, approvals, deletion, suspension, enrollment, and account changes require the normal portal screen and human confirmation.</span></div>
       </DialogContent>
     </Dialog>

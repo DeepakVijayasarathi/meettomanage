@@ -9,6 +9,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 import { formatCurrency, formatDate } from "@/lib/utils";
 import { useToast } from "@/hooks/use-toast";
+import { AdminAiActionBoard } from "@/components/AdminAiActionBoard";
 
 type Priority = "All" | "Action needed" | "Monitor" | "On track";
 type CopilotMode = "Executive" | "Finance" | "Students" | "Classes" | "Growth";
@@ -259,6 +260,7 @@ export default function AiInsights() {
   return <div>
     <PageHeader eyebrow="Business Intelligence" title="AI Command Center" description="Live business answers, student risk signals, class summaries, and prioritized owner actions." actions={<Button variant="outline" onClick={reload} disabled={loading}><RefreshCw className={`mr-2 h-4 w-4 ${loading ? "animate-spin" : ""}`} />Refresh data</Button>} />
     {error && <InlineAlert variant="error" className="mb-4">{error}</InlineAlert>}
+    <AdminAiActionBoard />
     <Card className="mb-5 border-primary/25"><CardHeader><CardTitle className="flex items-center gap-2"><Mail className="h-5 w-5 text-primary" />Admin Communication Studio <span className="rounded-full bg-muted px-2 py-0.5 text-[10px] font-medium text-muted-foreground">Review before sending</span></CardTitle></CardHeader><CardContent>
       <div className="grid gap-3 md:grid-cols-2 lg:grid-cols-4">
         <label className="space-y-1 text-xs font-medium">Purpose<select value={communicationPurpose} onChange={(e) => { setCommunicationPurpose(e.target.value); setCommunicationDraft(null); }} className="h-10 w-full rounded-md border bg-background px-3 text-sm"><option>Fee reminder</option><option>Attendance follow-up</option><option>Class update</option><option>Renewal reminder</option><option>Parent meeting</option><option>General announcement</option></select></label>
