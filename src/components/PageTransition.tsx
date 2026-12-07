@@ -30,7 +30,7 @@ export function PageTransition({ children }: PageTransitionProps) {
   }, [pathname]);
 
   return (
-    <div key={pathname} className="animate-page-in">
+    <div key={pathname} className="mx-auto w-full max-w-[1600px] animate-page-in">
       <Suspense fallback={<InlineRouteFallback />}>{children}</Suspense>
     </div>
   );

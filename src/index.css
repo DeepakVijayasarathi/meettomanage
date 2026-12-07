@@ -185,6 +185,12 @@
   body {
     @apply bg-background text-foreground antialiased;
     font-feature-settings: "cv02", "cv03", "cv04", "cv11";
+    text-rendering: optimizeLegibility;
+  }
+
+  ::selection {
+    background: hsl(var(--primary) / 0.18);
+    color: hsl(var(--foreground));
   }
 
   /* Arabic marketing pages — lib/i18n.ts toggles this on <body> alongside <html dir="rtl">.
@@ -235,7 +241,9 @@
   }
   /* Soft role-tinted glow behind page content; --primary is repointed per portal in AppShell. */
   .app-content-glow {
-    background-image: none;
+    background-image:
+      radial-gradient(circle at 92% 0%, hsl(var(--primary) / 0.055), transparent 26rem),
+      linear-gradient(to bottom, hsl(var(--background)), hsl(var(--background)));
   }
   /* Tabular figures for numbers in KPIs and tables, so columns line up. */
   .tabular {
@@ -265,6 +273,18 @@
   }
   .marketing-square [role="tablist"][aria-label="Language"] > button {
     border-radius: 8px;
+  }
+}
+
+/* Motion stays refined for most users and disappears for anyone who has asked the OS to
+   reduce it. This covers route entrances, dialogs, floating assistants and hover lifts. */
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    scroll-behavior: auto !important;
+    transition-duration: 0.01ms !important;
   }
 }
 
