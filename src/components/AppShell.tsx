@@ -1,4 +1,4 @@
-import { useEffect, useState, type CSSProperties, type ReactNode } from "react";
+import { lazy, Suspense, useEffect, useState, type CSSProperties, type ReactNode } from "react";
 import { Sidebar } from "@/components/Sidebar";
 import { Topbar } from "@/components/Topbar";
 import { AppTour } from "@/components/AppTour";
@@ -30,6 +30,8 @@ import { TimezoneMismatchBanner } from "@/components/TimezoneMismatchBanner";
 import { SubscriptionBanner } from "@/components/SubscriptionBanner";
 import type { Role } from "@/types";
 import { getMitoConfiguration, type MitoConfiguration } from "@/api/mito";
+
+const AdminVoiceController = lazy(() => import("@/components/AdminVoiceController").then((module) => ({ default: module.AdminVoiceController })));
 
 interface AppShellProps {
   role: Role;
@@ -324,6 +326,7 @@ export function AppShell({ role, children }: AppShellProps) {
       <ScreenshotGuard />
       <FloatingNotes role={role} />
       <DoubtChatbot role={role} />
+      {role === "admin" && <Suspense fallback={null}><AdminVoiceController /></Suspense>}
       {role === "parent" && <ParentFeedbackPrompt />}
     </div>
   );
