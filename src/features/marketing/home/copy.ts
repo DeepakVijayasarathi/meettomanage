@@ -101,7 +101,7 @@ export const COPY: Record<Lang, HomeCopy> = {
       tabs: [
         { key: "games", title: "Learning games and activities", body: "145 ready-to-launch games and teaching resources across 10 skill areas, opened right inside the live class.", alt: "Learning games library with phonics, alphabet and teacher training resources" },
         { key: "calendar", title: "Academic calendar", body: "Every class, demo, holiday and teacher leave in one colour-coded calendar, so clashes are caught before they happen.", alt: "Academic calendar showing scheduled sessions, demos and rescheduled classes across October" },
-        { key: "ai", title: "AI Command Center", body: "Ask about collections, students and classes and get live answers, with a prioritised list of owner actions.", alt: "AI Command Center with a business copilot, student follow-ups and a financial forecast" },
+        { key: "ai", title: "Aira AI operations suite", body: "Navigate by voice, ask about collections, students and classes, build dynamic reports and get a prioritised daily action board grounded in live academy data.", alt: "Aira multilingual admin voice agent with dynamic reports, a business copilot and a prioritised daily action board" },
       ],
     },
     video: { eyebrow: "See it in action", heading: "A 13-minute tour of the platform.", sub: "Scheduling, portals and reporting, recorded from the real product." },

@@ -17,4 +17,10 @@ describe("speech voice selection", () => {
     expect(bestVoice(voices, "hi-IN", "second")?.name).toBe("Second");
     expect(speechText("**Open** https://example.com now")).toBe("Open now");
   });
+
+  it("selects female and male voice preferences when names are recognised", () => {
+    const voices = [voice("Microsoft Ravi Natural", "en-IN", "ravi"), voice("Microsoft Neerja Natural", "en-IN", "neerja")];
+    expect(bestVoice(voices, "en-IN", "", "female")?.voiceURI).toBe("neerja");
+    expect(bestVoice(voices, "en-IN", "", "male")?.voiceURI).toBe("ravi");
+  });
 });

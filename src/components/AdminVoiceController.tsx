@@ -6,7 +6,7 @@ import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { InlineAlert } from "@/components/InlineAlert";
 import { resolveAdminVoiceCommand } from "@/components/adminVoiceCommands";
-import { bestVoice, speechText, VOICE_LANGUAGES, voicesForLanguage } from "@/lib/speech";
+import { bestVoice, inferredVoiceProfile, speechText, VOICE_LANGUAGES, voicesForLanguage, type VoiceProfile } from "@/lib/speech";
 
 interface SpeechRecognitionLike {
   lang: string;
@@ -23,7 +23,7 @@ interface VoiceHistoryItem { command: string; kind: "navigate" | "query" | "bloc
 const HISTORY_KEY = "m2m.admin.voice-history.v1";
 const VOICE_SETTINGS_KEY = "m2m.admin.voice-settings.v1";
 function loadHistory(): VoiceHistoryItem[] { try { const items = JSON.parse(localStorage.getItem(HISTORY_KEY) ?? "[]") as VoiceHistoryItem[]; return Array.isArray(items) ? items.slice(0, 8) : []; } catch { return []; } }
-function loadVoiceSettings() { try { return JSON.parse(localStorage.getItem(VOICE_SETTINGS_KEY) ?? "{}") as { language?: string; voiceUri?: string; rate?: number }; } catch { return {}; } }
+function loadVoiceSettings() { try { return JSON.parse(localStorage.getItem(VOICE_SETTINGS_KEY) ?? "{}") as { language?: string; voiceUri?: string; rate?: number; profile?: VoiceProfile }; } catch { return {}; } }
 
 function recognitionConstructor() {
   const browser = window as typeof window & { SpeechRecognition?: new () => SpeechRecognitionLike; webkitSpeechRecognition?: new () => SpeechRecognitionLike };
@@ -41,6 +41,7 @@ export function AdminVoiceController() {
   const [speechEnabled, setSpeechEnabled] = useState(true);
   const [language, setLanguage] = useState(initialVoiceSettings.language ?? "en-IN");
   const [voiceUri, setVoiceUri] = useState(initialVoiceSettings.voiceUri ?? "");
+  const [voiceProfile, setVoiceProfile] = useState<VoiceProfile>(initialVoiceSettings.profile ?? "automatic");
   const [speechRate, setSpeechRate] = useState(initialVoiceSettings.rate ?? 0.96);
   const [voices, setVoices] = useState<SpeechSynthesisVoice[]>([]);
   const [transcript, setTranscript] = useState("");
@@ -66,7 +67,7 @@ export function AdminVoiceController() {
     if (!speechEnabled || !canSpeak) return;
     window.speechSynthesis.cancel();
     const utterance = new SpeechSynthesisUtterance(speechText(text));
-    const selectedVoice = bestVoice(voices, language, voiceUri);
+    const selectedVoice = bestVoice(voices, language, voiceUri, voiceProfile);
     utterance.lang = selectedVoice?.lang ?? language;
     if (selectedVoice) utterance.voice = selectedVoice;
     utterance.rate = speechRate;
@@ -157,8 +158,8 @@ export function AdminVoiceController() {
   }, [canSpeak]);
 
   useEffect(() => {
-    localStorage.setItem(VOICE_SETTINGS_KEY, JSON.stringify({ language, voiceUri, rate: speechRate }));
-  }, [language, voiceUri, speechRate]);
+    localStorage.setItem(VOICE_SETTINGS_KEY, JSON.stringify({ language, voiceUri, rate: speechRate, profile: voiceProfile }));
+  }, [language, voiceUri, speechRate, voiceProfile]);
 
   return <>
     <button type="button" onClick={() => setOpen(true)} className="group fixed bottom-[140px] left-4 z-50 flex h-12 items-center gap-2 overflow-hidden rounded-full border border-primary/25 bg-card/95 px-3.5 text-sm font-semibold text-primary shadow-[0_10px_35px_-12px_hsl(var(--primary)/0.65)] backdrop-blur transition-all hover:-translate-y-0.5 hover:border-primary/40 hover:shadow-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:bottom-6 sm:left-auto sm:right-[8.5rem]" aria-label="Open Admin Voice Controller" title="Admin Voice Controller (Alt+V)">
@@ -178,7 +179,7 @@ export function AdminVoiceController() {
             <Button type="button" variant="outline" onClick={() => { setSpeechEnabled((value) => !value); stopSpeaking(); }} disabled={!canSpeak}>{speechEnabled ? <Volume2 className="mr-2 h-4 w-4" /> : <VolumeX className="mr-2 h-4 w-4" />}{speechEnabled ? "Voice replies on" : "Voice replies off"}</Button>
             <label className="flex items-center gap-2 rounded-md border bg-background px-2 text-sm"><Languages className="h-4 w-4 text-primary" /><select value={language} onChange={(event) => { setLanguage(event.target.value); setVoiceUri(""); }} className="h-9 min-w-0 bg-transparent outline-none" aria-label="Voice language">{VOICE_LANGUAGES.map(([value, label]) => <option key={value} value={value}>{label}</option>)}</select></label>
           </div>
-          {speechEnabled && canSpeak && <div className="mt-3 grid gap-3 rounded-xl border bg-background/70 p-3 sm:grid-cols-[1fr_140px_auto] sm:items-end"><label className="grid gap-1 text-xs font-medium text-muted-foreground">Human-like voice<select value={voiceUri} onChange={(event) => setVoiceUri(event.target.value)} className="h-9 min-w-0 rounded-md border bg-background px-2 text-xs"><option value="">Best available (automatic)</option>{matchingVoices.map((voice) => <option key={voice.voiceURI} value={voice.voiceURI}>{voice.name}{/natural|neural|online|enhanced|premium/i.test(voice.name) ? " · Natural" : ""}</option>)}</select></label><label className="grid gap-1 text-xs font-medium text-muted-foreground">Speaking speed<select value={speechRate} onChange={(event) => setSpeechRate(Number(event.target.value))} className="h-9 rounded-md border bg-background px-2 text-xs"><option value="0.85">Calm</option><option value="0.96">Natural</option><option value="1.08">Quick</option></select></label><Button type="button" size="sm" variant="outline" onClick={() => speak("Hello. I am ready to help you manage your academy.")}><Volume2 className="mr-1.5 h-3.5 w-3.5" />Preview</Button></div>}
+          {speechEnabled && canSpeak && <div className="mt-3 grid gap-3 rounded-xl border bg-background/70 p-3 sm:grid-cols-2 lg:grid-cols-[140px_1fr_120px_auto] lg:items-end"><label className="grid gap-1 text-xs font-medium text-muted-foreground">Voice profile<select value={voiceProfile} onChange={(event) => { setVoiceProfile(event.target.value as VoiceProfile); setVoiceUri(""); }} className="h-9 rounded-md border bg-background px-2 text-xs"><option value="automatic">Best automatic</option><option value="female">Female preference</option><option value="male">Male preference</option></select></label><label className="grid gap-1 text-xs font-medium text-muted-foreground">Choose installed voice<select value={voiceUri} onChange={(event) => setVoiceUri(event.target.value)} className="h-9 min-w-0 rounded-md border bg-background px-2 text-xs"><option value="">Use profile preference</option>{matchingVoices.map((voice) => { const profile = inferredVoiceProfile(voice); return <option key={voice.voiceURI} value={voice.voiceURI}>{voice.name}{profile !== "unknown" ? ` · ${profile === "female" ? "Female" : "Male"}` : ""}{/natural|neural|online|enhanced|premium/i.test(voice.name) ? " · Natural" : ""}</option>; })}</select></label><label className="grid gap-1 text-xs font-medium text-muted-foreground">Speaking speed<select value={speechRate} onChange={(event) => setSpeechRate(Number(event.target.value))} className="h-9 rounded-md border bg-background px-2 text-xs"><option value="0.85">Calm</option><option value="0.96">Natural</option><option value="1.08">Quick</option></select></label><Button type="button" size="sm" variant="outline" onClick={() => speak("Hello. I am ready to help you manage your academy.")}><Volume2 className="mr-1.5 h-3.5 w-3.5" />Preview</Button><p className="text-[10px] leading-4 text-muted-foreground sm:col-span-2 lg:col-span-4">Female and male profiles are inferred from common system voice names because browsers do not publish voice gender. Choose a named voice above for exact control.</p></div>}
           {speechEnabled && canSpeak && matchingVoices.length === 0 && <p className="mt-2 text-xs text-warning-foreground">No installed voice exactly matches this language. Your browser will use its closest available voice.</p>}
           {!supported && <p className="mt-2 text-xs text-warning-foreground">Speech recognition is unavailable in this browser. Typed commands still work.</p>}
           <div className="mt-3 flex gap-2"><input value={transcript} onChange={(event) => setTranscript(event.target.value)} onKeyDown={(event) => { if (event.key === "Enter") { event.preventDefault(); void execute(); } }} maxLength={1000} placeholder={listening ? "Listening…" : "Type or speak an admin command"} className="h-10 min-w-0 flex-1 rounded-md border bg-background px-3 text-sm" disabled={working} /><Button type="button" onClick={() => void execute()} disabled={working || !transcript.trim()}><Send className="mr-2 h-4 w-4" />{working ? "Analyzing…" : "Run"}</Button></div>

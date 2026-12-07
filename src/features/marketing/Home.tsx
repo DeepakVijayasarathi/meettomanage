@@ -1,7 +1,7 @@
 import { lazy, Suspense, useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import { Helmet } from "react-helmet-async";
-import { ArrowRight, Bell, Smartphone, Tag, Video, BookOpenText, UserRound, Mail, MessageSquare, Calculator, CheckCircle2, ChevronDown, Code2, CreditCard, GraduationCap, Languages, Lock, ShieldCheck, Sparkles, Users, CalendarCheck2, IndianRupee, Upload, BrainCircuit, type LucideIcon } from "lucide-react";
+import { ArrowRight, AudioLines, BarChart3, Bell, Smartphone, Tag, Video, BookOpenText, UserRound, Mail, MessageSquare, Calculator, CheckCircle2, ChevronDown, Code2, CreditCard, GraduationCap, Languages, ListChecks, Lock, Mic, ShieldCheck, Sparkles, Users, CalendarCheck2, IndianRupee, Upload, BrainCircuit, type LucideIcon } from "lucide-react";
 import { Seo } from "@/components/Seo";
 import { saasPublic } from "@/api/saas";
 import { apiEnabled } from "@/lib/api";
@@ -164,7 +164,7 @@ export default function MarketingHome() {
       JSON.stringify([
         // Same @id as the Organization in index.html, so search engines merge the two instead of seeing two companies.
         { "@context": "https://schema.org", "@type": "Organization", "@id": "https://meettomanage.cloud/#organization", name: "Meet to Manage", url: "https://meettomanage.cloud/", email: "support@meettomanage.cloud", parentOrganization: { "@type": "Organization", name: "Infinity Uniquers" } },
-        { "@context": "https://schema.org", "@type": "SoftwareApplication", "@id": "https://meettomanage.cloud/#software", url: "https://meettomanage.cloud/", publisher: { "@id": "https://meettomanage.cloud/#organization" }, name: "Meet to Manage", applicationCategory: "EducationalApplication", operatingSystem: "Web, iOS, Android", description: COPY.en.hero.sub, featureList: ["Interactive live classes", "Admissions CRM", "Batch scheduling and attendance", "Automated fee collection", "Parent mobile app", "Academy reports"], offers: { "@type": "Offer", priceCurrency: "INR", price: fromInr, url: "https://meettomanage.cloud/pricing" } },
+        { "@context": "https://schema.org", "@type": "SoftwareApplication", "@id": "https://meettomanage.cloud/#software", url: "https://meettomanage.cloud/", publisher: { "@id": "https://meettomanage.cloud/#organization" }, name: "Meet to Manage", applicationCategory: "EducationalApplication", operatingSystem: "Web, iOS, Android", description: COPY.en.hero.sub, featureList: ["Interactive live classes", "Admissions CRM", "Batch scheduling and attendance", "Automated fee collection", "Parent mobile app", "Dynamic academy reports", "Multilingual admin voice agent", "AI daily action board"], offers: { "@type": "Offer", priceCurrency: "INR", price: fromInr, url: "https://meettomanage.cloud/pricing" } },
         { "@context": "https://schema.org", "@type": "BreadcrumbList", itemListElement: [
             { "@type": "ListItem", position: 1, name: "Home", item: "https://meettomanage.cloud/" },
             { "@type": "ListItem", position: 2, name: "Meet to Manage", item: "https://meettomanage.cloud/" },
@@ -323,14 +323,28 @@ export default function MarketingHome() {
           </div>
         </section>}
 
-        {lang === "en" && <section aria-labelledby="owner-briefing-heading" className="bg-white py-[clamp(56px,6vw,88px)]">
-          <div className="mx-auto grid max-w-[1200px] gap-8 px-5 lg:grid-cols-[0.85fr_1.15fr] lg:items-center">
-            <div><p className={EYEBROW}>AI owner briefing</p><h2 id="owner-briefing-heading" className={cn(H2, "mt-4")}>Know what needs attention today.</h2><p className="mt-5 text-lg leading-relaxed text-[#57534E]">The AI Command Center reads your academy's live operating data and ranks actions. It explains the evidence behind every suggestion instead of giving generic advice.</p><Link to="/get-started?intent=ai-briefing" className={cn(BTN_PRIMARY, "mt-7")}>See it with your workflow <ArrowRight className="h-4 w-4" /></Link></div>
-            <div className="rounded-3xl border border-[#EFE3D7] bg-[#FFF8F3] p-5 shadow-[0_28px_70px_-45px_rgba(194,65,12,.55)] sm:p-7">
-              <div className="flex items-center gap-3 border-b border-[#EBD9CA] pb-5"><span className="flex h-11 w-11 items-center justify-center rounded-2xl bg-[#C2410C] text-white"><BrainCircuit className="h-5 w-5" /></span><div><p className="font-display font-extrabold">Today’s owner briefing</p><p className="text-xs text-[#6B625B]">Prioritised from live academy data</p></div></div>
-              <ul className="mt-5 grid gap-3 sm:grid-cols-2">{["Leads that need a follow-up", "Fees most likely to become overdue", "Students showing disengagement", "Batches with attendance risk", "Suggested WhatsApp messages", "Weekly collections and class summary"].map((item, index) => <li key={item} className="flex gap-3 rounded-2xl bg-white p-4 text-sm font-semibold text-[#292524]"><span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-[#FFF0E3] text-xs font-extrabold text-[#C2410C]">{index + 1}</span>{item}</li>)}</ul>
-              <p className="mt-4 text-xs leading-relaxed text-[#6B625B]">Recommendations depend on the records available in your academy. You stay in control before any follow-up is sent.</p>
-            </div>
+        {lang === "en" && <section aria-labelledby="owner-briefing-heading" className="relative overflow-hidden bg-white py-[clamp(56px,6vw,96px)]">
+          <div aria-hidden="true" className="absolute -end-32 top-12 h-96 w-96 rounded-full bg-[#FFF0E3] blur-3xl" />
+          <div className="relative mx-auto grid max-w-[1200px] gap-10 px-5 lg:grid-cols-[0.9fr_1.1fr] lg:items-center">
+            <Reveal><p className={EYEBROW}>New · AI operations suite</p><h2 id="owner-briefing-heading" className={cn(H2, "mt-4")}>Run your academy by voice. Decide with live data.</h2><p className="mt-5 text-lg leading-relaxed text-[#57534E]">Aira gives owners a faster way to navigate operations, understand risks and build reports. Ask naturally, hear a response in your preferred language and keep every high-impact action under human control.</p>
+              <div className="mt-7 grid gap-3 sm:grid-cols-2">{[
+                { icon: Mic, title: "Multilingual voice agent", body: "Speak or type with 16 language and locale options." },
+                { icon: ListChecks, title: "Daily action board", body: "Prioritised actions grounded in academy records." },
+                { icon: BarChart3, title: "Dynamic report builder", body: "Filter, visualise, save, share and export views." },
+                { icon: ShieldCheck, title: "Human confirmation", body: "Sensitive record changes never run by voice." },
+              ].map(({ icon: Icon, title, body }) => <div key={title} className="flex gap-3 rounded-2xl border border-[#EFE3D7] bg-[#FFFCF9] p-4"><span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#FFF0E3] text-[#C2410C]"><Icon className="h-5 w-5" /></span><div><h3 className="text-sm font-extrabold text-[#292524]">{title}</h3><p className="mt-1 text-xs leading-relaxed text-[#6B625B]">{body}</p></div></div>)}</div>
+              <div className="mt-7 flex flex-wrap items-center gap-4"><Link to="/get-started?intent=ai-voice-agent" className={BTN_PRIMARY} onClick={() => trackMarketingEvent("sales_cta_clicked", "/", "ai-suite:demo")}>See Aira in a demo <ArrowRight className="h-4 w-4" /></Link><Link to="/demo-login" className="text-sm font-bold text-[#9A3412] underline-offset-4 hover:underline">Explore the live product</Link></div>
+              <p className="mt-4 text-xs leading-relaxed text-[#78716C]">Natural voice availability depends on the browser and device. AI recommendations use available academy records and should be reviewed before acting.</p>
+            </Reveal>
+            <Reveal delay={120} className="rounded-[30px] border border-[#EBCFB7] bg-gradient-to-br from-[#FFF3EA] via-[#FFF9F5] to-white p-4 shadow-[0_35px_90px_-45px_rgba(194,65,12,.65)] sm:p-6">
+              <div className="overflow-hidden rounded-[24px] border border-[#EBD9CA] bg-white shadow-sm">
+                <div className="flex items-center justify-between border-b border-[#EFE3D7] bg-[#FFFAF6] px-5 py-4"><div className="flex items-center gap-3"><span className="flex h-10 w-10 items-center justify-center rounded-2xl bg-[#C2410C] text-white shadow-lg shadow-orange-900/15"><BrainCircuit className="h-5 w-5" /></span><div><p className="font-display font-extrabold">Aira · Admin Voice Agent</p><p className="flex items-center gap-1.5 text-[11px] font-semibold text-[#15803D]"><span className="h-1.5 w-1.5 rounded-full bg-[#22C55E]" />Ready for live analysis</p></div></div><span className="hidden rounded-full border border-[#E8C8AD] bg-white px-3 py-1 text-[10px] font-bold text-[#9A3412] sm:block">16 language options</span></div>
+                <div className="p-5 sm:p-7"><div className="flex flex-col items-center rounded-3xl border border-[#F1D5BE] bg-gradient-to-b from-[#FFF3EA] to-white px-5 py-6 text-center"><span className="relative flex h-24 w-24 items-center justify-center"><span className="absolute inset-0 animate-pulse rounded-full bg-[#FED7AA]" /><span className="absolute inset-2 rounded-full bg-gradient-to-br from-[#F97316] to-[#C2410C] shadow-xl shadow-orange-900/20" /><Mic className="relative h-8 w-8 text-white" /></span><p className="mt-3 font-display text-lg font-extrabold">What needs my attention today?</p><p className="mt-1 text-xs text-[#6B625B]">Aira reviews collections, students, classes and data gaps.</p><div className="mt-4 flex h-5 items-center gap-1" aria-hidden="true">{[9, 17, 12, 20, 14, 18, 10].map((height, index) => <span key={index} className="w-1 rounded-full bg-[#EA580C]" style={{ height }} />)}</div></div>
+                  <div className="mt-4 rounded-2xl border border-[#F1D5BE] bg-[#FFFCF9] p-4"><div className="flex items-center gap-2 text-[11px] font-extrabold uppercase tracking-wider text-[#9A3412]"><AudioLines className="h-4 w-4" />Grounded response</div><p className="mt-2 text-sm leading-relaxed text-[#44403C]">Your daily plan is ready. Review overdue collections first, then check students with declining attendance.</p></div>
+                  <div className="mt-4 grid gap-2 sm:grid-cols-3">{["Open billing", "Build attendance report", "Show today's priorities"].map((item) => <span key={item} className="rounded-xl border border-[#EFE3D7] bg-white px-3 py-2.5 text-center text-[11px] font-bold text-[#57534E]">{item}</span>)}</div>
+                </div>
+              </div>
+            </Reveal>
           </div>
         </section>}
 

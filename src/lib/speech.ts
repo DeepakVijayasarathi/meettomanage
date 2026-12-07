@@ -6,6 +6,15 @@ export const VOICE_LANGUAGES = [
 ] as const;
 
 const PREMIUM_HINTS = /natural|neural|online|enhanced|premium|google|microsoft|siri/i;
+const FEMALE_HINTS = /neerja|heera|swara|kalpana|aria|jenny|sonia|libby|natasha|clara|samantha|karen|moira|tessa|veena|fiona|serena|zira|hazel|susan|linda|catherine|ava|allison|joanna|female/i;
+const MALE_HINTS = /ravi|hemant|prabhat|madhur|david|mark|guy|ryan|george|james|rishi|alex|daniel|fred|thomas|oliver|hamed|shakir|naayf|male/i;
+export type VoiceProfile = "automatic" | "female" | "male";
+
+export function inferredVoiceProfile(voice: SpeechSynthesisVoice): Exclude<VoiceProfile, "automatic"> | "unknown" {
+  if (FEMALE_HINTS.test(voice.name)) return "female";
+  if (MALE_HINTS.test(voice.name)) return "male";
+  return "unknown";
+}
 
 export function voicesForLanguage(voices: SpeechSynthesisVoice[], language: string) {
   const base = language.toLowerCase().split("-")[0];
@@ -23,8 +32,12 @@ function voiceScore(voice: SpeechSynthesisVoice, language: string) {
   return score;
 }
 
-export function bestVoice(voices: SpeechSynthesisVoice[], language: string, preferredUri = "") {
-  return voices.find((voice) => voice.voiceURI === preferredUri) ?? voicesForLanguage(voices, language)[0] ?? null;
+export function bestVoice(voices: SpeechSynthesisVoice[], language: string, preferredUri = "", profile: VoiceProfile = "automatic") {
+  const compatible = voicesForLanguage(voices, language);
+  return voices.find((voice) => voice.voiceURI === preferredUri)
+    ?? (profile === "automatic" ? null : compatible.find((voice) => inferredVoiceProfile(voice) === profile))
+    ?? compatible[0]
+    ?? null;
 }
 
 export function speechText(text: string) {
