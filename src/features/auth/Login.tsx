@@ -1,8 +1,8 @@
-import { useState, type CSSProperties } from "react";
+import { useEffect, useState, type CSSProperties } from "react";
 import { Helmet } from "react-helmet-async";
 import { useLocation, useNavigate, Navigate, Link } from "react-router-dom";
 import { LoginFeatureSlider } from "./LoginFeatureSlider";
-import { ArrowRight, Eye, EyeOff, Loader2, Lock, Mail, Sparkles } from "lucide-react";
+import { ArrowRight, Clock3, Eye, EyeOff, KeyRound, Loader2, Lock, Mail, ShieldCheck, Sparkles } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -86,6 +86,8 @@ export default function Login({ mode = "login" }: { mode?: "login" | "demo" }) {
   // Set after a correct PIN on an account with two-step sign-in; holds what's needed to finish signing in.
   const [twoFactor, setTwoFactor] = useState<{ challenge: string; tenantCode: string | null; homeOverride?: string } | null>(null);
   const [twoFactorCode, setTwoFactorCode] = useState("");
+  const [twoFactorMode, setTwoFactorMode] = useState<"authenticator" | "recovery">("authenticator");
+  const [codeSecondsLeft, setCodeSecondsLeft] = useState(30 - (Math.floor(Date.now() / 1000) % 30));
   const [rememberMe, setRememberMe] = useState(getRemember());
   const {
     role: sessionRole,
@@ -103,6 +105,14 @@ export default function Login({ mode = "login" }: { mode?: "login" | "demo" }) {
   // Sanitised because both this and the API's defaultRoute are navigate() targets:
   // an off-origin value would turn a successful sign-in into an external redirect.
   const from = safeInternalPath((location.state as { from?: { pathname?: string } } | null)?.from?.pathname);
+
+  useEffect(() => {
+    if (!twoFactor || twoFactorMode !== "authenticator") return;
+    const update = () => setCodeSecondsLeft(30 - (Math.floor(Date.now() / 1000) % 30));
+    update();
+    const timer = window.setInterval(update, 1000);
+    return () => window.clearInterval(timer);
+  }, [twoFactor, twoFactorMode]);
 
   // Mirrors RequireAuth's own check: a visitor who's already signed in (valid
   // session role, and a real API token when a backend is configured) shouldn't
@@ -141,6 +151,7 @@ export default function Login({ mode = "login" }: { mode?: "login" | "demo" }) {
         // /t/{tenantCode}/api/auth/login/two-factor instead of the unscoped endpoint.
         setSessionTenant(response.tenantCode ?? null);
         setTwoFactorCode("");
+        setTwoFactorMode("authenticator");
         setTwoFactor({ challenge: response.twoFactorChallenge, tenantCode: response.tenantCode ?? null, homeOverride });
         return;
       }
@@ -160,6 +171,10 @@ export default function Login({ mode = "login" }: { mode?: "login" | "demo" }) {
   async function submitTwoFactor(e: React.FormEvent) {
     e.preventDefault();
     if (!twoFactor) return;
+    const validCode = twoFactorMode === "authenticator"
+      ? /^\d{6}$/.test(twoFactorCode)
+      : /^[A-Z0-9]{4}-?[A-Z0-9]{4}$/.test(twoFactorCode);
+    if (!validCode || submitting) return;
     setSubmitting(true);
     try {
       const response = await completeTwoFactorLogin(twoFactor.challenge, twoFactorCode);
@@ -371,19 +386,16 @@ export default function Login({ mode = "login" }: { mode?: "login" | "demo" }) {
 
           </form>
           <Dialog open={!!twoFactor} onOpenChange={(open) => { if (!open) { setTwoFactor(null); setTwoFactorCode(""); setSessionTenant(null); } }}>
-            <DialogContent className="max-w-sm">
+            <DialogContent className="max-w-md overflow-hidden p-0">
               <form onSubmit={submitTwoFactor} className="flex flex-col gap-4">
-                <DialogHeader>
-                  <DialogTitle>Enter your sign-in code</DialogTitle>
-                  <DialogDescription>Open your authenticator app and enter the 6-digit code, or use one of your recovery codes.</DialogDescription>
-                </DialogHeader>
-                <div className="grid gap-1.5">
-                  <Label htmlFor="two-factor-code">Code</Label>
-                  <Input id="two-factor-code" autoFocus inputMode="numeric" autoComplete="one-time-code" maxLength={12} value={twoFactorCode} onChange={(e) => setTwoFactorCode(e.target.value)} />
+                <div className="border-b bg-gradient-to-br from-[#FFF3EA] to-white px-6 py-5"><DialogHeader><span className="mb-2 grid h-11 w-11 place-items-center rounded-2xl bg-[#C2410C] text-white shadow-lg shadow-orange-900/20"><ShieldCheck className="h-5 w-5" /></span><DialogTitle>Verify it’s you</DialogTitle><DialogDescription>Your PIN was accepted. Complete the protected second step to enter your portal.</DialogDescription></DialogHeader></div>
+                <div className="space-y-4 px-6"><div className="grid grid-cols-2 rounded-xl bg-muted/60 p-1"><button type="button" onClick={() => { setTwoFactorMode("authenticator"); setTwoFactorCode(""); }} aria-pressed={twoFactorMode === "authenticator"} className={`flex items-center justify-center gap-2 rounded-lg px-3 py-2 text-xs font-semibold transition ${twoFactorMode === "authenticator" ? "bg-background text-primary shadow-sm" : "text-muted-foreground"}`}><ShieldCheck className="h-3.5 w-3.5" />Authenticator</button><button type="button" onClick={() => { setTwoFactorMode("recovery"); setTwoFactorCode(""); }} aria-pressed={twoFactorMode === "recovery"} className={`flex items-center justify-center gap-2 rounded-lg px-3 py-2 text-xs font-semibold transition ${twoFactorMode === "recovery" ? "bg-background text-primary shadow-sm" : "text-muted-foreground"}`}><KeyRound className="h-3.5 w-3.5" />Recovery code</button></div>
+                  <div className="grid gap-1.5"><div className="flex items-center justify-between"><Label htmlFor="two-factor-code">{twoFactorMode === "authenticator" ? "6-digit code" : "One-time recovery code"}</Label>{twoFactorMode === "authenticator" && <span className="flex items-center gap-1 text-[11px] font-medium text-muted-foreground"><Clock3 className="h-3.5 w-3.5" />Refreshes in {codeSecondsLeft}s</span>}</div><Input id="two-factor-code" autoFocus inputMode={twoFactorMode === "authenticator" ? "numeric" : "text"} autoComplete="one-time-code" maxLength={twoFactorMode === "authenticator" ? 6 : 12} value={twoFactorCode} onChange={(event) => setTwoFactorCode(twoFactorMode === "authenticator" ? event.target.value.replace(/\D/g, "").slice(0, 6) : event.target.value.toUpperCase().replace(/[^A-Z0-9-]/g, "").slice(0, 12))} placeholder={twoFactorMode === "authenticator" ? "000000" : "XXXX-XXXX"} className={twoFactorMode === "authenticator" ? "h-12 text-center font-mono text-xl tracking-[0.35em]" : "h-12 text-center font-mono text-lg tracking-wider"} /></div>
+                  {twoFactorMode === "authenticator" ? <div className="h-1.5 overflow-hidden rounded-full bg-muted"><div className="h-full rounded-full bg-primary transition-[width] duration-1000" style={{ width: `${(codeSecondsLeft / 30) * 100}%` }} /></div> : <p className="text-xs leading-relaxed text-muted-foreground">Use one unused recovery code saved when two-step sign-in was enabled. Each recovery code works only once.</p>}
                 </div>
-                <DialogFooter>
+                <DialogFooter className="border-t bg-muted/20 px-6 py-4">
                   <Button type="button" variant="outline" onClick={() => { setTwoFactor(null); setTwoFactorCode(""); setSessionTenant(null); }}>Cancel</Button>
-                  <Button type="submit" disabled={submitting || twoFactorCode.trim().length < 6}>{submitting ? "Checking…" : "Sign in"}</Button>
+                  <Button type="submit" disabled={submitting || (twoFactorMode === "authenticator" ? twoFactorCode.length !== 6 : twoFactorCode.replace(/-/g, "").length < 8)}>{submitting ? <><Loader2 className="h-4 w-4 animate-spin" />Checking…</> : "Verify and sign in"}</Button>
                 </DialogFooter>
               </form>
             </DialogContent>
