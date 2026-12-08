@@ -64,7 +64,7 @@ describe("two-step sign-in", () => {
   const json = (body: unknown) => new Response(JSON.stringify(body), { status: 200, headers: { "Content-Type": "application/json" } });
 
   it("keeps no session after the PIN step, and stores it once the code is accepted", async () => {
-    vi.mocked(fetch).mockResolvedValueOnce(json({ accessToken: "", requiresTwoFactor: true, twoFactorChallenge: "c1", permissions: [], defaultRoute: "" }));
+    vi.mocked(fetch).mockResolvedValueOnce(json({ accessToken: "", tenantCode: "academy-one", requiresTwoFactor: true, twoFactorChallenge: "c1", permissions: [], defaultRoute: "" }));
     const first = await login("admin@test.com", "1234");
     expect(first.requiresTwoFactor).toBe(true);
     expect(getAccessToken()).toBeNull();
@@ -72,6 +72,7 @@ describe("two-step sign-in", () => {
     vi.mocked(fetch).mockResolvedValueOnce(json({ accessToken: "admin-token", permissions: [], defaultRoute: "/admin", user: { firstName: "A", lastName: "B", role: "Admin" } }));
     await completeTwoFactorLogin("c1", " 123456 ");
     expect(getAccessToken()).toBe("admin-token");
+    expect(String(vi.mocked(fetch).mock.calls[1][0])).toContain("/t/academy-one/api/auth/login/two-factor");
     const body = JSON.parse(String(vi.mocked(fetch).mock.calls[1][1]?.body));
     expect(body).toEqual({ challenge: "c1", code: "123456" });
   });

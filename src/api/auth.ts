@@ -1,4 +1,5 @@
 import { apiFetch, apiFetchGlobal, getAccessToken, setAccessToken } from "@/lib/api";
+import { setSessionTenant } from "@/lib/tenantPath";
 import type { LoginResponse } from "./types";
 
 export async function login(email: string, pin: string): Promise<LoginResponse> {
@@ -7,7 +8,8 @@ export async function login(email: string, pin: string): Promise<LoginResponse> 
     body: JSON.stringify({ email, pin }),
   });
   // Two-step accounts get a challenge, not a session, until the code step succeeds.
-  if (!response.requiresTwoFactor) setAccessToken(response.accessToken);
+  if (response.requiresTwoFactor) setSessionTenant(response.tenantCode ?? null);
+  else setAccessToken(response.accessToken);
   return response;
 }
 

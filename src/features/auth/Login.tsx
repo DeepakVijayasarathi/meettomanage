@@ -84,7 +84,7 @@ export default function Login({ mode = "login" }: { mode?: "login" | "demo" }) {
   const [showPin, setShowPin] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   // Set after a correct PIN on an account with two-step sign-in; holds what's needed to finish signing in.
-  const [twoFactor, setTwoFactor] = useState<{ challenge: string; homeOverride?: string } | null>(null);
+  const [twoFactor, setTwoFactor] = useState<{ challenge: string; tenantCode: string | null; homeOverride?: string } | null>(null);
   const [twoFactorCode, setTwoFactorCode] = useState("");
   const [rememberMe, setRememberMe] = useState(getRemember());
   const {
@@ -136,8 +136,12 @@ export default function Login({ mode = "login" }: { mode?: "login" | "demo" }) {
     try {
       const response = await login(loginEmail, loginPin);
       if (response.requiresTwoFactor && response.twoFactorChallenge) {
+        // A shared /login request is resolved to an academy from the identifier. Persist that
+        // verified tenant before the second step so apiFetch sends the challenge to
+        // /t/{tenantCode}/api/auth/login/two-factor instead of the unscoped endpoint.
+        setSessionTenant(response.tenantCode ?? null);
         setTwoFactorCode("");
-        setTwoFactor({ challenge: response.twoFactorChallenge, homeOverride });
+        setTwoFactor({ challenge: response.twoFactorChallenge, tenantCode: response.tenantCode ?? null, homeOverride });
         return;
       }
       await finishLogin(response, homeOverride);
@@ -167,6 +171,7 @@ export default function Login({ mode = "login" }: { mode?: "login" | "demo" }) {
       // An expired challenge can't be retried; send them back to the PIN.
       if (err instanceof Error && /expired|Too many/i.test(err.message)) {
         setTwoFactor(null);
+        setSessionTenant(null);
         setPin("");
       }
     } finally {
@@ -365,7 +370,7 @@ export default function Login({ mode = "login" }: { mode?: "login" | "demo" }) {
             </Button>
 
           </form>
-          <Dialog open={!!twoFactor} onOpenChange={(open) => { if (!open) setTwoFactor(null); }}>
+          <Dialog open={!!twoFactor} onOpenChange={(open) => { if (!open) { setTwoFactor(null); setTwoFactorCode(""); setSessionTenant(null); } }}>
             <DialogContent className="max-w-sm">
               <form onSubmit={submitTwoFactor} className="flex flex-col gap-4">
                 <DialogHeader>
@@ -377,7 +382,7 @@ export default function Login({ mode = "login" }: { mode?: "login" | "demo" }) {
                   <Input id="two-factor-code" autoFocus inputMode="numeric" autoComplete="one-time-code" maxLength={12} value={twoFactorCode} onChange={(e) => setTwoFactorCode(e.target.value)} />
                 </div>
                 <DialogFooter>
-                  <Button type="button" variant="outline" onClick={() => setTwoFactor(null)}>Cancel</Button>
+                  <Button type="button" variant="outline" onClick={() => { setTwoFactor(null); setTwoFactorCode(""); setSessionTenant(null); }}>Cancel</Button>
                   <Button type="submit" disabled={submitting || twoFactorCode.trim().length < 6}>{submitting ? "Checking…" : "Sign in"}</Button>
                 </DialogFooter>
               </form>
