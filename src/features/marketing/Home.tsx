@@ -22,6 +22,7 @@ import { ExplainerVideo } from "./home/ExplainerVideo";
 import { CountUp, Reveal } from "./home/fx";
 import { FX_CSS } from "./home/fxCore";
 import { AccessForm } from "./home/AccessForm";
+import { AdminOperationsShowcase } from "./AdminOperationsShowcase";
 import { HeroPicture } from "./home/HeroPicture";
 import { LiveSection } from "./home/LiveSection";
 import { MobileSection } from "./home/MobileSection";
@@ -164,7 +165,7 @@ export default function MarketingHome() {
       JSON.stringify([
         // Same @id as the Organization in index.html, so search engines merge the two instead of seeing two companies.
         { "@context": "https://schema.org", "@type": "Organization", "@id": "https://meettomanage.cloud/#organization", name: "Meet to Manage", url: "https://meettomanage.cloud/", email: "support@meettomanage.cloud", parentOrganization: { "@type": "Organization", name: "Infinity Uniquers" } },
-        { "@context": "https://schema.org", "@type": "SoftwareApplication", "@id": "https://meettomanage.cloud/#software", url: "https://meettomanage.cloud/", publisher: { "@id": "https://meettomanage.cloud/#organization" }, name: "Meet to Manage", applicationCategory: "EducationalApplication", operatingSystem: "Web, iOS, Android", description: COPY.en.hero.sub, featureList: ["Interactive live classes", "Admissions CRM", "Batch scheduling and attendance", "Automated fee collection", "Parent mobile app", "Dynamic academy reports", "Multilingual admin voice agent", "AI daily action board"], offers: { "@type": "Offer", priceCurrency: "INR", price: fromInr, url: "https://meettomanage.cloud/pricing" } },
+        { "@context": "https://schema.org", "@type": "SoftwareApplication", "@id": "https://meettomanage.cloud/#software", url: "https://meettomanage.cloud/", publisher: { "@id": "https://meettomanage.cloud/#organization" }, name: "Meet to Manage", applicationCategory: "EducationalApplication", operatingSystem: "Web, iOS, Android", description: COPY.en.hero.sub, featureList: ["Interactive live classes", "Admissions CRM", "Batch scheduling and attendance", "Automated fee collection", "Parent mobile app", "Admin operations hub", "Explainable operational attention signals", "Dynamic academy reports", "Multilingual admin voice agent", "AI daily action board", "Collections command centre", "Parent feedback and support monitoring"], offers: { "@type": "Offer", priceCurrency: "INR", price: fromInr, url: "https://meettomanage.cloud/pricing" } },
         { "@context": "https://schema.org", "@type": "BreadcrumbList", itemListElement: [
             { "@type": "ListItem", position: 1, name: "Home", item: "https://meettomanage.cloud/" },
             { "@type": "ListItem", position: 2, name: "Meet to Manage", item: "https://meettomanage.cloud/" },
@@ -347,6 +348,8 @@ export default function MarketingHome() {
             </Reveal>
           </div>
         </section>}
+
+        {lang === "en" && <AdminOperationsShowcase />}
 
         {lang === "en" && <section aria-labelledby="migration-heading" className="bg-[#FFF8F3] py-[clamp(48px,5vw,72px)]">
           <div className="mx-auto max-w-[1200px] px-5"><div className="rounded-3xl border border-[#EBCFB7] bg-white p-7 sm:p-10"><div className="grid gap-8 lg:grid-cols-[1fr_auto] lg:items-center"><div><p className={EYEBROW}>Guided migration</p><h2 id="migration-heading" className={cn(H2, "mt-3")}>Bring your spreadsheets, video links and WhatsApp process.</h2><p className="mt-4 max-w-3xl text-lg leading-relaxed text-[#57534E]">We map your student and prospect columns, verify the import, configure batches and fee plans, then help your team run its first class. Your existing process becomes the starting point—not a barrier.</p></div><Link to="/get-started?intent=migration" className={cn(BTN_PRIMARY, "shrink-0")} onClick={() => trackMarketingEvent("sales_cta_clicked", "/", "migration:cta")}>Get a migration plan <ArrowRight className="h-4 w-4" /></Link></div><ul className="mt-8 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">{["Spreadsheet data mapped", "Student records verified", "Batches and fees configured", "Team onboarding included"].map((item) => <li key={item} className="flex items-center gap-3 rounded-xl bg-[#FFF8F3] px-4 py-3 text-sm font-bold"><CheckCircle2 className="h-4 w-4 shrink-0 text-[#EA580C]" />{item}</li>)}</ul></div></div>

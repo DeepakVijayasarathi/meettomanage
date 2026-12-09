@@ -33,7 +33,7 @@ export function AdminCommandCenter({ academyName }: { academyName: string }) {
           <h2 className="mt-3 font-display text-2xl font-extrabold tracking-[-0.035em] text-foreground sm:text-3xl">{greeting()}, your academy is ready.</h2>
           <p className="mt-2 max-w-xl text-sm leading-6 text-muted-foreground">Run {academyName} from one focused workspace. Start a daily workflow, ask AI for priorities, or control the portal with your voice.</p>
           <div className="mt-5 flex flex-wrap gap-2">
-            <Button asChild className="rounded-xl shadow-md shadow-primary/15"><Link to="/admin/ai-insights"><Sparkles className="mr-2 h-4 w-4" />Open AI command center</Link></Button>
+            <Button asChild className="rounded-xl shadow-md shadow-primary/15"><Link to="/admin/operations"><Sparkles className="mr-2 h-4 w-4" />Open operations hub</Link></Button>
             <Button variant="outline" className="rounded-xl bg-background/70 backdrop-blur" onClick={openVoiceAgent}><Mic2 className="mr-2 h-4 w-4 text-primary" />Talk to Aira <span className="ml-2 hidden rounded-md border bg-muted/60 px-1.5 py-0.5 text-[10px] text-muted-foreground sm:inline">Alt + V</span></Button>
           </div>
         </div>

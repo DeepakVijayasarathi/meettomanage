@@ -110,6 +110,7 @@ const PricingCalculator = lazy(() => import("@/features/marketing/PricingCalcula
 const EnterprisePage = lazy(() => import("@/features/marketing/Enterprise"));
 
 const AdminDashboard = lazy(() => import("@/features/admin/Dashboard"));
+const AdminOperationsHub = lazy(() => import("@/features/admin/OperationsHub"));
 const FounderDashboard = lazy(() => import("@/features/founder/Dashboard"));
 const AdminUsers = lazy(() => import("@/features/admin/Users"));
 const AdminPermissions = lazy(() => import("@/features/admin/Permissions"));
@@ -406,6 +407,7 @@ export default function App() {
 
             <Route path="/admin" element={<RequireAuth role="admin"><AppShell role="admin"><Outlet /></AppShell></RequireAuth>}>
               <Route index element={<AdminDashboard />} />
+              <Route path="operations" element={<AdminOperationsHub />} />
               <Route path="users" element={<AdminUsers />} />
               <Route path="permissions" element={<AdminPermissions />} />
               <Route path="courses" element={<AdminCourses />} />

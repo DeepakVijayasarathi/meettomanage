@@ -72,7 +72,10 @@ export interface NavSection {
 }
 
 export const ADMIN_NAV: NavSection[] = [
-  { items: [{ label: "Dashboard", to: "/admin", icon: LayoutDashboard, end: true }] },
+  { items: [
+    { label: "Dashboard", to: "/admin", icon: LayoutDashboard, end: true },
+    { label: "Operations Hub", to: "/admin/operations", icon: Workflow },
+  ] },
   {
     title: "Academics",
     items: [

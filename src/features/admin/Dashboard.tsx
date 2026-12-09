@@ -66,6 +66,7 @@ import { saasTenant } from "@/api/saas";
 import { GettingStarted } from "@/components/GettingStarted";
 import { AdminCommandCenter } from "@/components/AdminCommandCenter";
 import { AdminOperationalPulse } from "@/components/AdminOperationalPulse";
+import { AdminAttentionCenter } from "@/components/AdminAttentionCenter";
 import { listSessions, todayWindow, toFrontendSession } from "@/api/sessions";
 import type { ClassSession } from "@/types";
 
@@ -242,6 +243,19 @@ export default function AdminDashboard() {
         revenueThisMonth={kpis.revenueThisMonth}
         conversionRate={kpis.conversionRate}
         loading={dashboardLoading || sessionsLoading}
+      />
+
+      <AdminAttentionCenter
+        loading={dashboardLoading || sessionsLoading}
+        metrics={{
+          sessionsToday: todaySessions.length,
+          totalStudents: kpis.totalStudents,
+          activeStudents: kpis.activeStudents,
+          revenueThisMonth: kpis.revenueThisMonth,
+          conversionRate: kpis.conversionRate,
+          refundRate: kpis.refundRate,
+          batchOccupancy: kpis.batchOccupancy,
+        }}
       />
 
       <GettingStarted onVisibility={setChecklistShown} />
