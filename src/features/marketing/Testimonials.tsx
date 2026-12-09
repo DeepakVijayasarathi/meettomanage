@@ -133,7 +133,7 @@ export default function Testimonials() {
         <div className="mx-auto mt-10 max-w-[1000px] px-5">
           <h2 className="font-display text-2xl font-extrabold tracking-[-0.02em]">What our customers say</h2>
           <div className="mt-6 grid gap-6 sm:grid-cols-2">
-            {REVIEWS.map((r, i) => (
+            {REVIEWS.map((r) => (
               <article
                 key={r.author}
                 className={cn(

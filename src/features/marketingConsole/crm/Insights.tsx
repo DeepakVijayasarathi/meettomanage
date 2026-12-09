@@ -1,3 +1,4 @@
+/* eslint-disable react-refresh/only-export-components -- shared CRM query hooks intentionally live with their UI */
 import { useState } from "react";
 import { Link } from "react-router-dom";
 import { AlertTriangle, Loader2, Pencil, Target } from "lucide-react";

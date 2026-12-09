@@ -64,6 +64,8 @@ import { useApiData } from "@/api/hooks";
 import { getDashboardSummary } from "@/api/reports";
 import { saasTenant } from "@/api/saas";
 import { GettingStarted } from "@/components/GettingStarted";
+import { AdminCommandCenter } from "@/components/AdminCommandCenter";
+import { AdminOperationalPulse } from "@/components/AdminOperationalPulse";
 import { listSessions, todayWindow, toFrontendSession } from "@/api/sessions";
 import type { ClassSession } from "@/types";
 
@@ -231,6 +233,17 @@ export default function AdminDashboard() {
       />
       <PayoutApprovalsBanner />
 
+      <AdminCommandCenter academyName={brand.name} />
+
+      <AdminOperationalPulse
+        sessionsToday={todaySessions.length}
+        activeStudents={kpis.activeStudents}
+        totalStudents={kpis.totalStudents}
+        revenueThisMonth={kpis.revenueThisMonth}
+        conversionRate={kpis.conversionRate}
+        loading={dashboardLoading || sessionsLoading}
+      />
+
       <GettingStarted onVisibility={setChecklistShown} />
       {isFreshAccount && !checklistShown && (
         <div className="mb-6 flex flex-col gap-4 rounded-xl border border-primary/20 bg-primary/5 p-5 sm:flex-row sm:items-center sm:justify-between">
@@ -259,7 +272,7 @@ export default function AdminDashboard() {
 
       {/* Primary KPI tier — growth & revenue, given the most visual weight on the page */}
       <section>
-        <h2 className="mb-3 text-xs font-medium text-muted-foreground">Growth &amp; revenue</h2>
+        <div className="mb-3"><h2 className="font-display text-base font-bold tracking-tight">Growth &amp; revenue</h2><p className="mt-0.5 text-xs text-muted-foreground">Headline business volume and current-month collections.</p></div>
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
           {primaryKpis.map((kpi) => (
             <KpiCard
@@ -280,7 +293,7 @@ export default function AdminDashboard() {
 
       {/* Secondary KPI tier — rates and quality signals, deliberately more compact */}
       <section className="mt-6">
-        <h2 className="mb-3 text-xs font-medium text-muted-foreground">Performance &amp; quality</h2>
+        <div className="mb-3"><h2 className="font-display text-base font-bold tracking-tight">Performance &amp; quality</h2><p className="mt-0.5 text-xs text-muted-foreground">Conversion, retention, delivery efficiency, and capacity signals.</p></div>
         <div className="grid grid-cols-2 gap-4 sm:grid-cols-3">
           {secondaryKpis.map((kpi) => (
             <KpiCard

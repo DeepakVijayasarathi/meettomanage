@@ -1,6 +1,6 @@
-import { useState, useMemo, useEffect } from "react";
+import { useState, useMemo } from "react";
 import { Link } from "react-router-dom";
-import { ArrowRight, Calculator, Check as CheckIcon, CheckCircle2, TrendingUp, Users, Clock } from "lucide-react";
+import { ArrowRight, Check as CheckIcon, CheckCircle2 } from "lucide-react";
 import { Seo } from "@/components/Seo";
 import { useApiData } from "@/api/hooks";
 import { saasPublic } from "@/api/saas";
@@ -8,10 +8,8 @@ import { academyPricing } from "@/lib/academyPricing";
 import { MarketingFooter } from "./MarketingFooter";
 import { MarketingNav } from "./MarketingNav";
 import { cn } from "@/lib/utils";
-import { CTA_ORANGE, CARD, FOCUS_RING, H2_SM } from "./styles";
+import { CTA_ORANGE, CARD } from "./styles";
 import { trackMarketingEvent } from "@/lib/analytics";
-
-const SITE_URL = "https://meettomanage.cloud";
 
 interface PlanData {
   code: keyof typeof academyPricing;
@@ -105,10 +103,6 @@ const FAQ = [
   },
 ];
 
-function CalculatorIcon({ className }: { className?: string }) {
-  return <Calculator className={cn("h-5 w-5", className)} />;
-}
-
 function Slider({
   label,
   value,
@@ -151,7 +145,7 @@ function Slider({
   );
 }
 
-function Check({ on, label, className }: { on: boolean; label: string; className?: string }) {
+function Check({ on, label }: { on: boolean; label: string }) {
   return (
     <li className="flex items-center gap-2.5 text-sm">
       <CheckCircle2 className={cn("h-4 w-4 shrink-0", on ? "text-[#EA580C]" : "text-[#D1D5DB]")} />

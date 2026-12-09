@@ -1,6 +1,6 @@
 import { Link } from "react-router-dom";
 import { useState } from "react";
-import { ArrowRight, Building2, Globe2, Lock, ShieldCheck, Users, CheckCircle2, Headphones } from "lucide-react";
+import { ArrowRight, Building2, Globe2, Lock, ShieldCheck, Users, Headphones } from "lucide-react";
 import { PageShell } from "./PageShell";
 import { cn } from "@/lib/utils";
 import { CTA_ORANGE, CARD } from "./styles";

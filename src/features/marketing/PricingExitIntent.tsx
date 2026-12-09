@@ -11,7 +11,6 @@ import { cn } from "@/lib/utils";
 import { demoAlreadyBooked, markDemoBooked } from "./chatTeaser";
 import { CTA_ORANGE } from "./styles";
 
-const QUIET_MS = 7 * 24 * 60 * 60 * 1000;
 /** Don't interrupt someone who only just landed. */
 const MIN_DWELL_MS = 8000;
 

@@ -1,3 +1,4 @@
+/* eslint-disable react-refresh/only-export-components -- WhatsApp URL helper is part of this component API */
 import { useEffect, useState } from "react";
 import { Ban, Copy, Loader2, MessageCircle, Sparkles } from "lucide-react";
 import { Button } from "@/components/ui/button";

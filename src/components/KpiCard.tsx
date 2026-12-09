@@ -109,7 +109,7 @@ export function KpiCard({ label, value, detail, icon: Icon, trend, tone = "prima
   return (
     <Card
       className={cn(
-        "group p-4 transition-colors hover:border-foreground/15",
+        "group overflow-hidden rounded-2xl border-border/70 bg-card/95 p-4 shadow-[0_10px_30px_-26px_hsl(var(--foreground)/0.45)] transition-all duration-200 hover:-translate-y-0.5 hover:border-primary/20 hover:shadow-[0_18px_40px_-28px_hsl(var(--primary)/0.55)]",
         onClick && "cursor-pointer hover:ring-2 hover:ring-primary/20 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
         className
       )}
@@ -147,8 +147,8 @@ export function KpiCard({ label, value, detail, icon: Icon, trend, tone = "prima
         {Icon && (
           <span
             className={cn(
-              "flex shrink-0 items-center justify-center rounded-md",
-              isLg ? "h-10 w-10" : "h-8 w-8",
+              "flex shrink-0 items-center justify-center rounded-xl ring-1 ring-current/10",
+              isLg ? "h-11 w-11" : "h-9 w-9",
               TONE_STYLES[tone]
             )}
           >

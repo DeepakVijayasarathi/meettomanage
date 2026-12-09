@@ -1,3 +1,4 @@
+/* eslint-disable react-refresh/only-export-components -- pipeline metadata is shared by CRM views */
 import { useState } from "react";
 import { AlertTriangle, CalendarCheck2, Flame, Loader2, MessageCircle, Phone } from "lucide-react";
 import { Badge } from "@/components/ui/badge";

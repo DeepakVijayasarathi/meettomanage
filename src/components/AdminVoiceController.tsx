@@ -144,8 +144,10 @@ export function AdminVoiceController() {
     const shortcut = (event: KeyboardEvent) => {
       if (event.altKey && event.key.toLowerCase() === "v") { event.preventDefault(); setOpen(true); }
     };
+    const openFromDashboard = () => setOpen(true);
     window.addEventListener("keydown", shortcut);
-    return () => { window.removeEventListener("keydown", shortcut); recognition.current?.abort(); stopSpeaking(); };
+    window.addEventListener("m2m:open-admin-voice", openFromDashboard);
+    return () => { window.removeEventListener("keydown", shortcut); window.removeEventListener("m2m:open-admin-voice", openFromDashboard); recognition.current?.abort(); stopSpeaking(); };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 

@@ -1,10 +1,10 @@
 import { useMemo, useState } from "react";
-import { ChevronDown, Clock3, Loader2, Plus, Send, Star, Trash2, UserPlus, X } from "lucide-react";
+import { Clock3, Loader2, Plus, Send, Star, Trash2, UserPlus } from "lucide-react";
 import { PageHeader } from "@/components/PageHeader";
 import { useToast } from "@/hooks/use-toast";
 import { EmptyState } from "@/components/EmptyState";
 import { DataTable, type DataTableColumn } from "@/components/DataTable";
-import { Badge } from "@/components/ui/badge";
+import { Badge, type BadgeProps } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -67,7 +67,7 @@ const SOURCE_LABEL: Record<ReviewSource, string> = {
   whatsapp: "WhatsApp",
 };
 
-const SOURCE_COLORS: Record<ReviewSource, string> = {
+const SOURCE_COLORS: Record<ReviewSource, NonNullable<BadgeProps["variant"]>> = {
   internal: "default",
   capterra: "secondary",
   g2: "secondary",
@@ -97,7 +97,6 @@ export default function AdminReviews() {
   const [editReview, setEditReview] = useState<Review | null>(null);
   const [deleteConfirm, setDeleteConfirm] = useState<Review | null>(null);
   const [busyId, setBusyId] = useState<string | null>(null);
-  const [actionError, setActionError] = useState<string | null>(null);
 
   // Review Requests state
   const [reqAddOpen, setReqAddOpen] = useState(false);
@@ -135,7 +134,7 @@ export default function AdminReviews() {
         header: "Source",
         accessor: (row) => row.source,
         render: (row) => (
-          <Badge variant={SOURCE_COLORS[row.source] as any}>{SOURCE_LABEL[row.source]}</Badge>
+          <Badge variant={SOURCE_COLORS[row.source]}>{SOURCE_LABEL[row.source]}</Badge>
         ),
       },
       {
@@ -207,7 +206,7 @@ export default function AdminReviews() {
   const requests = reqsData?.items ?? [];
 
   const REQUEST_STATUS_ORDER: ReviewStatus[] = ["pending", "sent", "replied", "declined", "expired"];
-  const REQUEST_STATUS_COLORS: Record<ReviewStatus, string> = {
+  const REQUEST_STATUS_COLORS: Record<ReviewStatus, NonNullable<BadgeProps["variant"]>> = {
     pending: "warning",
     sent: "default",
     replied: "success",
@@ -243,7 +242,7 @@ export default function AdminReviews() {
         header: "Status",
         accessor: (row) => row.status,
         render: (row) => (
-          <Badge variant={REQUEST_STATUS_COLORS[row.status] as any}>
+          <Badge variant={REQUEST_STATUS_COLORS[row.status]}>
             {row.status.charAt(0).toUpperCase() + row.status.slice(1)}
           </Badge>
         ),

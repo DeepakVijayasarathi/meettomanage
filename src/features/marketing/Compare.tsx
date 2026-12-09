@@ -1,5 +1,5 @@
 import { Link } from "react-router-dom";
-import { ArrowRight, Check, X, Sparkles } from "lucide-react";
+import { ArrowRight, Check, X } from "lucide-react";
 import { useApiData } from "@/api/hooks";
 import { saasPublic } from "@/api/saas";
 import { academyPricing } from "@/lib/academyPricing";
@@ -8,7 +8,6 @@ import { WalkthroughCta } from "./WalkthroughCta";
 import { cn } from "@/lib/utils";
 import { FOCUS_RING } from "./styles";
 
-const LINK = "font-semibold text-[#C2410C] underline underline-offset-4";
 const SITE = "https://meettomanage.cloud";
 
 /** Feature groups in the comparison table. Each row shows Free, Pro Basic, Pro and Growth. */
@@ -85,7 +84,7 @@ const FEATURE_ROWS: {
   },
 ];
 
-function CheckCell({ value, category, rowName }: { value: string | boolean | null | undefined; category: string; rowName: string }) {
+function CheckCell({ value }: { value: string | boolean | null | undefined }) {
   const isCheck = value === true;
   const isX = value === false;
   if (isCheck) return <span className="flex justify-center"><Check className="h-5 w-5 text-[#16A34A]" /></span>;
@@ -198,7 +197,7 @@ export default function Compare() {
               <tbody>
                 {FEATURE_ROWS.map((group, gi) => (
                   <>
-                    {group.rows.map((row, ri) => (
+                    {group.rows.map((row) => (
                       <tr
                         key={row.name}
                         className={cn(
@@ -207,10 +206,10 @@ export default function Compare() {
                         )}
                       >
                         <td className="p-4 font-medium text-[#374151]">{row.name}</td>
-                        <td className="p-4"><CheckCell value={row.free} category={group.category} rowName={row.name} /></td>
-                        <td className="p-4"><CheckCell value={row.basic} category={group.category} rowName={row.name} /></td>
-                        <td className="p-4"><CheckCell value={row.pro} category={group.category} rowName={row.name} /></td>
-                        <td className="p-4"><CheckCell value={row.growth} category={group.category} rowName={row.name} /></td>
+                        <td className="p-4"><CheckCell value={row.free} /></td>
+                        <td className="p-4"><CheckCell value={row.basic} /></td>
+                        <td className="p-4"><CheckCell value={row.pro} /></td>
+                        <td className="p-4"><CheckCell value={row.growth} /></td>
                       </tr>
                     ))}
                     {/* Spacer row between groups */}

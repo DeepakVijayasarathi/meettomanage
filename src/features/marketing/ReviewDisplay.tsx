@@ -164,7 +164,7 @@ export function ReviewDisplay({
         {/* Review cards */}
         <div className="mt-10 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
           {reviews.length > 0 ? (
-            reviews.map((review, i) => (
+            reviews.map((review) => (
               <ReviewCard key={review.id} review={review} />
             ))
           ) : (
