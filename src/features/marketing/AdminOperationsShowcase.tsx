@@ -68,32 +68,32 @@ export function AdminOperationsShowcase() {
   const active = GROUPS.find((group) => group.id === activeId) ?? GROUPS[0];
 
   return (
-    <section aria-labelledby="operations-suite-heading" className="relative overflow-hidden border-y border-[#F0DDCC] bg-[#1C1917] py-[clamp(64px,7vw,104px)] text-white">
-      <div aria-hidden="true" className="absolute -start-32 top-0 h-96 w-96 rounded-full bg-[#C2410C]/25 blur-3xl" />
-      <div aria-hidden="true" className="absolute -end-36 bottom-0 h-96 w-96 rounded-full bg-[#FB923C]/15 blur-3xl" />
+    <section aria-labelledby="operations-suite-heading" className="relative overflow-hidden border-y border-[#F0DDCC] bg-[#FFF8F3] py-[clamp(64px,7vw,104px)] text-[#1C1917]">
+      <div aria-hidden="true" className="absolute -start-32 top-0 h-96 w-96 rounded-full bg-[#FED7AA]/55 blur-3xl" />
+      <div aria-hidden="true" className="absolute -end-36 bottom-0 h-96 w-96 rounded-full bg-[#FFEDD5]/75 blur-3xl" />
       <div className="relative mx-auto max-w-[1200px] px-5">
         <Reveal className="grid gap-8 lg:grid-cols-[1fr_0.72fr] lg:items-end">
           <div>
-            <p className="text-xs font-extrabold uppercase tracking-[0.16em] text-[#FDBA74]">New · Admin Operations Hub</p>
+            <p className="text-xs font-extrabold uppercase tracking-[0.16em] text-[#C2410C]">New · Admin Operations Hub</p>
             <h2 id="operations-suite-heading" className="font-display mt-4 max-w-3xl text-[clamp(2.25rem,4.8vw,4.5rem)] font-black leading-[0.98] tracking-[-0.045em]">
               See the whole academy. Act from one place.
             </h2>
           </div>
           <div>
-            <p className="text-base leading-relaxed text-stone-300 sm:text-lg">A practical operating layer for institute owners and administrators—not another dashboard full of disconnected numbers.</p>
-            <div className="mt-5 flex flex-wrap gap-2 text-xs font-bold text-stone-200">
-              {["Live portal data", "Explainable signals", "Human-controlled actions"].map((item) => <span key={item} className="rounded-full border border-white/15 bg-white/[0.06] px-3 py-2"><CheckCircle2 className="me-1.5 inline h-3.5 w-3.5 text-[#FB923C]" />{item}</span>)}
+            <p className="text-base leading-relaxed text-[#57534E] sm:text-lg">A practical operating layer for institute owners and administrators—not another dashboard full of disconnected numbers.</p>
+            <div className="mt-5 flex flex-wrap gap-2 text-xs font-bold text-[#44403C]">
+              {["Live portal data", "Explainable signals", "Human-controlled actions"].map((item) => <span key={item} className="rounded-full border border-[#E8C8AD] bg-white px-3 py-2 shadow-sm"><CheckCircle2 className="me-1.5 inline h-3.5 w-3.5 text-[#EA580C]" />{item}</span>)}
             </div>
           </div>
         </Reveal>
 
         <div className="mt-12 grid gap-5 lg:grid-cols-[300px_1fr]">
-          <Reveal className="rounded-[28px] border border-white/10 bg-white/[0.055] p-3 backdrop-blur-sm">
+          <Reveal className="rounded-[28px] border border-[#EBCFB7] bg-white p-3 shadow-[0_24px_70px_-45px_rgba(120,53,15,.55)]">
             <div role="tablist" aria-label="Admin feature categories" className="space-y-2">
               {GROUPS.map((group, index) => {
                 const selected = group.id === active.id;
-                return <button key={group.id} type="button" role="tab" aria-selected={selected} aria-controls={`operations-panel-${group.id}`} onClick={() => setActiveId(group.id)} className={cn("w-full rounded-2xl px-4 py-4 text-start transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#FDBA74]", selected ? "bg-white text-[#1C1917] shadow-xl" : "text-stone-300 hover:bg-white/10 hover:text-white")}>
-                  <span className={cn("text-[10px] font-black uppercase tracking-[0.14em]", selected ? "text-[#C2410C]" : "text-[#FDBA74]")}>0{index + 1}</span>
+                return <button key={group.id} type="button" role="tab" aria-selected={selected} aria-controls={`operations-panel-${group.id}`} onClick={() => setActiveId(group.id)} className={cn("w-full rounded-2xl border px-4 py-4 text-start transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F97316]", selected ? "border-[#F4B98C] bg-[#FFF3EA] text-[#1C1917] shadow-sm" : "border-transparent text-[#57534E] hover:border-[#EFE3D7] hover:bg-[#FFFAF6] hover:text-[#1C1917]")}>
+                  <span className={cn("text-[10px] font-black uppercase tracking-[0.14em]", selected ? "text-[#C2410C]" : "text-[#A8A29E]")}>0{index + 1}</span>
                   <span className="mt-1 block font-display text-base font-extrabold">{group.label}</span>
                 </button>;
               })}
@@ -105,25 +105,25 @@ export function AdminOperationsShowcase() {
             </div>
           </Reveal>
 
-          <Reveal delay={100} className="rounded-[30px] border border-white/10 bg-[#292524] p-5 sm:p-7">
+          <Reveal delay={100} className="rounded-[30px] border border-[#EBCFB7] bg-white p-5 shadow-[0_28px_80px_-48px_rgba(120,53,15,.5)] sm:p-7">
             <div id={`operations-panel-${active.id}`} role="tabpanel">
-            <div className="flex flex-col gap-4 border-b border-white/10 pb-6 sm:flex-row sm:items-end sm:justify-between">
-              <div><p className="text-xs font-extrabold uppercase tracking-[0.14em] text-[#FDBA74]">{active.label}</p><p className="mt-2 max-w-2xl text-sm leading-relaxed text-stone-300 sm:text-base">{active.summary}</p></div>
-              <span className="shrink-0 rounded-full border border-emerald-400/25 bg-emerald-400/10 px-3 py-2 text-xs font-bold text-emerald-300">Available in the admin portal</span>
+            <div className="flex flex-col gap-4 border-b border-[#EFE3D7] pb-6 sm:flex-row sm:items-end sm:justify-between">
+              <div><p className="text-xs font-extrabold uppercase tracking-[0.14em] text-[#C2410C]">{active.label}</p><p className="mt-2 max-w-2xl text-sm leading-relaxed text-[#57534E] sm:text-base">{active.summary}</p></div>
+              <span className="shrink-0 rounded-full border border-emerald-200 bg-emerald-50 px-3 py-2 text-xs font-bold text-emerald-700">Available in the admin portal</span>
             </div>
             <div className="mt-6 grid gap-4 sm:grid-cols-2">
-              {active.features.map(({ icon: Icon, title, body, signal }) => <article key={title} className="group relative min-h-[218px] overflow-hidden rounded-3xl border border-white/10 bg-white/[0.045] p-5 transition-all duration-300 hover:-translate-y-1 hover:border-[#FB923C]/50 hover:bg-white/[0.075] sm:p-6">
-                <div aria-hidden="true" className="absolute -end-10 -top-12 h-32 w-32 rounded-full bg-[#C2410C]/10 blur-2xl transition-colors group-hover:bg-[#C2410C]/25" />
-                <div className="relative"><span className="flex h-11 w-11 items-center justify-center rounded-2xl bg-[#C2410C] text-white shadow-lg shadow-black/20"><Icon className="h-5 w-5" /></span><h3 className="font-display mt-5 text-xl font-extrabold">{title}</h3><p className="mt-2 text-sm leading-relaxed text-stone-300">{body}</p><p className="mt-5 inline-flex items-center gap-2 text-[11px] font-extrabold uppercase tracking-[0.08em] text-[#FDBA74]"><span className="h-1.5 w-1.5 rounded-full bg-[#FB923C]" />{signal}</p></div>
+              {active.features.map(({ icon: Icon, title, body, signal }) => <article key={title} className="group relative min-h-[218px] overflow-hidden rounded-3xl border border-[#EFE3D7] bg-[#FFFCF9] p-5 transition-all duration-300 hover:-translate-y-1 hover:border-[#F4B98C] hover:bg-white hover:shadow-[0_20px_45px_-32px_rgba(194,65,12,.55)] sm:p-6">
+                <div aria-hidden="true" className="absolute -end-10 -top-12 h-32 w-32 rounded-full bg-[#FFEDD5] blur-2xl transition-colors group-hover:bg-[#FED7AA]" />
+                <div className="relative"><span className="flex h-11 w-11 items-center justify-center rounded-2xl bg-[#C2410C] text-white shadow-lg shadow-orange-900/15"><Icon className="h-5 w-5" /></span><h3 className="font-display mt-5 text-xl font-extrabold text-[#1C1917]">{title}</h3><p className="mt-2 text-sm leading-relaxed text-[#57534E]">{body}</p><p className="mt-5 inline-flex items-center gap-2 text-[11px] font-extrabold uppercase tracking-[0.08em] text-[#9A3412]"><span className="h-1.5 w-1.5 rounded-full bg-[#EA580C]" />{signal}</p></div>
               </article>)}
             </div>
             </div>
           </Reveal>
         </div>
 
-        <Reveal delay={160} className="mt-8 flex flex-col gap-4 rounded-[28px] border border-white/10 bg-white/[0.055] p-5 sm:flex-row sm:items-center sm:justify-between sm:p-7">
-          <div><p className="font-display text-xl font-extrabold">Bring one real admin problem to the walkthrough.</p><p className="mt-1 text-sm text-stone-300">We will map the workflow using your institute size and operating process.</p></div>
-          <div className="flex flex-col gap-3 sm:flex-row"><Link to="/demo-login" className="inline-flex min-h-12 items-center justify-center rounded-full border border-white/20 px-6 text-sm font-bold transition-colors hover:bg-white/10">Explore live product</Link><Link to="/get-started?intent=operations-hub" className={cn(BTN_PRIMARY, "min-h-12 justify-center !rounded-full px-7")} onClick={() => trackMarketingEvent("sales_cta_clicked", "/", "operations-hub:demo")}>Book a tailored walkthrough <ArrowRight className="h-4 w-4" /></Link></div>
+        <Reveal delay={160} className="mt-8 flex flex-col gap-4 rounded-[28px] border border-[#EBCFB7] bg-white p-5 shadow-[0_20px_55px_-42px_rgba(120,53,15,.55)] sm:flex-row sm:items-center sm:justify-between sm:p-7">
+          <div><p className="font-display text-xl font-extrabold text-[#1C1917]">Bring one real admin problem to the walkthrough.</p><p className="mt-1 text-sm text-[#57534E]">We will map the workflow using your institute size and operating process.</p></div>
+          <div className="flex flex-col gap-3 sm:flex-row"><Link to="/demo-login" className="inline-flex min-h-12 items-center justify-center rounded-full border border-[#E8C8AD] bg-white px-6 text-sm font-bold text-[#9A3412] transition-colors hover:bg-[#FFF3EA]">Explore live product</Link><Link to="/get-started?intent=operations-hub" className={cn(BTN_PRIMARY, "min-h-12 justify-center !rounded-full px-7")} onClick={() => trackMarketingEvent("sales_cta_clicked", "/", "operations-hub:demo")}>Book a tailored walkthrough <ArrowRight className="h-4 w-4" /></Link></div>
         </Reveal>
       </div>
     </section>
