@@ -64,6 +64,7 @@ import {
 import { listPayoutRates, savePayoutRate, type ApiPayoutRate } from "@/api/payouts";
 import { listLeaveAllowances, saveLeaveAllowance, type ApiLeaveAllowance } from "@/api/academicOps";
 import { listTeacherOptions } from "@/api/batches";
+import { TENANT_AI_SETTING_KEY } from "@/lib/tenantAi";
 
 const SWATCHES = CHART_PALETTE;
 
@@ -77,6 +78,7 @@ const WIDGET_CHATBOT_KEY = "widgets.doubtChatbot.enabledPortals";
 
 /** Every DB-backed setting the screen edits, with its category and visibility. */
 const SETTING_META: Record<string, { category: SettingCategory; isPublic?: boolean; fallback: string }> = {
+  [TENANT_AI_SETTING_KEY]: { category: "Widgets", isPublic: true, fallback: "true" },
   "org.name": { category: "General", isPublic: true, fallback: "Meet to Manage" },
   "org.domain": { category: "General", fallback: "app.meettomanage.cloud" },
   "org.supportEmail": { category: "General", isPublic: true, fallback: "support@meettomanage.cloud" },
@@ -237,6 +239,7 @@ export default function AdminSettings() {
           isPublic: meta.isPublic ?? false,
         }));
         await updateSettings(items);
+        window.dispatchEvent(new CustomEvent("m2m:tenant-ai-changed", { detail: values[TENANT_AI_SETTING_KEY] !== "false" }));
       } catch (err) {
         const message = userMessage(err, "Could not save settings.");
         setError(message);
@@ -744,6 +747,7 @@ export default function AdminSettings() {
         </TabsContent>
 
         <TabsContent value="widgets">
+          <Card className="mb-6 border-primary/20"><CardHeader><CardTitle>AI features</CardTitle><CardDescription>Turn off every AI surface for this academy. AI menu items, assistants, voice controls and direct AI pages will be hidden or blocked for all portal users.</CardDescription></CardHeader><CardContent className="flex items-center justify-between gap-5"><div><p className="text-sm font-semibold">Enable AI across this academy</p><p className="mt-1 text-xs text-muted-foreground">Normal reports, classes, billing and administration remain available.</p></div><Switch aria-label="Enable AI across this academy" checked={values[TENANT_AI_SETTING_KEY] !== "false"} onCheckedChange={(enabled) => setValue(TENANT_AI_SETTING_KEY, String(enabled))} /></CardContent></Card>
           <Card>
             <CardHeader>
               <CardTitle>Floating Notes Widget</CardTitle>

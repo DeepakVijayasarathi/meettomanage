@@ -2,7 +2,7 @@ import { expect, test, type Page, type Route } from "@playwright/test";
 
 const json = (route: Route, body: unknown, status = 200) =>
   route.fulfill({ status, contentType: "application/json", body: JSON.stringify(body) });
-const API_REQUEST = /^https?:\/\/[^/]+\/(?:t\/[a-z0-9-]+\/)?api\//;
+const API_REQUEST = /^https?:\/\/[^/]+\/(?:__api\/)?(?:t\/[a-z0-9-]+\/)?api\//;
 
 test.beforeEach(async ({ page }) => {
   page.on("pageerror", (error) => console.error(`[browser error] ${error.message}`));
@@ -44,13 +44,13 @@ test("tenant login scopes the request and stores the resolved tenant", async ({ 
     return json(route, []);
   });
 
-  await page.goto("/t/academy-one/login");
+  await page.goto("/t/academy-one/login", { waitUntil: "commit" });
   await page.getByLabel("Email or Mobile Number").fill("parent@academy.test");
   await page.getByLabel("PIN", { exact: true }).fill("1234");
   await page.getByRole("button", { name: /Sign In/i }).click();
 
   await expect(page).toHaveURL(/\/t\/academy-one\/parent$/);
-  expect(loginPath).toBe("/t/academy-one/api/auth/login");
+  expect(loginPath).toMatch(/\/t\/academy-one\/api\/auth\/login$/);
   expect(await page.evaluate(() => localStorage.getItem("trn.tenantCode"))).toBe("academy-one");
 });
 
@@ -63,7 +63,7 @@ test("a remembered tenant session cannot render inside another tenant portal", a
     localStorage.setItem("trn.homePath", "/parent");
   });
 
-  await page.goto("/t/academy-two/parent");
+  await page.goto("/t/academy-two/parent", { waitUntil: "commit" });
   await expect(page).toHaveURL(/\/t\/academy-two\/login$/);
   await expect(page.getByRole("heading", { name: "Welcome back" })).toBeVisible();
   expect(await page.evaluate(() => localStorage.getItem("trn.accessToken"))).toBeNull();
@@ -86,7 +86,7 @@ test("visitor books a real available demo slot", async ({ page }) => {
     return json(route, []);
   });
 
-  await page.goto("/demo");
+  await page.goto("/demo", { waitUntil: "commit" });
   await page.getByLabel("Your name").fill("Priya Kapoor");
   await page.getByLabel("Email", { exact: true }).fill("priya@example.test");
   await page.getByLabel("Phone").fill("9876543210");
@@ -115,7 +115,7 @@ test("payment cannot start before terms acceptance", async ({ page }) => {
     return json(route, []);
   });
 
-  await page.goto("/pay/secure-token");
+  await page.goto("/t/academy-one/pay/secure-token", { waitUntil: "commit" });
   const pay = page.getByRole("button", { name: "Pay now" });
   await expect(pay).toBeDisabled();
   await page.getByRole("checkbox", { name: /accepted the Terms/i }).click();

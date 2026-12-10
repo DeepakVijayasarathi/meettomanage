@@ -61,6 +61,7 @@ import { useApiData } from "@/api/hooks";
 import { useSession } from "@/state/session";
 import { getDashboardSummary, type ApiDashboardSummary } from "@/api/reports";
 import { getBusinessAiBrief, type BusinessAiBrief } from "@/api/chatbot";
+import { useTenantAiEnabled } from "@/lib/tenantAi";
 import { listSessions, todayWindow, toFrontendSession } from "@/api/sessions";
 import type { ClassSession } from "@/types";
 
@@ -152,6 +153,7 @@ function TruncatedCategoryTick({
  * assigned it — only the branding and this landing page are new.
  */
 export default function FounderDashboard() {
+  const tenantAiEnabled = useTenantAiEnabled();
   const { userName } = useSession();
   const brand = useBrand();
   const usingApi = apiEnabled();
@@ -171,7 +173,7 @@ export default function FounderDashboard() {
 
   const { data: summary, loading, error } = useApiData<ApiDashboardSummary>(() => getDashboardSummary(), DEMO_SUMMARY, EMPTY_SUMMARY);
   const { data: aiBrief, loading: aiLoading, error: aiError, reload: refreshAi } = useApiData<BusinessAiBrief | null>(
-    () => usingApi ? getBusinessAiBrief() : Promise.resolve(null), null
+    () => usingApi && tenantAiEnabled ? getBusinessAiBrief() : Promise.resolve(null), null
   );
 
   const departmentRevenue = summary.revenueByDepartment.map((d, i) => ({
@@ -237,7 +239,7 @@ export default function FounderDashboard() {
       </div>
 
       {/* Operational detail — the full breakdown behind the headline numbers above */}
-      <Card className="mt-6 overflow-hidden border-primary/20">
+      {tenantAiEnabled && <Card className="mt-6 overflow-hidden border-primary/20">
         <div className="flex flex-wrap items-start justify-between gap-3 border-b bg-primary/5 p-5">
           <div className="flex gap-3"><span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-primary text-primary-foreground"><Sparkles className="h-5 w-5" /></span><div><p className="font-semibold">Real-time business intelligence</p><p className="text-xs text-muted-foreground">Student risk signals and recent class delivery, translated into owner actions</p></div></div>
           <button type="button" onClick={refreshAi} className="rounded-lg border bg-background px-3 py-1.5 text-xs font-semibold hover:bg-muted" disabled={aiLoading}>Refresh insight</button>
@@ -252,7 +254,7 @@ export default function FounderDashboard() {
                 <div><div className="mb-2 flex items-center gap-2"><BookOpenCheck className="h-4 w-4 text-primary" /><p className="text-sm font-semibold">Latest class summaries</p></div><div className="space-y-2">{aiBrief.recentClassSummaries.slice(0, 5).map((item) => <div key={item.sessionId} className="rounded-lg border p-3"><p className="text-sm font-semibold">{item.className}</p><p className="text-[11px] text-muted-foreground">{item.teacherName} · {formatDate(item.completedAtUtc, "short")}</p><p className="mt-1 text-xs leading-relaxed text-muted-foreground">{item.summary}</p></div>)}</div></div>
               </div></>}
         </div>
-      </Card>
+      </Card>}
 
       <div className="mt-6 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4 [@media(min-width:1360px)]:grid-cols-5">
         <KpiCard

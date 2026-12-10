@@ -13,6 +13,7 @@ import { apiEnabled } from "@/lib/api";
 import { formatCurrency, formatPercent } from "@/lib/utils";
 import { ADMIN_KPIS } from "@/data/kpis";
 import { SESSIONS } from "@/data/sessions";
+import { isTenantAiPath, useTenantAiEnabled } from "@/lib/tenantAi";
 
 type HubCategory = "All" | "Daily work" | "Growth" | "Finance" | "Experience" | "Intelligence";
 interface HubTool { id: string; title: string; description: string; category: Exclude<HubCategory, "All">; to: string; action: string; icon: LucideIcon; badge: string; }
@@ -34,6 +35,7 @@ const TOOLS: HubTool[] = [
 function loadPins(): string[] { try { const value = JSON.parse(localStorage.getItem(PIN_KEY) ?? "[]") as string[]; return Array.isArray(value) ? value : []; } catch { return []; } }
 
 export default function OperationsHub() {
+  const aiEnabled = useTenantAiEnabled();
   const live = apiEnabled();
   const [category, setCategory] = useState<HubCategory>("All");
   const [pins, setPins] = useState<string[]>(loadPins);
@@ -41,7 +43,7 @@ export default function OperationsHub() {
     totalStudents: ADMIN_KPIS.totalStudents, activeStudents: ADMIN_KPIS.activeStudents, revenueCollected: ADMIN_KPIS.revenueThisMonth, revenuePending: 0, totalEnrollments: ADMIN_KPIS.enrollments, activeBatches: 0, dormantBatches: 0, conversionRatePercent: ADMIN_KPIS.conversionRate, refundRatePercent: ADMIN_KPIS.refundRate, renewalRatePercent: ADMIN_KPIS.renewalRate, batchOccupancyPercent: ADMIN_KPIS.batchOccupancy, teacherUtilizationSessionsPerTeacher: ADMIN_KPIS.teacherUtilization, revenueByDepartment: [], revenueByCourse: [], revenueTrend: [], enrollmentFunnel: [], weeklyAttendanceTrend: [], batchOccupancyByCourse: [], conversionRateTrend: [],
   }, { totalStudents: 0, activeStudents: 0, revenueCollected: 0, revenuePending: 0, totalEnrollments: 0, activeBatches: 0, dormantBatches: 0, conversionRatePercent: 0, refundRatePercent: 0, renewalRatePercent: 0, batchOccupancyPercent: 0, teacherUtilizationSessionsPerTeacher: 0, revenueByDepartment: [], revenueByCourse: [], revenueTrend: [], enrollmentFunnel: [], weeklyAttendanceTrend: [], batchOccupancyByCourse: [], conversionRateTrend: [] });
   const { data: sessions, loading: sessionsLoading } = useApiData(() => live ? listSessions(todayWindow()).then((rows) => rows.map(toFrontendSession)) : Promise.resolve(SESSIONS.filter((session) => session.date === "2026-07-09")), []);
-  const visible = useMemo(() => TOOLS.filter((tool) => category === "All" || tool.category === category).sort((a, b) => Number(pins.includes(b.id)) - Number(pins.includes(a.id))), [category, pins]);
+  const visible = useMemo(() => TOOLS.filter((tool) => (aiEnabled || !isTenantAiPath(tool.to)) && (category === "All" || tool.category === category)).sort((a, b) => Number(pins.includes(b.id)) - Number(pins.includes(a.id))), [aiEnabled, category, pins]);
   const togglePin = (id: string) => { const next = pins.includes(id) ? pins.filter((pin) => pin !== id) : [...pins, id]; setPins(next); localStorage.setItem(PIN_KEY, JSON.stringify(next)); };
   const categories: HubCategory[] = ["All", "Daily work", "Growth", "Finance", "Experience", "Intelligence"];
   const metrics = [
@@ -54,7 +56,7 @@ export default function OperationsHub() {
   return <div>
     <PageHeader eyebrow="Admin workspace" title="Operations Hub" description="One focused place for daily delivery, student risk, admissions, collections, parent experience, reporting, and team priorities." actions={<Button asChild variant="outline"><Link to="/admin"><LayoutDashboard className="mr-2 h-4 w-4" />Dashboard</Link></Button>} />
     <section className="relative overflow-hidden rounded-[1.75rem] border border-primary/15 bg-[linear-gradient(125deg,hsl(var(--card)),hsl(var(--primary)/0.09))] p-5 shadow-[0_24px_70px_-45px_hsl(var(--primary)/0.7)] sm:p-7">
-      <div className="relative flex flex-col justify-between gap-5 lg:flex-row lg:items-end"><div><span className="inline-flex items-center gap-1.5 rounded-full bg-success/10 px-2.5 py-1 text-[10px] font-bold uppercase tracking-wide text-success"><CheckCircle2 className="h-3.5 w-3.5" />Connected workspace</span><h2 className="mt-3 font-display text-2xl font-extrabold tracking-[-0.035em] sm:text-3xl">Operate the academy without hunting through menus.</h2><p className="mt-2 max-w-2xl text-sm leading-6 text-muted-foreground">Pin your most-used tools, review live operational context, and move directly into the workflow that owns each action.</p></div><Button asChild className="rounded-xl"><Link to="/admin/ai-insights"><Sparkles className="mr-2 h-4 w-4" />Generate today’s brief</Link></Button></div>
+      <div className="relative flex flex-col justify-between gap-5 lg:flex-row lg:items-end"><div><span className="inline-flex items-center gap-1.5 rounded-full bg-success/10 px-2.5 py-1 text-[10px] font-bold uppercase tracking-wide text-success"><CheckCircle2 className="h-3.5 w-3.5" />Connected workspace</span><h2 className="mt-3 font-display text-2xl font-extrabold tracking-[-0.035em] sm:text-3xl">Operate the academy without hunting through menus.</h2><p className="mt-2 max-w-2xl text-sm leading-6 text-muted-foreground">Pin your most-used tools, review live operational context, and move directly into the workflow that owns each action.</p></div>{aiEnabled && <Button asChild className="rounded-xl"><Link to="/admin/ai-insights"><Sparkles className="mr-2 h-4 w-4" />Generate today’s brief</Link></Button>}</div>
       <div className="relative mt-6 grid gap-2 sm:grid-cols-2 lg:grid-cols-4">{metrics.map((metric) => <div key={metric.label} className="rounded-2xl border border-border/60 bg-background/75 p-4 backdrop-blur"><div className="flex items-center gap-2 text-xs font-medium text-muted-foreground"><metric.icon className="h-4 w-4 text-primary" />{metric.label}</div>{loading || sessionsLoading ? <Skeleton className="mt-2 h-7 w-20" /> : <p className="mt-1 text-2xl font-bold tracking-tight">{metric.value}</p>}</div>)}</div>
     </section>
 

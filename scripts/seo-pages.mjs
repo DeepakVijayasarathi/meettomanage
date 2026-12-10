@@ -3,6 +3,7 @@ export const PAGES = [
   // Auth and account-utility routes must not compete with the commercial landing pages.
   { path: "/signup", noindex: true, title: "Create your Meet to Manage workspace", description: "Create a Meet to Manage workspace for your academy." },
   { path: "/login", noindex: true, title: "Sign in to Meet to Manage", description: "Sign in to your Meet to Manage academy workspace." },
+  { path: "/demo-login", noindex: true, title: "Explore the Meet to Manage Demo", description: "Choose a sample role and explore the Meet to Manage academy management platform." },
   { path: "/forgot-pin", noindex: true, title: "Reset your Meet to Manage PIN", description: "Request a secure PIN reset for your Meet to Manage account." },
   { path: "/status", noindex: true, title: "Service Status — Meet to Manage", description: "Current availability, maintenance notices and service incidents for the Meet to Manage platform." },
   { path: "/free-games", title: "Free Alphabet, Phonics & Listening Games | Meet to Manage", description: "Play free alphabet, beginning-letter phonics and listening games for beginners. Short rounds, gentle feedback and optional word audio. No signup required." },

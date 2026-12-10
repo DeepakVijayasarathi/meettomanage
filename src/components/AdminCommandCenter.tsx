@@ -2,6 +2,7 @@ import { Link } from "react-router-dom";
 import { ArrowUpRight, BarChart3, CalendarPlus2, Mic2, ReceiptIndianRupee, Sparkles, Users } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
+import { useTenantAiEnabled } from "@/lib/tenantAi";
 
 const actions = [
   { label: "Add students", detail: "People & access", to: "/admin/users", icon: Users, tone: "bg-blue-500/10 text-blue-600 dark:text-blue-400" },
@@ -18,6 +19,7 @@ function greeting() {
 }
 
 export function AdminCommandCenter({ academyName }: { academyName: string }) {
+  const aiEnabled = useTenantAiEnabled();
   const openVoiceAgent = () => window.dispatchEvent(new Event("m2m:open-admin-voice"));
 
   return (
@@ -31,10 +33,10 @@ export function AdminCommandCenter({ academyName }: { academyName: string }) {
             Academy command center
           </div>
           <h2 className="mt-3 font-display text-2xl font-extrabold tracking-[-0.035em] text-foreground sm:text-3xl">{greeting()}, your academy is ready.</h2>
-          <p className="mt-2 max-w-xl text-sm leading-6 text-muted-foreground">Run {academyName} from one focused workspace. Start a daily workflow, ask AI for priorities, or control the portal with your voice.</p>
+          <p className="mt-2 max-w-xl text-sm leading-6 text-muted-foreground">Run {academyName} from one focused workspace. Start a daily workflow and move directly into the tools your team uses most.</p>
           <div className="mt-5 flex flex-wrap gap-2">
             <Button asChild className="rounded-xl shadow-md shadow-primary/15"><Link to="/admin/operations"><Sparkles className="mr-2 h-4 w-4" />Open operations hub</Link></Button>
-            <Button variant="outline" className="rounded-xl bg-background/70 backdrop-blur" onClick={openVoiceAgent}><Mic2 className="mr-2 h-4 w-4 text-primary" />Talk to Aira <span className="ml-2 hidden rounded-md border bg-muted/60 px-1.5 py-0.5 text-[10px] text-muted-foreground sm:inline">Alt + V</span></Button>
+            {aiEnabled && <Button variant="outline" className="rounded-xl bg-background/70 backdrop-blur" onClick={openVoiceAgent}><Mic2 className="mr-2 h-4 w-4 text-primary" />Talk to Aira <span className="ml-2 hidden rounded-md border bg-muted/60 px-1.5 py-0.5 text-[10px] text-muted-foreground sm:inline">Alt + V</span></Button>}
           </div>
         </div>
 

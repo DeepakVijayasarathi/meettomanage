@@ -4,8 +4,8 @@ test("campaign landing to demo confirmation preserves attribution and WhatsApp f
   let submitted: Record<string, unknown> | null = null;
 
   // This is a browser journey test, not a production lead: isolate analytics and CRM writes.
-  await page.route("**/marketing/track", route => route.fulfill({ status: 204 }));
-  await page.route("**/marketing/demo-requests", async route => {
+  await page.route("**/api/marketing/track", route => route.fulfill({ status: 204 }));
+  await page.route("**/api/marketing/demo-requests", async route => {
     submitted = route.request().postDataJSON() as Record<string, unknown>;
     await route.fulfill({
       status: 200,
@@ -23,7 +23,7 @@ test("campaign landing to demo confirmation preserves attribution and WhatsApp f
     });
   });
 
-  await page.goto("/get-started?utm_source=linkedin&utm_medium=paid-social&utm_campaign=academy-owners");
+  await page.goto("/get-started?utm_source=linkedin&utm_medium=paid-social&utm_campaign=academy-owners", { waitUntil: "commit" });
   const whatsApp = page.getByRole("link", { name: /prefer whatsapp/i });
   await expect(whatsApp).toHaveAttribute("href", /^https:\/\/wa\.me\/919344773231/);
 

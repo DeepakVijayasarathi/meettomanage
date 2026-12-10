@@ -15,6 +15,7 @@ import { useToast } from "@/hooks/use-toast";
 import { apiEnabled } from "@/lib/api";
 import { formatDate } from "@/lib/utils";
 import { createTeachingDraft } from "@/api/chatbot";
+import { useTenantAiEnabled } from "@/lib/tenantAi";
 import {
   createAssignment, deleteAssignment, downloadAssignmentAttachment, downloadSubmissionFile, getAssignment, gradeSubmission,
   listAssignableBatches, listAssignments, releaseResults, updateAssignment,
@@ -69,6 +70,7 @@ const emptyForm = (batchId = ""): FormState => ({
  * so the same screen serves both portals.
  */
 export default function HomeworkManager({ scope }: { scope: "teacher" | "staff" }) {
+  const tenantAiEnabled = useTenantAiEnabled();
   const { toast } = useToast();
   const [batchFilter, setBatchFilter] = useState<string>(ALL);
   const { data: batches } = useApiData(() => listAssignableBatches(), []);
@@ -246,7 +248,7 @@ export default function HomeworkManager({ scope }: { scope: "teacher" | "staff" 
                   <Label htmlFor="hw-topic">Topic (helps Mito explain mistakes)</Label>
                   <Input id="hw-topic" maxLength={120} value={form.topic} onChange={(e) => setForm({ ...form, topic: e.target.value })} placeholder="e.g. Fractions" />
                 </div>
-                {!form.id && (
+                {tenantAiEnabled && !form.id && (
                   <div className="rounded-lg border border-primary/25 bg-primary/5 p-3">
                     <div className="flex flex-wrap items-center justify-between gap-3">
                       <div>
