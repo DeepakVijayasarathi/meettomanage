@@ -55,6 +55,7 @@ export default function Demo() {
 
       <MarketingNav />
 
+      <main>
       <MarketingHero eyebrow={t.eyebrow} title={t.heading} sub={t.sub} overlap />
 
       <section className="mx-auto max-w-[1160px] px-5 pb-[clamp(72px,8vw,120px)]">
@@ -79,6 +80,7 @@ export default function Demo() {
         </div>
         </div>
       </section>
+      </main>
 
       <MarketingFooter />
     </div>

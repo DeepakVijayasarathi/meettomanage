@@ -262,7 +262,7 @@ export default function Login({ mode = "login" }: { mode?: "login" | "demo" }) {
   }
 
   return (
-    <div className="theme-light-scope relative h-dvh overflow-hidden bg-[#FFF6EE] lg:grid lg:grid-cols-[1.3fr_1fr]">
+    <main className="theme-light-scope relative h-dvh overflow-hidden bg-[#FFF6EE] lg:grid lg:grid-cols-[1.3fr_1fr]">
       <Helmet><meta name="robots" content="noindex, follow" /></Helmet>
       {/* Left: the institute photo under a light warm wash, with a no-commitment card at the bottom. */}
       <div className="relative hidden overflow-hidden lg:block">
@@ -412,6 +412,6 @@ export default function Login({ mode = "login" }: { mode?: "login" | "demo" }) {
           </p>
         </div>
       </div>
-    </div>
+    </main>
   );
 }

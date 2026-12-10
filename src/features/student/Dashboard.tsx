@@ -334,10 +334,11 @@ export default function StudentDashboard() {
               </div>
             </div>
           ))}
-          <div className="flex flex-col items-center justify-center gap-1.5 rounded-xl border border-dashed border-border bg-muted/10 p-4 text-center">
-            <Sparkles className="h-5 w-5 text-primary" />
-            <p className="text-xs font-semibold text-muted-foreground">New worksheet coming soon!</p>
-          </div>
+          <Link to="/parent/resources" className="flex flex-col items-center justify-center gap-1.5 rounded-xl border border-dashed border-primary/30 bg-primary/5 p-4 text-center transition hover:border-primary hover:bg-primary/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
+            <BookOpen className="h-5 w-5 text-primary" />
+            <p className="text-xs font-semibold text-primary">Browse the learning library</p>
+            <span className="text-[11px] text-muted-foreground">Open more books and worksheets</span>
+          </Link>
         </div>
       </Card>
     </div>

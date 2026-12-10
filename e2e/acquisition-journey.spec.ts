@@ -1,6 +1,7 @@
 import { expect, test } from "@playwright/test";
 
 test("campaign landing to demo confirmation preserves attribution and WhatsApp fallback", async ({ page }) => {
+  test.setTimeout(90_000);
   let submitted: Record<string, unknown> | null = null;
 
   // This is a browser journey test, not a production lead: isolate analytics and CRM writes.
@@ -23,7 +24,9 @@ test("campaign landing to demo confirmation preserves attribution and WhatsApp f
     });
   });
 
-  await page.goto("/get-started?utm_source=linkedin&utm_medium=paid-social&utm_campaign=academy-owners", { waitUntil: "commit" });
+  await page.goto("/get-started?utm_source=linkedin&utm_medium=paid-social&utm_campaign=academy-owners", { waitUntil: "domcontentloaded" });
+  // The route is lazy-loaded. A cold Vite transform can take longer while the full suite runs in parallel.
+  await expect(page.getByLabel(/your name/i)).toBeVisible({ timeout: 45_000 });
   const whatsApp = page.getByRole("link", { name: /prefer whatsapp/i });
   await expect(whatsApp).toHaveAttribute("href", /^https:\/\/wa\.me\/919344773231/);
 
