@@ -1957,14 +1957,16 @@ export default function JitsiLive({
       // Now no filmstrip toggling and no per-viewer pinning at all: while someone else shares,
       // viewers leave the grid so Jitsi puts the share on the main stage (same for everyone, with
       // the faces in its filmstrip), and when it ends everyone is put back on the grid. The
-      // teacher's own view stays on the grid so she keeps seeing herself and the class.
+      // teacher's own view stays on the grid during her own share. A remote share
+      // goes on stage for the teacher as it does for the other viewers.
+      const sharingApi = api;
       let viewerOnStage = false;
       // `force` is for the sharer's own stop (she just cleared her pin; the pin event hasn't
       // landed yet). A viewer keeps a pin somebody chose on purpose.
       const restoreGrid = (force: boolean) => {
-        if (jitsiApiRef.current !== api) return;
+        if (jitsiApiRef.current !== sharingApi) return;
         if (!force && locallyPinnedIdRef.current) return;
-        api?.executeCommand("setTileView", true);
+        sharingApi.executeCommand("setTileView", true);
       };
       // Jitsi can drop the first command while it tears down a stopped share's tracks, so the
       // grid is re-asserted a few times (idempotent).
@@ -1973,15 +1975,15 @@ export default function JitsiLive({
         for (const delay of [400, 1200, 2800]) setTimeout(() => restoreGrid(force), delay);
       };
       api.addListener("contentSharingParticipantsChanged", (payload) => {
+        if (jitsiApiRef.current !== sharingApi) return;
         const ids = payload?.data ?? [];
         setSomeoneSharing(ids.length > 0);
         someoneSharingRef.current = ids.length > 0;
-        if (mode === "teacher") return;
         const sharer = ids.find((id) => id !== media.selfId) ?? null;
         if (sharer) {
           viewerOnStage = true;
           // A pin someone chose on purpose (the teacher's broadcast spotlight) is left alone.
-          if (!locallyPinnedIdRef.current) api?.executeCommand("setTileView", false);
+          if (!locallyPinnedIdRef.current) sharingApi.executeCommand("setTileView", false);
         } else if (viewerOnStage) {
           viewerOnStage = false;
           restoreGridSoon(false);
@@ -1989,8 +1991,11 @@ export default function JitsiLive({
       });
       // Jitsi's own signal for a dropped media/XMPP connection mid-call — the video
       // tiles freeze silently otherwise, with nothing in our own chrome saying why.
-      api.addListener("connectionInterrupted", () => setCallDegraded(true));
+      api.addListener("connectionInterrupted", () => {
+        if (jitsiApiRef.current === sharingApi) setCallDegraded(true);
+      });
       api.addListener("connectionRestored", () => {
+        if (jitsiApiRef.current !== sharingApi) return;
         setCallDegraded(false);
         toast({
           variant: "success",
@@ -2008,6 +2013,7 @@ export default function JitsiLive({
         if (media.screenShareSince) setShareMayHaveDroppedSince(true);
       });
       api.addListener("screenSharingStatusChanged", (payload) => {
+        if (jitsiApiRef.current !== sharingApi) return;
         const on = !!payload?.on;
         setScreenShareActive(on);
         if (on) {
@@ -3236,7 +3242,7 @@ export default function JitsiLive({
                 </p>
               </div>
             )}
-            {mode === "teacher" && jitsiReady && participants.length === 0 && (
+            {mode === "teacher" && (isPersonalRoom ? inConference : jitsiReady) && participants.length === 0 && (
               <div data-float-hide className="pointer-events-none absolute inset-x-0 bottom-20 z-10 flex justify-center px-6">
                 <p className="flex items-center gap-2.5 rounded-full border border-call-ink/10 bg-call-surface/80 px-4 py-2 text-xs font-medium text-call-ink/70 shadow-xl shadow-black/10 ring-1 ring-call-ink/5 backdrop-blur-xl">
                   <span className="relative flex h-2 w-2 shrink-0" aria-hidden="true">

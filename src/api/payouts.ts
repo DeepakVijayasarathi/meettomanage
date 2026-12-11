@@ -156,6 +156,15 @@ export interface ApiTeacherBatchEarnings {
   totalEarned: number;
 }
 
+/** A manual addition or deduction included in the teacher's monthly payout. */
+export interface ApiTeacherEarningsAdjustment {
+  id: string;
+  type: ApiPayoutItemType;
+  note: string | null;
+  /** Signed amount: additions are positive and deductions are negative. */
+  amount: number;
+}
+
 /** "My Earnings" (client requirement): a teacher's classes-taken and earnings per batch for one month. */
 export interface ApiTeacherEarningsSummary {
   periodYear: number;
@@ -163,6 +172,7 @@ export interface ApiTeacherEarningsSummary {
   status: ApiPayoutStatus | null;
   totalAmount: number;
   batches: ApiTeacherBatchEarnings[];
+  adjustments: ApiTeacherEarningsAdjustment[];
 }
 
 /** Batch-wise breakdown for one month, defaulting to the current month. */
@@ -171,7 +181,10 @@ export async function getMyEarningsSummary(year?: number, month?: number): Promi
   if (year) params.set("year", String(year));
   if (month) params.set("month", String(month));
   const query = params.size > 0 ? `?${params}` : "";
-  return apiFetch<ApiTeacherEarningsSummary>(`/api/payouts/mine/summary${query}`);
+  const summary = await apiFetch<ApiTeacherEarningsSummary>(`/api/payouts/mine/summary${query}`);
+  // Keep the teacher portal usable during a rolling deployment where the frontend may
+  // reach an older backend instance that does not return the newly added field yet.
+  return { ...summary, adjustments: summary.adjustments ?? [] };
 }
 
 export async function finalizePayout(id: string): Promise<ApiPayout> {
@@ -252,6 +265,9 @@ export interface ApiPayoutApproval {
   earlyEndMinutes?: number;
   /** Plain-language cause of the shortfall (late join / early end / ...). */
   shortfallReason?: string | null;
+  /** The teacher's own stated reason when she ended the class; null if it was completed without one (e.g. auto-completed). */
+  teacherReason?: "ParentCancelled" | "WaitedForChild" | "ShortDuration" | "Other" | null;
+  teacherReasonNote?: string | null;
   fullAmount: number;
   /** Full amount pro-rated to the delivered minutes — the suggested partial payout. */
   proRatedAmount: number;

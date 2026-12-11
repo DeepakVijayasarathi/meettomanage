@@ -39,6 +39,8 @@ import {
   createBatch,
   deleteBatch,
   generateSchedule,
+  previewGenerateSchedule,
+  type GenerateSchedulePreview,
   listBatchEnrollments,
   listBatches,
   listBatchSessions,
@@ -110,6 +112,19 @@ const STATUS_META: Record<BatchStatus, { label: string; icon: typeof Layers; emp
   dormant: { label: "Dormant", icon: Moon, empty: "No dormant batches right now." },
   upcoming: { label: "Upcoming", icon: Rocket, empty: "No upcoming batches scheduled." },
 };
+
+function formatSlotIst(utcIso: string | undefined): string {
+  if (!utcIso) return "";
+  return new Date(utcIso.endsWith("Z") ? utcIso : `${utcIso}Z`).toLocaleString("en-IN", {
+    timeZone: "Asia/Kolkata",
+    weekday: "short",
+    day: "numeric",
+    month: "short",
+    year: "numeric",
+    hour: "numeric",
+    minute: "2-digit",
+  });
+}
 
 function BatchCard({ batch, index, onOpen }: { batch: DisplayBatch; index: number; onOpen: (b: DisplayBatch) => void }) {
   const courseName = apiEnabled() ? batch.courseName : getCourseById(batch.courseId)?.name;
@@ -306,6 +321,12 @@ export default function SubAdminBatches() {
   const [genSessionCount, setGenSessionCount] = useState("");
   const [genBusy, setGenBusy] = useState(false);
   const [genResult, setGenResult] = useState<string | null>(null);
+  // Set once the dry run is back; the ConfirmDialog below creates the sessions only after the
+  // admin has seen any slots that already have a session (those are left untouched).
+  const [genConfirm, setGenConfirm] = useState<{
+    preview: GenerateSchedulePreview;
+    input: { startDate: string; slots: { dayOfWeek: number; startTimeUtc: string }[]; sessionCount?: number };
+  } | null>(null);
 
   function toggleGenDay(day: number) {
     setGenTimeByDay((prev) => {
@@ -667,13 +688,13 @@ export default function SubAdminBatches() {
         const { time: utcTime, dayShift } = istTimeToUtc(genTimeByDay[day]);
         return { dayOfWeek: (day + dayShift + 7) % 7, startTimeUtc: `${utcTime}:00` };
       });
-      const created = await generateSchedule(detail.id, {
+      const input = {
         startDate: genStart,
         slots,
         sessionCount: genSessionCount.trim() ? Number(genSessionCount) : undefined,
-      });
-      setGenResult(`${created.length} sessions created — they now appear on the teacher's and parents' schedules.`);
-      reload();
+      };
+      const preview = await previewGenerateSchedule(detail.id, input);
+      setGenConfirm({ preview, input });
     } catch (err) {
       setGenResult(userMessage(err, "Could not generate the schedule."));
     } finally {
@@ -1267,6 +1288,49 @@ export default function SubAdminBatches() {
           )}
         </DialogContent>
       </Dialog>
+
+      <ConfirmDialog
+        open={!!genConfirm}
+        onOpenChange={(open) => !open && setGenConfirm(null)}
+        title={`Create ${genConfirm?.preview.toCreate.length ?? 0} sessions?`}
+        description={
+          genConfirm ? (
+            <div className="space-y-2 text-left">
+              <p>
+                {genConfirm.preview.toCreate.length} new session{genConfirm.preview.toCreate.length === 1 ? "" : "s"} will be
+                created, from {formatSlotIst(genConfirm.preview.toCreate[0])} to{" "}
+                {formatSlotIst(genConfirm.preview.toCreate[genConfirm.preview.toCreate.length - 1])}.
+              </p>
+              {genConfirm.preview.skippedExisting.length > 0 && (
+                <div>
+                  <p className="font-medium text-foreground">
+                    {genConfirm.preview.skippedExisting.length} slot{genConfirm.preview.skippedExisting.length === 1 ? " already has" : "s already have"} a
+                    session and will be left as is:
+                  </p>
+                  <ul className="list-disc space-y-0.5 pl-4">
+                    {genConfirm.preview.skippedExisting.map((s) => (
+                      <li key={s.startAtUtc}>
+                        {formatSlotIst(s.startAtUtc)} — {s.status}
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              )}
+            </div>
+          ) : undefined
+        }
+        confirmLabel="Create sessions"
+        onConfirm={async () => {
+          if (!detail || !genConfirm) return;
+          try {
+            const created = await generateSchedule(detail.id, genConfirm.input);
+            setGenResult(`${created.length} sessions in the batch — new ones now appear on the teacher's and parents' schedules.`);
+            reload();
+          } catch (err) {
+            setGenResult(userMessage(err, "Could not generate the schedule."));
+          }
+        }}
+      />
 
       <ConfirmDialog
         open={cancelUpcomingOpen}

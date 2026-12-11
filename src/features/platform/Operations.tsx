@@ -62,7 +62,7 @@ function OperationsPage() {
     finally { setBusy(false); }
   }
   return <div className="space-y-6">
-    <ConsoleHeader eyebrow="Platform command center" title="Tenant operations" description="See what needs attention, finish setup and manage every tenant capability from one calm workspace." className="mb-0" />
+    <ConsoleHeader title="Tenant operations" description="See what needs attention, finish setup and manage every tenant capability from one calm workspace." className="mb-0" />
     <TenantSelector {...selection} onChange={selection.select} disabled={busy} />
     {(selection.error || error) && <p role="alert" className="rounded-xl border border-red-200 bg-red-50 p-4 text-sm font-medium text-red-800">{selection.error || error}</p>}
     {notice && <p role="status" className="flex items-center gap-2 rounded-xl border border-green-200 bg-green-50 p-4 text-sm font-medium text-green-800"><CheckCircle2 className="h-4 w-4" />{notice}</p>}

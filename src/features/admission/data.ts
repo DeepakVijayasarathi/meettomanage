@@ -47,6 +47,7 @@ export interface Lead {
   demoSessionId?: string;
   /** Other children who sat in on this lead's demo (by name only; each needs its own lead to pay). */
   extraChildren?: string[];
+  demoGuardians?: { name: string; email: string | null; phone: string | null }[];
   recommendedCourse: string;
   conversionStage: ConversionStage;
   lastContactedOn: string;

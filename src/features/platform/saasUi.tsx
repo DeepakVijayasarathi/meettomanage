@@ -1,8 +1,8 @@
 import { useCallback, useEffect, useState, type ReactNode } from "react";
-import { AlertCircle, CheckCircle2 } from "lucide-react";
+import { AlertCircle, CheckCircle2, type LucideIcon } from "lucide-react";
 
 /**
- * Shared building blocks for the Tenant Admin console. Everything reads the theme tokens (see "Atelier Light" in
+ * Shared building blocks for the Tenant Admin console. Everything reads the theme tokens (see the platform theme in
  * index.css), so there are no hard-coded colours here.
  */
 
@@ -10,19 +10,17 @@ export const inputClass = "w-full rounded-lg border border-input bg-card px-3.5 
 export const labelClass = "space-y-1.5 text-sm font-medium text-foreground";
 export const smallButton = "inline-flex items-center gap-1.5 rounded-lg border border-border bg-card px-3 py-1.5 text-xs font-medium text-foreground shadow-sm transition hover:border-primary/50 hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 disabled:cursor-not-allowed disabled:opacity-50";
 export const primaryButton = "inline-flex items-center gap-2 rounded-lg bg-primary px-5 py-2.5 text-sm font-semibold text-primary-foreground shadow-sm transition hover:bg-primary/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 disabled:opacity-60";
-export const panel = "rounded-2xl border border-border bg-card shadow-[0_1px_2px_rgba(31,41,55,0.04)]";
-export const th = "px-5 py-3 text-[11px] font-semibold uppercase tracking-[0.12em]";
+export const panel = "rounded-xl border border-border bg-card shadow-[0_1px_2px_rgba(15,23,42,0.05)]";
+export const th = "px-5 py-3 text-[11px] font-semibold uppercase tracking-[0.08em]";
 export const td = "px-5 py-4";
-export const tableHead = "border-b border-border bg-muted/40 text-muted-foreground";
+export const tableHead = "border-b border-border bg-muted/70 text-muted-foreground";
 
-/** Page title block: small brass eyebrow, serif title, quiet description, optional actions, hairline underneath. */
-export function ConsoleHeader({ eyebrow = "Platform", title, description, actions, className = "" }: {
-  eyebrow?: string; title: string; description?: string; actions?: ReactNode; className?: string;
+export function ConsoleHeader({ title, description, actions, className = "" }: {
+  title: string; description?: string; actions?: ReactNode; className?: string;
 }) {
   return <header className={`flex flex-col gap-4 border-b border-border pb-6 sm:flex-row sm:items-end sm:justify-between ${className}`}>
     <div className="min-w-0">
-      {eyebrow && <p className="mb-2 flex items-center gap-2 text-[11px] font-semibold uppercase tracking-[0.22em] text-[hsl(var(--console-brass))]"><span className="h-px w-6 bg-[hsl(var(--console-brass))]" />{eyebrow}</p>}
-      <h1 className="console-heading text-[28px] font-bold leading-tight text-foreground">{title}</h1>
+      <h1 className="console-heading text-3xl font-bold leading-tight text-foreground sm:text-[2.25rem]">{title}</h1>
       {description && <p className="mt-2 max-w-2xl text-sm leading-relaxed text-muted-foreground">{description}</p>}
     </div>
     {actions && <div className="flex flex-wrap items-center gap-2">{actions}</div>}
@@ -46,10 +44,13 @@ export function StatStrip({ items }: { items: { label: string; value: ReactNode;
   </dl>;
 }
 
-export function StatCard({ label, value, hint, tone = "text-foreground" }: { label: string; value: ReactNode; hint?: string; tone?: string }) {
+export function StatCard({ label, value, hint, tone = "text-foreground", icon: Icon }: { label: string; value: ReactNode; hint?: string; tone?: string; icon?: LucideIcon }) {
   return <div className={`${panel} p-5`}>
-    <span className="text-xs font-medium text-muted-foreground">{label}</span>
-    <p className={`console-heading mt-1.5 text-3xl font-semibold ${tone}`}>{value}</p>
+    <div className="flex min-w-0 items-center gap-3">
+      {Icon && <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-secondary text-primary"><Icon className="h-4 w-4" aria-hidden="true" /></span>}
+      <span className="text-xs font-semibold text-muted-foreground">{label}</span>
+    </div>
+    <p className={`console-heading mt-3 break-words text-3xl font-semibold ${tone}`}>{value}</p>
     {hint && <p className="mt-1 text-xs text-muted-foreground">{hint}</p>}
   </div>;
 }

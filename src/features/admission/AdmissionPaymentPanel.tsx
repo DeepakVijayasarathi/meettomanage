@@ -17,6 +17,7 @@ import {
   type ManualAdmissionOptions,
 } from "@/api/demoBookings";
 import type { Lead } from "./data";
+import { realEmail } from "@/lib/parentLogin";
 
 /** Stages where a payment link can still be issued or re-issued (nothing paid in full yet). */
 const LINK_STAGES: Lead["conversionStage"][] = ["Demo Completed", "Follow-up", "Payment Pending", "Partially Paid"];
@@ -124,6 +125,13 @@ export function AdmissionPaymentPanel({
   return (
     <div className="flex flex-col gap-3 rounded-lg border border-border bg-muted/30 p-4">
       <p className="text-xs font-medium text-muted-foreground">Enrollment payment</p>
+
+      <p className="text-sm text-muted-foreground">
+        Payment and login contact for <strong>{lead.childName}</strong>
+        <span className="block text-foreground">
+          {lead.parentName} ({realEmail(lead.email) || lead.phone})
+        </span>
+      </p>
 
       {lead.conversionStage === "Ready for Enrollment" && (
         <InlineAlert variant="success" className="text-sm">

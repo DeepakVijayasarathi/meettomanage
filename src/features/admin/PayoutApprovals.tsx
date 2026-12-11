@@ -27,6 +27,13 @@ import { getUserTimeZone } from "@/lib/datetime";
 import { useSession } from "@/state/session";
 import { formatCurrency } from "@/lib/utils";
 
+const TEACHER_REASON_LABEL = {
+  ParentCancelled: "The parent cancelled the class",
+  WaitedForChild: "Waited for the child for 10 minutes",
+  ShortDuration: "Class was conducted for only part of its time",
+  Other: "Other reason",
+} as const;
+
 const DECISION_LABEL: Record<PayoutReviewDecision, string> = {
   ApprovedFull: "Approved — full payout",
   ApprovedPartial: "Approved — partial payout",
@@ -209,6 +216,10 @@ export default function PayoutApprovals() {
                     {r.earlyEndMinutes ? ` · ${r.earlyEndMinutes} min early` : ""}
                   </p>
                 )}
+                <p className="text-xs text-muted-foreground">
+                  Teacher says: {r.teacherReason ? TEACHER_REASON_LABEL[r.teacherReason] : "no reason given (class was ended automatically)"}
+                  {r.teacherReasonNote ? ` — ${r.teacherReasonNote}` : ""}
+                </p>
                 {!!r.recordingCount && (
                   <p className="text-xs text-muted-foreground">
                     Recordings: {r.recordingCount} segment{r.recordingCount === 1 ? "" : "s"} · {r.recordedMinutes} min total

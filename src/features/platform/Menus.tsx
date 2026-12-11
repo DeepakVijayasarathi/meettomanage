@@ -18,7 +18,7 @@ function MenusPage() {
   const [saving, setSaving] = useState(false);
   const [pending, setPending] = useState<string | null>(null);
   return <div className="space-y-6">
-    <PageHeader eyebrow="Platform" title="Menu management" description="Organize each tenant's navigation, portal visibility, and permission gates." className="mb-0" />
+    <PageHeader title="Menu management" description="Organize each tenant's navigation, portal visibility, and permission gates." className="mb-0" />
     <TenantSelector {...selection} disabled={saving} onChange={id => { if (dirty) setPending(id); else selection.select(id); }} />
     {selection.error && <p role="alert" className="rounded-xl bg-red-50 p-4 text-sm text-red-800">{selection.error}</p>}
     {!selection.loading && selection.tenants.length === 0 && !selection.error && <p className="rounded-2xl border border-border bg-card shadow-[0_1px_2px_rgba(31,41,55,0.04)] p-8 text-muted-foreground">Create and provision a tenant before managing its menus.</p>}

@@ -90,6 +90,43 @@ export async function markStaffPayoutPaid(id: string): Promise<ApiStaffPayout> {
   return apiFetch<ApiStaffPayout>(`/api/staff-payouts/${id}/mark-paid`, { method: "POST" });
 }
 
+/** Cash a counselor collected outside the portal, entered by the admin team; counts toward their collection and salary. */
+export interface ApiManualCollection {
+  id: string;
+  userId: string;
+  staffName: string;
+  amount: number;
+  collectedAtUtc: string;
+  reference: string | null;
+  note: string | null;
+  enteredByName: string | null;
+  createdAtUtc: string;
+}
+
+export async function addManualCollection(input: {
+  userId: string;
+  amount: number;
+  /** "YYYY-MM-DD", the day the cash was received; defaults to today. */
+  collectedOn?: string;
+  reference?: string;
+  note?: string;
+}): Promise<ApiManualCollection> {
+  return apiFetch<ApiManualCollection>("/api/staff-payouts/manual-collections", { method: "POST", body: JSON.stringify(input) });
+}
+
+export async function listManualCollections(userId: string, year?: number, month?: number): Promise<ApiManualCollection[]> {
+  const params = new URLSearchParams({ userId });
+  if (year && month) {
+    params.set("year", String(year));
+    params.set("month", String(month));
+  }
+  return apiFetch<ApiManualCollection[]>(`/api/staff-payouts/manual-collections?${params.toString()}`);
+}
+
+export async function deleteManualCollection(id: string): Promise<void> {
+  await apiFetch<void>(`/api/staff-payouts/manual-collections/${id}`, { method: "DELETE" });
+}
+
 const MONTH_NAMES = [
   "January", "February", "March", "April", "May", "June",
   "July", "August", "September", "October", "November", "December",

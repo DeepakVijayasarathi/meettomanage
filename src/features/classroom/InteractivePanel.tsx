@@ -192,6 +192,7 @@ export default function InteractivePanel({ sessionId, mode, displayName, hubToke
           presentationRef.current?.applyRemoteSlide(pageIndex);
           followTeacher("slides");
         },
+        teacherActivity: followTeacher,
         pinned: (participantId) => onPinChanged?.(participantId),
         muteAll: () => onMuteAllRequested?.(),
         reloadRequested: (message) => onReloadRequested?.(message),
@@ -430,7 +431,13 @@ export default function InteractivePanel({ sessionId, mode, displayName, hubToke
           )}
         </span>
       </div>
-      <Tabs value={tab} onValueChange={(v) => setTab(v as PanelTab)} className="flex h-full min-h-0 flex-col">
+      <Tabs value={tab} onValueChange={(value) => {
+        const next = value as PanelTab;
+        setTab(next);
+        if (mode === "teacher" && (next === "board" || next === "slides" || next === "quiz")) {
+          hubRef.current?.setTeacherActivity(next);
+        }
+      }} className="flex h-full min-h-0 flex-col">
         <div className="shrink-0 border-b border-call-ink/10 bg-call-ink/[0.02] p-2">
           <TabsList className="w-full gap-1 rounded-full bg-call-ink/5 p-1">
             <TabsTrigger

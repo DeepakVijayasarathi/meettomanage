@@ -137,6 +137,7 @@ export function toFrontendLead(booking: ApiDemoBooking): Lead {
     demoDate,
     demoSessionId: booking.classSessionId ?? undefined,
     extraChildren: booking.participants.filter((p) => p.isChild).map((p) => p.name),
+    demoGuardians: booking.participants.filter((p) => !p.isChild),
     recommendedCourse: booking.departmentName ?? "—",
     conversionStage: STAGE_FROM_API[booking.conversionStatus],
     lastContactedOn: demoDate,
@@ -279,6 +280,7 @@ export async function createDemoBooking(input: {
  *  siblingOfBookingId, which copies the parent) a second child who sat in on a sibling's demo. */
 export async function createDirectAdmissionLead(input: {
   siblingOfBookingId?: string;
+  useDifferentParent?: boolean;
   parentName?: string;
   parentEmail?: string;
   parentPhone?: string;

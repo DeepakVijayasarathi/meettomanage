@@ -87,12 +87,14 @@ export const INVOICE_PAGE_SIZE = 200;
 export async function listInvoices(filter?: {
   status?: ApiInvoiceStatus;
   parentProfileId?: string;
+  search?: string;
   page?: number;
   pageSize?: number;
 }): Promise<PagedResult<ApiInvoice>> {
   const params = new URLSearchParams();
   if (filter?.status) params.set("status", filter.status);
   if (filter?.parentProfileId) params.set("parentProfileId", filter.parentProfileId);
+  if (filter?.search) params.set("search", filter.search);
   params.set("page", String(filter?.page ?? 1));
   params.set("pageSize", String(filter?.pageSize ?? INVOICE_PAGE_SIZE));
   return apiFetch<PagedResult<ApiInvoice>>(`/api/invoices?${params}`);

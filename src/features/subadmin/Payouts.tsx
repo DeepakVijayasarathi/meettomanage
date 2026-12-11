@@ -25,6 +25,7 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { PayoutDetailDialog } from "@/features/admin/PayoutDetailDialog";
 import { ConfirmDialog } from "@/components/ConfirmDialog";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { PAYOUTS } from "@/data/payouts";
@@ -226,6 +227,10 @@ export default function SubAdminPayouts() {
     };
   }, [payouts, currentMonthLabel]);
 
+  // Held as an id so the dialog always shows the freshly reloaded payout after a correction.
+  const [detailPayoutId, setDetailPayoutId] = useState<string | null>(null);
+  const detailPayout = detailPayoutId ? payouts.find((p) => p.id === detailPayoutId) ?? null : null;
+
   const [teacherSearch, setTeacherSearch] = useState("");
   const [collapsedTeacherIds, setCollapsedTeacherIds] = useState<Set<string>>(new Set());
 
@@ -341,8 +346,8 @@ export default function SubAdminPayouts() {
 
       {apiEnabled() && payoutsError && (
         <InlineAlert variant="warning" className="mb-4">
-          Could not load payouts ({payoutsError}) — the totals below don't reflect real data.{" "}
-          <button type="button" className="underline" onClick={() => reloadPayouts()}>
+          Could not load payouts ({payoutsError}).{" "}
+          <button type="button" className="underline" onClick={reloadPayouts} disabled={payoutsLoading}>
             Retry
           </button>
         </InlineAlert>
@@ -352,11 +357,13 @@ export default function SubAdminPayouts() {
 
       {actionError && <InlineAlert variant="warning" className="mb-4">{actionError}</InlineAlert>}
 
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
-        <KpiCard label={`Total Payout — ${currentMonthLabel}`} value={formatCurrency(totals.totalThisMonth)} icon={IndianRupee} tone="primary" loading={payoutsLoading} />
-        <KpiCard label="Teachers Paid" value={formatNumber(totals.teachersPaid)} icon={UsersRound} tone="success" loading={payoutsLoading} />
-        <KpiCard label="Pending Calculations" value={formatNumber(totals.pendingCalculations)} icon={Wallet} tone="warning" loading={payoutsLoading} />
-      </div>
+      {!payoutsError && (
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+          <KpiCard label={`Total Payout — ${currentMonthLabel}`} value={formatCurrency(totals.totalThisMonth)} icon={IndianRupee} tone="primary" loading={payoutsLoading} />
+          <KpiCard label="Teachers Paid" value={formatNumber(totals.teachersPaid)} icon={UsersRound} tone="success" loading={payoutsLoading} />
+          <KpiCard label="Pending Calculations" value={formatNumber(totals.pendingCalculations)} icon={Wallet} tone="warning" loading={payoutsLoading} />
+        </div>
+      )}
 
       <div className="mt-6 flex flex-col gap-3">
         <Input
@@ -436,7 +443,16 @@ export default function SubAdminPayouts() {
                       <TableBody>
                         {group.rows.map((row) => (
                           <TableRow key={row.id}>
-                            <TableCell>{row.month}</TableCell>
+                            <TableCell>
+                              <button
+                                type="button"
+                                className="font-medium text-primary underline-offset-2 hover:underline"
+                                title="Open this month's full breakdown"
+                                onClick={() => setDetailPayoutId(row.id)}
+                              >
+                                {row.month}
+                              </button>
+                            </TableCell>
                             <TableCell>{row.sessionsCompleted}</TableCell>
                             <TableCell className="text-muted-foreground">{formatCurrency(row.baseAmount)}</TableCell>
                             <TableCell>
@@ -451,7 +467,14 @@ export default function SubAdminPayouts() {
                             </TableCell>
                             <TableCell className="font-bold text-foreground">{formatCurrency(row.finalAmount)}</TableCell>
                             <TableCell>{renderStatus(row)}</TableCell>
-                            <TableCell>{renderActions(row)}</TableCell>
+                            <TableCell>
+                              <div className="flex items-center justify-end gap-2">
+                                <Button size="sm" variant="outline" onClick={() => setDetailPayoutId(row.id)}>
+                                  View
+                                </Button>
+                                {renderActions(row)}
+                              </div>
+                            </TableCell>
                           </TableRow>
                         ))}
                       </TableBody>
@@ -462,16 +485,18 @@ export default function SubAdminPayouts() {
             );
           })
         )}
-
-        {apiEnabled() && payoutsError && (
-          <InlineAlert variant="warning">
-            Could not load payouts ({payoutsError}).{" "}
-            <button type="button" className="underline" onClick={() => reloadPayouts()}>
-              Retry
-            </button>
-          </InlineAlert>
-        )}
       </div>
+
+      {detailPayout && (
+        <PayoutDetailDialog
+          payout={detailPayout}
+          canEditLines={canEdit}
+          canFinalize={canApprove}
+          onClose={() => setDetailPayoutId(null)}
+          onChanged={() => reloadPayouts()}
+          onFinalize={(payout) => setConfirmTarget({ payout, action: "finalize" })}
+        />
+      )}
 
       <ConfirmDialog
         open={confirmTarget !== null}

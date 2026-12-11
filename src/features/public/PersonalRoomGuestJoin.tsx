@@ -11,6 +11,8 @@ import JitsiLive from "@/features/classroom/JitsiLive";
 
 type Phase = "loading" | "name-entry" | "joining" | "error";
 
+const GUEST_NAME_KEY = "rn.guestName";
+
 /**
  * Public bridge page a Personal Meeting Room's invite link now opens (see
  * UsersController.MyMeetingRoomShortLink/MeetingRoomGuestJoin) — no login, the owner's account
@@ -27,7 +29,14 @@ export default function PersonalRoomGuestJoin() {
   const [phase, setPhase] = useState<Phase>("loading");
   const [error, setError] = useState<string | null>(null);
   const [join, setJoin] = useState<ApiPersonalRoomGuestJoin | null>(null);
-  const [typedName, setTypedName] = useState("");
+  // Remembered on this device so a rejoin (refresh, dropped call) is one tap instead of retyping.
+  const [typedName, setTypedName] = useState(() => {
+    try {
+      return localStorage.getItem(GUEST_NAME_KEY) ?? "";
+    } catch {
+      return "";
+    }
+  });
 
   useEffect(() => {
     if (!apiEnabled()) {
@@ -96,7 +105,13 @@ export default function PersonalRoomGuestJoin() {
             className="flex w-full flex-col gap-4 rounded-xl bg-white/5 p-5 text-left"
             onSubmit={(e) => {
               e.preventDefault();
-              if (typedName.trim()) setPhase("joining");
+              if (!typedName.trim()) return;
+              try {
+                localStorage.setItem(GUEST_NAME_KEY, typedName.trim());
+              } catch {
+                /* private window or storage blocked: just ask again next time */
+              }
+              setPhase("joining");
             }}
           >
             <div>

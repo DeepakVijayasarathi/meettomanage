@@ -175,7 +175,13 @@ export default function SupportTickets() {
         <KpiCard label="Needs reply" value={String(counts.awaitingReply)} icon={MessageSquareWarning} tone="destructive" />
         <KpiCard label="Open" value={String(counts.open)} icon={Inbox} tone="warning" />
         <KpiCard label="In progress" value={String(counts.inProgress)} icon={LifeBuoy} tone="primary" />
-        <KpiCard label="Resolved" value={String(counts.resolved)} detail={`${counts.closed} closed`} icon={CheckCircle2} tone="success" />
+        <KpiCard
+          label="Resolved & closed"
+          value={String(counts.resolved + counts.closed)}
+          detail={`${counts.resolved} resolved · ${counts.closed} closed`}
+          icon={CheckCircle2}
+          tone="success"
+        />
       </div>
 
       <div className="mb-4 flex flex-wrap gap-1 rounded-lg border p-0.5 sm:inline-flex">

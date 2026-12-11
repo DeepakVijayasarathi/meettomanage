@@ -2,7 +2,7 @@ import { createContext, useContext, useEffect, useState, type FormEvent, type Re
 import { Link, NavLink, useLocation, useNavigate } from "react-router-dom";
 import { useConsoleView, type ConsoleView } from "./consoleView";
 import {
-  Activity, AtSign, BellRing, Building2, ChevronDown, Eye, EyeOff, Gauge, History, Image, Layers, LayoutDashboard, ListTree, Loader2, LogOut, Radio, Receipt, Settings2, ShieldCheck, SlidersHorizontal, Sparkles, TrendingUp, Users,
+  Activity, ArrowRight, AtSign, BellRing, Building2, ChevronDown, ChevronRight, Eye, EyeOff, Gauge, History, Image, Layers, LayoutDashboard, ListTree, Loader2, LogOut, Radio, Receipt, Settings2, ShieldCheck, SlidersHorizontal, Sparkles, TrendingUp, Users,
   type LucideIcon,
 } from "lucide-react";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
@@ -15,33 +15,33 @@ export function usePlatformAdmin() {
   return session;
 }
 
-type NavItem = { to: string; label: string; icon: LucideIcon; hint: string; /** Shown in the Simple view too. */ simple?: boolean };
+type NavItem = { to: string; label: string; icon: LucideIcon; /** Shown in the Simple view too. */ simple?: boolean };
 const groups: { title: string; items: NavItem[] }[] = [
   {
     title: "Workspaces",
     items: [
-      { to: "/platform/overview", label: "Overview", icon: LayoutDashboard, hint: "What needs your attention today", simple: true },
-      { to: "/platform/tenants", label: "Tenant management", icon: Building2, hint: "Create and manage tenant workspaces", simple: true },
-      { to: "/platform/users", label: "Tenant users", icon: Users, hint: "Usernames, emails and roles per tenant", simple: true },
-      { to: "/platform/menus", label: "Menu management", icon: ListTree, hint: "Shape each tenant's navigation" },
-      { to: "/platform/configuration", label: "Tenant configuration", icon: Settings2, hint: "Branding, integrations and settings" },
-      { to: "/platform/email-mappings", label: "Simple SSO", icon: AtSign, hint: "One sign-in page for every tenant" },
-      { to: "/platform/operations", label: "Tenant operations", icon: Gauge, hint: "Health, usage, onboarding and recovery" },
-      { to: "/platform/monitoring", label: "Server monitoring", icon: Activity, hint: "SaaS CPU, memory, disk and runtime health" },
-      { to: "/platform/marketing-branding", label: "Marketing branding", icon: Image, hint: "Upload the marketing site and console logo", simple: true },
-      { to: "/platform/status-settings", label: "Status page", icon: Radio, hint: "Outages, maintenance and public service status" },
-      { to: "/platform/audit-log", label: "Audit log", icon: History, hint: "Who changed what, and when" },
+      { to: "/platform/overview", label: "Overview", icon: LayoutDashboard, simple: true },
+      { to: "/platform/tenants", label: "Tenant management", icon: Building2, simple: true },
+      { to: "/platform/users", label: "Tenant users", icon: Users, simple: true },
+      { to: "/platform/menus", label: "Menu management", icon: ListTree },
+      { to: "/platform/configuration", label: "Tenant configuration", icon: Settings2 },
+      { to: "/platform/email-mappings", label: "Simple SSO", icon: AtSign },
+      { to: "/platform/operations", label: "Tenant operations", icon: Gauge },
+      { to: "/platform/monitoring", label: "Server monitoring", icon: Activity },
+      { to: "/platform/marketing-branding", label: "Marketing branding", icon: Image, simple: true },
+      { to: "/platform/status-settings", label: "Status page", icon: Radio },
+      { to: "/platform/audit-log", label: "Audit log", icon: History },
     ],
   },
   {
     title: "Billing",
     items: [
-      { to: "/platform/plans", label: "Plans", icon: Layers, hint: "Prices, limits and features" },
-      { to: "/platform/subscriptions", label: "Subscriptions & invoices", icon: Receipt, hint: "Trials, renewals and payments", simple: true },
-      { to: "/platform/revenue", label: "Revenue", icon: TrendingUp, hint: "MRR, churn and collections", simple: true },
-      { to: "/platform/ai-usage", label: "AI usage", icon: Sparkles, hint: "Tokens per academy and the marketing site", simple: true },
-      { to: "/platform/reminders", label: "Auto-reminders", icon: BellRing, hint: "Billing e-mails and delivery log" },
-      { to: "/platform/rules", label: "Rules", icon: SlidersHorizontal, hint: "Trial end, limit warnings and alerts" },
+      { to: "/platform/plans", label: "Plans", icon: Layers },
+      { to: "/platform/subscriptions", label: "Subscriptions & invoices", icon: Receipt, simple: true },
+      { to: "/platform/revenue", label: "Revenue", icon: TrendingUp, simple: true },
+      { to: "/platform/ai-usage", label: "AI usage", icon: Sparkles, simple: true },
+      { to: "/platform/reminders", label: "Auto-reminders", icon: BellRing },
+      { to: "/platform/rules", label: "Rules", icon: SlidersHorizontal },
     ],
   },
 ];
@@ -54,7 +54,7 @@ function visibleGroups(view: ConsoleView, pathname: string) {
     .filter(g => g.items.length > 0);
 }
 
-/** Keeps the console on its light "Atelier" theme (index.css) for as long as it is mounted. */
+/** Keeps the console on its light theme (index.css) for as long as it is mounted. */
 function useConsoleTheme() {
   useEffect(() => {
     const root = document.documentElement;
@@ -73,7 +73,7 @@ function useConsoleTheme() {
 }
 
 function BrandMark({ size = "h-10 w-10" }: { size?: string }) {
-  return <span className={`flex ${size} items-center justify-center rounded-xl border border-border bg-card shadow-sm`}><img src="/logo-icon.png" alt="" className="h-[70%] w-[70%] object-contain" /></span>;
+  return <span className={`flex ${size} shrink-0 items-center justify-center rounded-xl border border-border bg-card shadow-sm`}><img src="/logo-icon.png" alt="" className="h-[70%] w-[70%] object-contain" /></span>;
 }
 
 const field = "w-full rounded-lg border border-input bg-card px-4 py-3 text-sm text-foreground shadow-sm outline-none transition placeholder:text-muted-foreground/70 focus:border-primary focus:ring-4 focus:ring-primary/15";
@@ -105,25 +105,28 @@ export default function PlatformShell({ children }: { children: ReactNode }) {
     finally { setBusy(false); }
   }
 
-  if (!token) return <div className="min-h-screen bg-background text-foreground">
-    <div className="grid min-h-screen lg:grid-cols-[1.05fr_1fr]">
-      <section className="relative hidden flex-col justify-between overflow-hidden border-r border-border bg-secondary/60 p-14 lg:flex">
-        <div className="pointer-events-none absolute -left-24 top-1/3 h-96 w-96 rounded-full bg-[hsl(var(--console-brass)/0.10)] blur-3xl" />
-        <div className="relative flex items-center gap-3"><BrandMark /><div><p className="console-heading text-lg font-semibold leading-tight">Meet to Manage</p><p className="text-[11px] font-medium uppercase tracking-[0.22em] text-muted-foreground">Platform administration</p></div></div>
-        <div className="relative max-w-md">
-          <span className="inline-flex items-center gap-2 rounded-full border border-border bg-card px-3.5 py-1.5 text-xs font-medium text-muted-foreground"><ShieldCheck className="h-3.5 w-3.5 text-primary" />Tenant Admin workspace</span>
-          <h1 className="console-heading mt-7 text-5xl font-semibold leading-[1.08]">One calm place to run every tenant.</h1>
-          <p className="mt-5 text-base leading-relaxed text-muted-foreground">Create workspaces, shape their branding and menus, set plans and keep billing on track, all from a single, secure console.</p>
+  if (!token) return <main className="grid min-h-dvh bg-background text-foreground lg:grid-cols-[1fr_1fr]">
+      <section className="console-dark-surface console-overview-banner hidden flex-col justify-between gap-12 p-12 text-white lg:flex xl:p-16">
+        <div className="flex items-center gap-3">
+          <BrandMark />
+          <span className="text-lg font-semibold">Meet to Manage</span>
         </div>
-        <ul className="relative grid max-w-md gap-4">
-          {allItems.slice(0, 4).map(item => <li key={item.to} className="flex items-start gap-3"><span className="mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-border bg-card text-primary"><item.icon className="h-4 w-4" /></span><span><span className="block text-sm font-semibold">{item.label}</span><span className="block text-sm text-muted-foreground">{item.hint}</span></span></li>)}
+        <div className="max-w-lg">
+          <div className="mb-7 flex h-12 w-12 items-center justify-center rounded-xl border border-white/20 bg-white/10 text-blue-200"><ShieldCheck className="h-6 w-6" aria-hidden="true" /></div>
+          <h2 className="console-heading text-5xl font-bold leading-[1.07] xl:text-6xl">Platform administration</h2>
+          <p className="mt-5 max-w-sm text-base leading-relaxed text-slate-300">Manage tenant workspaces, subscriptions and platform operations from one console.</p>
+        </div>
+        <ul className="grid max-w-xl grid-cols-3 gap-3 border-t border-white/15 pt-6 text-sm text-slate-200">
+          <li className="flex flex-col gap-2"><Building2 className="h-4 w-4 text-blue-200" aria-hidden="true" />Tenant management</li>
+          <li className="flex flex-col gap-2"><Receipt className="h-4 w-4 text-blue-200" aria-hidden="true" />Billing</li>
+          <li className="flex flex-col gap-2"><Activity className="h-4 w-4 text-blue-200" aria-hidden="true" />Operations</li>
         </ul>
       </section>
       <section className="flex items-center justify-center px-5 py-12 sm:px-10">
-        <form onSubmit={login} className="w-full max-w-md space-y-6 rounded-2xl border border-border bg-card p-8 shadow-[0_20px_60px_-30px_rgba(31,58,95,0.35)]">
+        <form onSubmit={login} className="w-full max-w-md space-y-6 rounded-xl border border-border bg-card p-6 shadow-[0_24px_72px_-36px_rgba(15,23,42,0.35)] sm:p-9">
           <div className="space-y-3">
             <BrandMark size="h-12 w-12" />
-            <div><h2 className="console-heading text-2xl font-semibold">Platform administrator sign in</h2><p className="mt-1.5 text-sm text-muted-foreground">Use your Tenant Admin credentials to continue. This is separate from any tenant login.</p></div>
+            <div><h1 className="console-heading mt-5 text-3xl font-bold">Platform administrator sign in</h1><p className="mt-2 text-sm text-muted-foreground">Enter your platform administrator credentials.</p></div>
           </div>
           {error && <p role="alert" className="rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-800">{error}</p>}
           <div className="space-y-2"><label htmlFor="platform-email" className="text-sm font-medium">Email</label>
@@ -133,40 +136,47 @@ export default function PlatformShell({ children }: { children: ReactNode }) {
               <input id="platform-password" type={showPassword ? "text" : "password"} required autoComplete="current-password" placeholder="Enter your password" className={`${field} pr-12`} value={password} onChange={e => setPassword(e.target.value)} />
               <button type="button" onClick={() => setShowPassword(v => !v)} aria-label={showPassword ? "Hide the typed characters" : "Reveal the typed characters"} className="absolute right-2 top-1/2 -translate-y-1/2 rounded-md p-2 text-muted-foreground hover:bg-muted">{showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}</button>
             </div></div>
-          <button disabled={busy} className="flex w-full items-center justify-center gap-2 rounded-lg bg-primary px-4 py-3 text-sm font-semibold text-primary-foreground shadow-sm transition hover:bg-primary/90 disabled:opacity-60">
-            {busy ? <><Loader2 className="h-4 w-4 animate-spin" />Signing in…</> : "Sign in"}</button>
+          <button type="submit" disabled={busy} className="flex w-full items-center justify-center gap-2 rounded-lg bg-primary px-4 py-3 text-sm font-semibold text-primary-foreground shadow-sm transition hover:bg-primary/90 disabled:opacity-60">
+            {busy ? <><Loader2 className="h-4 w-4 animate-spin" />Signing in…</> : <>Sign in <ArrowRight className="h-4 w-4" aria-hidden="true" /></>}</button>
           <p className="text-center text-xs text-muted-foreground">Looking for your own workspace? <Link to="/login" className="font-medium text-primary underline-offset-4 hover:underline">Tenant login</Link></p>
         </form>
       </section>
-    </div>
-  </div>;
+  </main>;
 
   const initials = (email.split("@")[0] || "TA").slice(0, 2).toUpperCase();
   const nav = visibleGroups(view, location.pathname);
+  const currentItem = allItems.find(item => location.pathname === item.to || location.pathname.startsWith(`${item.to}/`));
   const advancedOnlyOpen = view === "simple" && !allItems.some(i => i.simple && location.pathname.startsWith(i.to)) && allItems.some(i => location.pathname.startsWith(i.to));
   return <SessionContext.Provider value={{ token, email }}>
-    <div className="min-h-screen bg-background text-foreground">
-      <header className="sticky top-0 z-30 border-b border-border bg-card/90 backdrop-blur">
-        <div className="mx-auto flex h-16 max-w-[1500px] items-center justify-between gap-4 px-5 sm:px-8">
-          <Link to="/platform/overview" className="flex items-center gap-3">
-            <BrandMark size="h-9 w-9" />
-            <span><span className="console-heading block text-[17px] font-semibold leading-tight">Meet to Manage</span><span className="block text-[10px] font-medium uppercase tracking-[0.22em] text-muted-foreground">Platform administration</span></span>
+    <div className="console-layout min-h-dvh bg-background text-foreground">
+      <header className="console-toolbar sticky top-0 z-30 min-w-0 border-b border-border bg-card">
+        <div className="mx-auto flex h-16 max-w-[1600px] items-center justify-between gap-2 px-4 sm:px-8 lg:px-10">
+          <Link to="/platform/overview" className="flex min-w-0 items-center gap-2 lg:hidden">
+            <BrandMark size="h-8 w-8" />
+            <span className="console-heading text-xs font-bold sm:text-sm">Meet to Manage</span>
           </Link>
-          <div className="flex items-center gap-3">
-          <div role="radiogroup" aria-label="Console view" className="flex rounded-full border border-border bg-muted/60 p-0.5 text-xs font-semibold">
+          <nav aria-label="Breadcrumb" className="hidden min-w-0 items-center gap-2.5 text-xs font-medium text-muted-foreground lg:flex">
+            <Link to="/platform/overview" className="shrink-0 hover:text-primary">Platform administration</Link>
+            {currentItem && <>
+              <ChevronRight className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+              <span aria-current="page" className="truncate font-semibold text-foreground">{currentItem.label}</span>
+            </>}
+          </nav>
+          <div className="flex shrink-0 items-center gap-2 sm:gap-3">
+          <div role="radiogroup" aria-label="Console view" className="flex rounded-lg border border-border bg-muted/60 p-0.5 text-xs font-semibold">
             {(["simple", "advanced"] as const).map(v => <button key={v} type="button" role="radio" aria-checked={view === v} onClick={() => setView(v)}
               title={v === "simple" ? "Everyday pages: overview, tenants, billing and revenue" : "Every page, including plans, menus, SSO, operations and logs"}
-              className={`rounded-full px-3 py-1.5 capitalize transition ${view === v ? "bg-card text-foreground shadow-sm" : "text-muted-foreground hover:text-foreground"}`}>{v}</button>)}
+              className={`rounded-md px-2 py-1.5 capitalize transition sm:px-3 ${view === v ? "bg-card text-foreground shadow-sm ring-1 ring-border" : "text-muted-foreground hover:text-foreground"}`}>{v}</button>)}
           </div>
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
-              <button aria-label="Tenant Admin profile menu" className="flex items-center gap-3 rounded-full border border-border bg-card py-1.5 pl-1.5 pr-3 shadow-sm transition hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40">
-                <span className="flex h-8 w-8 items-center justify-center rounded-full bg-primary text-xs font-bold text-primary-foreground">{initials}</span>
+              <button aria-label="Tenant Admin profile menu" className="flex items-center gap-2 rounded-lg border border-border bg-card p-1 transition hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 sm:gap-3 sm:pr-2.5">
+                <span className="flex h-8 w-8 items-center justify-center rounded-md bg-secondary text-xs font-bold text-secondary-foreground">{initials}</span>
                 <span className="hidden text-left sm:block"><span className="block text-sm font-semibold leading-tight">Tenant Admin</span><span className="block max-w-[190px] truncate text-xs text-muted-foreground">{email}</span></span>
-                <ChevronDown className="h-4 w-4 text-muted-foreground" />
+                <ChevronDown className="hidden h-4 w-4 text-muted-foreground sm:block" />
               </button>
             </DropdownMenuTrigger>
-            <DropdownMenuContent align="end" className="w-64">
+            <DropdownMenuContent align="end" className="max-h-[var(--radix-dropdown-menu-content-available-height)] w-64 overflow-y-auto">
               <DropdownMenuLabel>Tenant Admin profile</DropdownMenuLabel><DropdownMenuSeparator />
               {nav.flatMap(g => g.items).map(item => <DropdownMenuItem key={item.to} onClick={() => navigate(item.to)}><item.icon className="h-4 w-4" />{item.label}</DropdownMenuItem>)}
               <DropdownMenuSeparator /><DropdownMenuItem onClick={clearPlatformSession}><LogOut className="h-4 w-4" />Sign out</DropdownMenuItem>
@@ -176,36 +186,33 @@ export default function PlatformShell({ children }: { children: ReactNode }) {
         </div>
       </header>
 
-      <div className="mx-auto grid min-w-0 max-w-[1500px] gap-8 px-5 py-8 sm:px-8 lg:grid-cols-[240px_minmax(0,1fr)]">
-        <aside className="min-w-0 lg:sticky lg:top-24 lg:self-start">
-          <nav aria-label="Administration" className="min-w-0 space-y-6">
+        <aside className="console-sidebar min-w-0 px-4 py-3 lg:sticky lg:top-0 lg:h-dvh lg:self-start lg:overflow-y-auto lg:py-0">
+          <Link to="/platform/overview" className="mb-7 hidden h-20 items-center gap-3 border-b border-border px-2 lg:flex">
+            <BrandMark size="h-9 w-9" />
+            <span><span className="console-heading block text-[15px] font-bold">Meet to Manage</span><span className="block text-[11px] font-medium text-muted-foreground">Platform administration</span></span>
+          </Link>
+          <nav aria-label="Administration" className="min-w-0 space-y-3 lg:space-y-7 lg:pb-6">
             {nav.map(group => <div key={group.title} className="min-w-0">
-              <p className="mb-2 px-3 text-[11px] font-semibold uppercase tracking-[0.2em] text-muted-foreground">{group.title}</p>
+              <p className="mb-2 px-3 text-[10px] font-semibold uppercase tracking-[0.14em] text-muted-foreground">{group.title}</p>
               <ul className="flex w-full max-w-full gap-1 overflow-x-auto lg:block lg:space-y-0.5 lg:overflow-visible">
                 {group.items.map(item => <li key={item.to} className="shrink-0">
-                  <NavLink to={item.to} className={({ isActive }) => `group relative flex items-center gap-3 whitespace-nowrap rounded-lg px-3 py-2.5 text-sm font-medium transition ${isActive ? "bg-primary/[0.07] text-primary" : "text-muted-foreground hover:bg-muted hover:text-foreground"}`}>
+                  <NavLink to={item.to} className={({ isActive }) => `relative flex items-center gap-3 whitespace-nowrap rounded-md px-3 py-2.5 text-[13px] transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary ${isActive ? "bg-secondary font-semibold text-secondary-foreground" : "font-medium text-muted-foreground hover:bg-muted hover:text-foreground"}`}>
                     {({ isActive }) => <>
-                      {isActive && <span className="absolute inset-y-2 left-0 hidden w-[3px] rounded-full bg-[hsl(var(--console-brass))] lg:block" />}
-                      <item.icon className={`h-[17px] w-[17px] ${isActive ? "text-primary" : ""}`} />{item.label}
+                      {isActive && <span className="absolute inset-y-2.5 left-0 w-0.5 rounded-full bg-primary" />}
+                      <item.icon aria-hidden="true" className="h-4 w-4 shrink-0" />{item.label}
                     </>}
                   </NavLink>
                 </li>)}
               </ul>
             </div>)}
           </nav>
-          <p className="mt-8 hidden border-t border-border pt-4 text-xs leading-relaxed text-muted-foreground lg:block">
-            {view === "simple"
-              ? <>Simple view shows the everyday pages. <button type="button" className="font-semibold text-primary underline-offset-4 hover:underline" onClick={() => setView("advanced")}>Switch to Advanced</button> for plans, menus, SSO, operations and logs.</>
-              : "Changes apply to the tenant you select. Each tenant keeps its own workspace and configuration."}
-          </p>
         </aside>
-        <main className="min-w-0 space-y-6">
+        <main className="console-content mx-auto w-full min-w-0 max-w-[1600px] space-y-6 px-4 py-6 sm:px-8 lg:px-10 lg:py-8">
           {advancedOnlyOpen && <p className="rounded-lg border border-border bg-muted/50 px-4 py-2.5 text-xs text-muted-foreground">
             This is an Advanced page. <button type="button" className="font-semibold text-primary underline-offset-4 hover:underline" onClick={() => setView("advanced")}>Switch to Advanced</button> to keep it in the menu.
           </p>}
           {children}
         </main>
-      </div>
     </div>
   </SessionContext.Provider>;
 }

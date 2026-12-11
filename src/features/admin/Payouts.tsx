@@ -366,8 +366,8 @@ export default function AdminPayouts() {
 
       {apiEnabled() && payoutsError && (
         <InlineAlert variant="warning" className="mb-4">
-          Could not load payouts ({payoutsError}) — the totals below don't reflect real data.{" "}
-          <button type="button" className="underline" onClick={() => reloadPayouts()}>
+          Could not load payouts ({payoutsError}).{" "}
+          <button type="button" className="underline" onClick={reloadPayouts} disabled={payoutsLoading}>
             Retry
           </button>
         </InlineAlert>
@@ -377,11 +377,13 @@ export default function AdminPayouts() {
 
       {actionError && <InlineAlert variant="warning" className="mb-4">{actionError}</InlineAlert>}
 
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
-        <KpiCard label={`Total Payout — ${currentMonthLabel}`} value={formatCurrency(totals.totalThisMonth)} icon={IndianRupee} tone="primary" loading={payoutsLoading} />
-        <KpiCard label="Teachers Paid" value={formatNumber(totals.teachersPaid)} icon={UsersRound} tone="success" loading={payoutsLoading} />
-        <KpiCard label="Pending Calculations" value={formatNumber(totals.pendingCalculations)} icon={Wallet} tone="warning" loading={payoutsLoading} />
-      </div>
+      {!payoutsError && (
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+          <KpiCard label={`Total Payout — ${currentMonthLabel}`} value={formatCurrency(totals.totalThisMonth)} icon={IndianRupee} tone="primary" loading={payoutsLoading} />
+          <KpiCard label="Teachers Paid" value={formatNumber(totals.teachersPaid)} icon={UsersRound} tone="success" loading={payoutsLoading} />
+          <KpiCard label="Pending Calculations" value={formatNumber(totals.pendingCalculations)} icon={Wallet} tone="warning" loading={payoutsLoading} />
+        </div>
+      )}
 
       <div className="mt-6 flex flex-col gap-3">
         <Input
@@ -509,15 +511,6 @@ export default function AdminPayouts() {
               </div>
             );
           })
-        )}
-
-        {apiEnabled() && payoutsError && (
-          <InlineAlert variant="warning">
-            Could not load payouts ({payoutsError}).{" "}
-            <button type="button" className="underline" onClick={() => reloadPayouts()}>
-              Retry
-            </button>
-          </InlineAlert>
         )}
       </div>
 

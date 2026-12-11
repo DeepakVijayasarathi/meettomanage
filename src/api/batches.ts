@@ -168,6 +168,24 @@ export async function generateSchedule(
   });
 }
 
+export interface GenerateSchedulePreview {
+  /** UTC start of every session a generate would create. */
+  toCreate: string[];
+  /** Slots on the pattern that already have a non-cancelled session, left untouched. */
+  skippedExisting: { startAtUtc: string; status: string }[];
+}
+
+/** Dry run of `generateSchedule`: nothing is created. Lets the admin confirm first. */
+export async function previewGenerateSchedule(
+  batchId: string,
+  input: { startDate: string; slots: GenerateScheduleSlot[]; sessionCount?: number }
+): Promise<GenerateSchedulePreview> {
+  return apiFetch<GenerateSchedulePreview>(`/api/batches/${batchId}/generate-schedule/preview`, {
+    method: "POST",
+    body: JSON.stringify(input),
+  });
+}
+
 /** Every session ever generated for this batch, unbounded by the ±60/400-day window
  *  `listSessions`/`listMySessions` use for the calendar screens — a batch's own remaining
  *  schedule can run further out than that window covers. Used by the "Manage" dialog to work

@@ -1,6 +1,7 @@
 import { useMemo, useState } from "react";
 import { getUserTimeZoneAbbreviation } from "@/lib/datetime";
 import { sessionBelongsToChild } from "@/lib/sessionForChild";
+import { recurringPattern } from "./recurringPattern";
 import { Link } from "react-router-dom";
 import { AlertTriangle, CalendarDays, ListChecks, PlayCircle, Video } from "lucide-react";
 import { PageHeader } from "@/components/PageHeader";
@@ -32,28 +33,9 @@ import { cn, formatDate, formatTimeLabel } from "@/lib/utils";
 import type { ClassSession } from "@/types";
 import { compareSessionAsc, compareSessionDesc, isJoinable, joinHint, minutesUntilStart, recordingExpiryLabel } from "./utils";
 
-const WEEKDAY_LABELS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
-
-/**
- * API mode has no separate "batch" entity on the client — but the recurring pattern
- * (which weekdays, what time) is fully derivable from the child's own scheduled
- * sessions, so the "when does class normally happen" summary doesn't need a new
- * endpoint. Only counts status "scheduled" — one-off demos/reschedules shouldn't
- * skew the pattern.
- */
 function recurringPatternLabel(sessions: ClassSession[]): string | undefined {
-  const recurring = sessions.filter((s) => s.status === "scheduled");
-  if (recurring.length === 0) return undefined;
-
-  const weekdays = new Set<number>();
-  const timeCounts = new Map<string, number>();
-  for (const s of recurring) {
-    weekdays.add(new Date(`${s.date}T00:00:00`).getDay());
-    timeCounts.set(s.startTime, (timeCounts.get(s.startTime) ?? 0) + 1);
-  }
-  const mostCommonTime = [...timeCounts.entries()].sort((a, b) => b[1] - a[1])[0][0];
-  const dayLabels = [...weekdays].sort((a, b) => a - b).map((d) => WEEKDAY_LABELS[d]);
-  return `${dayLabels.join(", ")} · ${formatTimeLabel(mostCommonTime)} ${getUserTimeZoneAbbreviation()}`;
+  const pattern = recurringPattern(sessions);
+  return pattern ? `${pattern.days} · ${formatTimeLabel(pattern.time)} ${getUserTimeZoneAbbreviation()}` : undefined;
 }
 
 export default function ParentSchedule() {

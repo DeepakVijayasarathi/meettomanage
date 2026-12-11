@@ -66,7 +66,14 @@ export default function TeacherPayout() {
   })();
   const [summaryYear, setSummaryYear] = useState(now.getFullYear());
   const [summaryMonth, setSummaryMonth] = useState(now.getMonth() + 1);
-  const emptySummary: ApiTeacherEarningsSummary = { periodYear: summaryYear, periodMonth: summaryMonth, status: null, totalAmount: 0, batches: [] };
+  const emptySummary: ApiTeacherEarningsSummary = {
+    periodYear: summaryYear,
+    periodMonth: summaryMonth,
+    status: null,
+    totalAmount: 0,
+    batches: [],
+    adjustments: [],
+  };
   const { data: summary, loading: summaryLoading, error: summaryError, reload: reloadSummary } = useApiData(
     () => getMyEarningsSummary(summaryYear, summaryMonth),
     emptySummary
@@ -212,8 +219,8 @@ export default function TeacherPayout() {
               <div className="flex justify-center rounded-xl border border-border py-10">
                 <span className="text-sm text-muted-foreground">Loading…</span>
               </div>
-            ) : summary.batches.length === 0 ? (
-              <EmptyState icon={Layers} title="No classes taken yet this month" description="Once you complete a class this month, its batch will show up here." />
+            ) : summary.batches.length === 0 && summary.adjustments.length === 0 ? (
+              <EmptyState icon={Layers} title="No earnings yet this month" description="Completed classes and payout additions or deductions will show up here." />
             ) : (
               <div className="overflow-hidden rounded-xl border border-border">
                 <Table>
@@ -232,6 +239,27 @@ export default function TeacherPayout() {
                         <TableCell className="text-muted-foreground">{b.ratePerClass ? formatCurrency(b.ratePerClass) : <span title="No payout rate has been set for this batch yet — please ask the admin.">Not set</span>}</TableCell>
                         <TableCell>{b.classesTaken}</TableCell>
                         <TableCell className="font-semibold text-foreground">{formatCurrency(b.totalEarned)}</TableCell>
+                      </TableRow>
+                    ))}
+                    {summary.adjustments.length > 0 && (
+                      <TableRow className="bg-muted/30 hover:bg-muted/30">
+                        <TableCell colSpan={4} className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+                          Additions &amp; Deductions
+                        </TableCell>
+                      </TableRow>
+                    )}
+                    {summary.adjustments.map((adjustment) => (
+                      <TableRow key={adjustment.id}>
+                        <TableCell className="font-medium text-foreground">
+                          {adjustment.note || ITEM_TYPE_LABEL[adjustment.type] || "Payout adjustment"}
+                        </TableCell>
+                        <TableCell className="text-muted-foreground">
+                          {adjustment.amount < 0 ? "Deduction" : "Addition"}
+                        </TableCell>
+                        <TableCell>—</TableCell>
+                        <TableCell className={cn("font-semibold", adjustment.amount < 0 ? "text-destructive" : "text-success")}>
+                          {adjustment.amount < 0 ? "-" : "+"}{formatCurrency(Math.abs(adjustment.amount))}
+                        </TableCell>
                       </TableRow>
                     ))}
                     <TableRow className="bg-muted/20 hover:bg-muted/20">

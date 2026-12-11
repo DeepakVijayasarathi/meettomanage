@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { IndianRupee, Loader2, Settings2, Wallet } from "lucide-react";
+import { Banknote, IndianRupee, Loader2, Settings2, Trash2, Wallet } from "lucide-react";
 import { PageHeader } from "@/components/PageHeader";
 import { EmptyState } from "@/components/EmptyState";
 import { InlineAlert } from "@/components/InlineAlert";
@@ -13,12 +13,16 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { useApiData } from "@/api/hooks";
 import {
+  addManualCollection,
+  deleteManualCollection,
   formatStaffPayoutPeriod,
   getStaffEarningsForUser,
   listEligibleStaff,
+  listManualCollections,
   markStaffPayoutPaid,
   setStaffCompensation,
   type ApiEligibleStaff,
+  type ApiManualCollection,
   type ApiStaffEarnings,
   type CompensationBasis,
 } from "@/api/staffPayouts";
@@ -60,6 +64,83 @@ export default function StaffPayroll() {
   const [earnings, setEarnings] = useState<ApiStaffEarnings | null>(null);
   const [earningsLoading, setEarningsLoading] = useState(false);
   const [markingId, setMarkingId] = useState<string | null>(null);
+
+  // Cash collected offline: the admin team adds it so it counts toward the counselor's collection
+  // (and so their salary/incentive), same as a portal payment.
+  const [cashFor, setCashFor] = useState<ApiEligibleStaff | null>(null);
+  const [cashAmount, setCashAmount] = useState("");
+  const [cashDate, setCashDate] = useState(todayIso());
+  const [cashReference, setCashReference] = useState("");
+  const [cashNote, setCashNote] = useState("");
+  const [cashSaving, setCashSaving] = useState(false);
+  const [cashError, setCashError] = useState<string | null>(null);
+  const [cashEntries, setCashEntries] = useState<ApiManualCollection[]>([]);
+
+  function openCash(row: ApiEligibleStaff) {
+    setCashError(null);
+    setCashAmount("");
+    setCashDate(todayIso());
+    setCashReference("");
+    setCashNote("");
+    setCashFor(row);
+  }
+
+  async function loadCashEntries(userId: string) {
+    const now = new Date();
+    try {
+      setCashEntries(await listManualCollections(userId, now.getFullYear(), now.getMonth() + 1));
+    } catch {
+      setCashEntries([]);
+    }
+  }
+
+  async function saveCash() {
+    if (!cashFor) return;
+    const amount = Number(cashAmount);
+    if (!Number.isFinite(amount) || amount <= 0) {
+      setCashError("Enter the amount collected.");
+      return;
+    }
+    if (!apiEnabled()) {
+      toast({ variant: "success", title: "Demo mode", description: "Cash isn't saved without the API." });
+      setCashFor(null);
+      return;
+    }
+    setCashSaving(true);
+    setCashError(null);
+    try {
+      await addManualCollection({
+        userId: cashFor.userId,
+        amount,
+        collectedOn: cashDate,
+        reference: cashReference.trim() || undefined,
+        note: cashNote.trim() || undefined,
+      });
+      toast({ variant: "success", title: "Cash added", description: `${formatCurrency(amount)} added to ${cashFor.name}'s collection.` });
+      setCashFor(null);
+      if (viewing?.userId === cashFor.userId) {
+        setEarnings(await getStaffEarningsForUser(cashFor.userId));
+        void loadCashEntries(cashFor.userId);
+      }
+    } catch (err) {
+      setCashError(userMessage(err, "Could not save this."));
+    } finally {
+      setCashSaving(false);
+    }
+  }
+
+  async function removeCash(entry: ApiManualCollection) {
+    try {
+      await deleteManualCollection(entry.id);
+      toast({ variant: "success", title: "Entry removed" });
+      if (viewing) {
+        setEarnings(await getStaffEarningsForUser(viewing.userId));
+        void loadCashEntries(viewing.userId);
+      }
+    } catch (err) {
+      toast({ variant: "error", title: "Couldn't remove it", description: userMessage(err, "Please try again.") });
+    }
+  }
 
   function openEdit(row: ApiEligibleStaff) {
     setFormError(null);
@@ -107,7 +188,9 @@ export default function StaffPayroll() {
   async function openView(row: ApiEligibleStaff) {
     setViewing(row);
     setEarnings(null);
+    setCashEntries([]);
     setEarningsLoading(true);
+    void loadCashEntries(row.userId);
     try {
       const data = await getStaffEarningsForUser(row.userId);
       setEarnings(data);
@@ -181,6 +264,11 @@ export default function StaffPayroll() {
                   <TableCell className="text-right">
                     <div className="flex justify-end gap-2">
                       <Button size="sm" variant="outline" onClick={() => void openView(row)}>View</Button>
+                      {row.role === "AdmissionTeam" && (
+                        <Button size="sm" variant="outline" onClick={() => openCash(row)}>
+                          <Banknote className="h-3.5 w-3.5" /> Add cash
+                        </Button>
+                      )}
                       <Button size="sm" variant="outline" onClick={() => openEdit(row)}>
                         <Settings2 className="h-3.5 w-3.5" /> {row.compensation ? "Edit" : "Set"}
                       </Button>
@@ -241,6 +329,44 @@ export default function StaffPayroll() {
         </DialogContent>
       </Dialog>
 
+      <Dialog open={cashFor !== null} onOpenChange={(open) => !cashSaving && !open && setCashFor(null)}>
+        <DialogContent className="max-w-md">
+          {cashFor && (
+            <>
+              <DialogHeader>
+                <DialogTitle>Add cash collected by {cashFor.name}</DialogTitle>
+                <DialogDescription>For payments taken in cash outside the portal. It's added to this month's collection, so their salary and incentive include it.</DialogDescription>
+              </DialogHeader>
+              <div className="grid gap-3">
+                <div className="grid gap-1.5">
+                  <Label htmlFor="cash-amount">Amount (₹)</Label>
+                  <Input id="cash-amount" type="number" min={1} value={cashAmount} onChange={(e) => setCashAmount(e.target.value)} />
+                </div>
+                <div className="grid gap-1.5">
+                  <Label htmlFor="cash-date">Date received</Label>
+                  <Input id="cash-date" type="date" max={todayIso()} value={cashDate} onChange={(e) => setCashDate(e.target.value)} />
+                </div>
+                <div className="grid gap-1.5">
+                  <Label htmlFor="cash-reference">Parent / child and course (optional)</Label>
+                  <Input id="cash-reference" value={cashReference} maxLength={300} onChange={(e) => setCashReference(e.target.value)} placeholder="e.g. Rahul Sharma — Phonics Level 3" />
+                </div>
+                <div className="grid gap-1.5">
+                  <Label htmlFor="cash-note">Note (optional)</Label>
+                  <Input id="cash-note" value={cashNote} maxLength={1000} onChange={(e) => setCashNote(e.target.value)} />
+                </div>
+                {cashError && <InlineAlert variant="error">{cashError}</InlineAlert>}
+              </div>
+              <DialogFooter>
+                <Button variant="outline" disabled={cashSaving} onClick={() => setCashFor(null)}>Cancel</Button>
+                <Button disabled={cashSaving} onClick={() => void saveCash()}>
+                  {cashSaving && <Loader2 className="h-4 w-4 animate-spin" />} Add cash
+                </Button>
+              </DialogFooter>
+            </>
+          )}
+        </DialogContent>
+      </Dialog>
+
       <Dialog open={viewing !== null} onOpenChange={(open) => !open && setViewing(null)}>
         <DialogContent className="max-w-2xl">
           {viewing && (
@@ -260,6 +386,28 @@ export default function StaffPayroll() {
                     </div>
                     <span className="font-bold text-foreground">{formatCurrency(earnings.currentMonth.amount)}</span>
                   </div>
+                  {cashEntries.length > 0 && (
+                    <div className="rounded-lg border border-border p-3">
+                      <p className="mb-2 text-sm font-semibold text-foreground">Cash added this month</p>
+                      <ul className="flex flex-col gap-1.5">
+                        {cashEntries.map((entry) => (
+                          <li key={entry.id} className="flex items-center justify-between gap-2 text-sm">
+                            <span className="min-w-0 truncate text-muted-foreground">
+                              {new Date(entry.collectedAtUtc).toLocaleDateString("en-IN", { day: "numeric", month: "short" })}
+                              {entry.reference ? ` — ${entry.reference}` : ""}
+                              {entry.enteredByName ? ` (by ${entry.enteredByName})` : ""}
+                            </span>
+                            <span className="flex shrink-0 items-center gap-2">
+                              <span className="font-medium text-foreground">{formatCurrency(entry.amount)}</span>
+                              <Button size="icon" variant="ghost" className="h-7 w-7" aria-label="Remove this cash entry" onClick={() => void removeCash(entry)}>
+                                <Trash2 className="h-3.5 w-3.5" />
+                              </Button>
+                            </span>
+                          </li>
+                        ))}
+                      </ul>
+                    </div>
+                  )}
                   {earnings.history.length === 0 ? (
                     <p className="rounded-lg bg-muted/50 p-3 text-sm text-muted-foreground">No past months on record yet.</p>
                   ) : (

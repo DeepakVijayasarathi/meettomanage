@@ -102,8 +102,8 @@ export default function AdmissionReports() {
   );
   const [toDate, setToDate] = useState(usingApi ? new Date().toISOString().slice(0, 10) : "2026-07-09");
 
-  const { data: apiLeads, error: leadsError, reload: reloadLeads } = useApiData<Lead[]>(
-    () => listDemoBookings().then((b) => b.map(toFrontendLead)),
+  const { data: apiBookings, error: leadsError, reload: reloadLeads } = useApiData(
+    listDemoBookings,
     []
   );
   const { data: apiFeedbacks, error: feedbacksError, reload: reloadFeedbacks } = useApiData<DemoFeedback[]>(
@@ -147,7 +147,7 @@ export default function AdmissionReports() {
   const reloadReport =
     reportType === "payments" ? reloadPayments : reportType === "feedback" ? reloadFeedbacks : reloadLeads;
 
-  const leads = usingApi ? apiLeads : LEADS;
+  const leads = useMemo(() => usingApi ? apiBookings.map(toFrontendLead) : LEADS, [usingApi, apiBookings]);
   const feedbacks = usingApi ? apiFeedbacks : DEMO_FEEDBACKS;
   const payments = usingApi ? apiPayments : PAYMENT_LINKS;
 
@@ -163,13 +163,17 @@ export default function AdmissionReports() {
   const conversionTrend = usingApi ? apiConversionTrend : CONVERSION_RATE_TREND;
   const demosPerTeacher = useMemo(() => {
     if (!usingApi) return getDemosPerTeacher();
-    const counts = new Map<string, number>();
-    for (const lead of leads) {
-      if (!lead.teacherName) continue;
-      counts.set(lead.teacherName, (counts.get(lead.teacherName) ?? 0) + 1);
+    const counts = new Map<string, { teacher: string; demos: number }>();
+    const countedSessions = new Set<string>();
+    for (const booking of apiBookings) {
+      const { classSessionId, sessionStatus, teacherName, teacherProfileId } = booking;
+      if (sessionStatus !== "Completed" || !classSessionId || !teacherName || countedSessions.has(classSessionId)) continue;
+      countedSessions.add(classSessionId);
+      const key = teacherProfileId ?? teacherName;
+      counts.set(key, { teacher: teacherName, demos: (counts.get(key)?.demos ?? 0) + 1 });
     }
-    return [...counts.entries()].map(([teacher, demos]) => ({ teacher, demos }));
-  }, [usingApi, leads]);
+    return [...counts.values()];
+  }, [usingApi, apiBookings]);
 
   const columns: DataTableColumn<ReportRow>[] = useMemo(
     () =>

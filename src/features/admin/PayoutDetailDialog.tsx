@@ -54,15 +54,22 @@ export function PayoutDetailDialog({
   onClose,
   onChanged,
   onFinalize,
+  canEditLines = true,
+  canFinalize = true,
 }: {
   payout: TeacherPayout;
   onClose: () => void;
   /** A line was corrected or added — the caller reloads its payouts so this dialog re-renders with the new figures. */
   onChanged: () => void | Promise<void>;
   onFinalize: (payout: TeacherPayout) => void;
+  /** Payouts:Edit — delegated portals (e.g. Academic Coordinator) pass their own grant; admin keeps the default. */
+  canEditLines?: boolean;
+  /** Payouts:Approve — gates the Finalize button. */
+  canFinalize?: boolean;
 }) {
   const { toast } = useToast();
-  const canEdit = apiEnabled();
+  const canEdit = apiEnabled() && canEditLines;
+  const [groupBy, setGroupBy] = useState<"date" | "batch">("date");
   const [history, setHistory] = useState<ApiPayoutChange[] | null>(null);
   const [editingId, setEditingId] = useState<string | null>(null);
   const [editAmount, setEditAmount] = useState("");
@@ -106,6 +113,92 @@ export function PayoutDetailDialog({
     () => [...payout.items].sort((a, b) => (a.sessionDate ?? a.createdAtUtc).localeCompare(b.sessionDate ?? b.createdAtUtc)),
     [payout.items]
   );
+
+  // Batch-wise view: one heading per batch (alphabetical), each with its lines still in date order.
+  // Lines with no class behind them (manual additions/deductions) go in a trailing group.
+  const batchGroups = useMemo(() => {
+    const byBatch = new Map<string, TeacherPayoutItem[]>();
+    for (const item of sortedItems) {
+      const key = item.className ?? "";
+      byBatch.set(key, [...(byBatch.get(key) ?? []), item]);
+    }
+    return [...byBatch.entries()]
+      .sort(([a], [b]) => (a === "" ? 1 : b === "" ? -1 : a.localeCompare(b)))
+      .map(([name, items]) => ({
+        name: name || "Other adjustments (no batch)",
+        items,
+        total: items.reduce((sum, i) => sum + i.amount, 0),
+        classes: items.filter((i) => i.type === "SessionEarning").length,
+      }));
+  }, [sortedItems]);
+
+  function renderItem(item: TeacherPayoutItem, hideBatch = false) {
+    const changed = item.originalAmount != null && item.originalAmount !== item.amount;
+    const short =
+      item.scheduledMinutes != null && item.deliveredMinutes != null && item.deliveredMinutes < item.scheduledMinutes;
+    const title = hideBatch ? itemTitle({ ...item, className: null }) : itemTitle(item);
+    return (
+      <li key={item.id} className="rounded-lg border border-border p-3 text-sm">
+        <div className="flex flex-wrap items-start justify-between gap-x-3 gap-y-1">
+          <div className="min-w-0">
+            <p className="font-medium text-foreground">{title}</p>
+            {item.requiresReview && (
+              <Badge variant="warning" className="mt-1 gap-1">
+                <AlertTriangle className="h-3 w-3" /> Needs review
+              </Badge>
+            )}
+          </div>
+          <div className="flex items-center gap-2">
+            <div className="text-right tabular-nums">
+              {changed && <p className="text-xs text-muted-foreground line-through">{formatCurrency(item.originalAmount!)}</p>}
+              <p className={`font-semibold ${item.amount < 0 ? "text-destructive" : "text-foreground"}`}>{formatCurrency(item.amount)}</p>
+            </div>
+            {canEdit && editingId !== item.id && (
+              <Button size="sm" variant="outline" title="Correct this amount" aria-label="Correct this amount" onClick={() => startEdit(item)}>
+                <Pencil className="h-3.5 w-3.5" />
+              </Button>
+            )}
+          </div>
+        </div>
+        {changed && (
+          <p className="mt-1 text-xs text-muted-foreground">
+            Calculated at {formatCurrency(item.originalAmount!)}, now {formatCurrency(item.amount)} (
+            {item.amount < item.originalAmount! ? "reduced" : "increased"} by {formatCurrency(Math.abs(item.amount - item.originalAmount!))}).
+          </p>
+        )}
+        {short && (
+          <p className="mt-1 text-xs text-muted-foreground">
+            Teacher was in class {item.deliveredMinutes} of {item.scheduledMinutes} scheduled minutes.
+          </p>
+        )}
+        {item.note && <p className="mt-1 text-xs text-muted-foreground">{item.note}</p>}
+
+        {editingId === item.id && (
+          <div className="mt-3 grid gap-3 rounded-lg bg-muted/30 p-3 sm:grid-cols-[130px_1fr_auto] sm:items-end">
+            <div className="grid gap-1.5">
+              <Label htmlFor={`edit-amount-${item.id}`}>New amount (₹)</Label>
+              <Input id={`edit-amount-${item.id}`} type="number" value={editAmount} onChange={(e) => setEditAmount(e.target.value)} />
+            </div>
+            <div className="grid gap-1.5">
+              <Label htmlFor={`edit-reason-${item.id}`}>Reason</Label>
+              <Input
+                id={`edit-reason-${item.id}`}
+                value={editReason}
+                onChange={(e) => setEditReason(e.target.value)}
+                placeholder="e.g. verified the class was conducted"
+              />
+            </div>
+            <div className="flex gap-2">
+              <Button size="sm" variant="outline" disabled={saving} onClick={() => setEditingId(null)}>Cancel</Button>
+              <Button size="sm" disabled={saving} onClick={() => void saveEdit(item)}>
+                {saving && <Loader2 className="h-3.5 w-3.5 animate-spin" />} Save
+              </Button>
+            </div>
+          </div>
+        )}
+      </li>
+    );
+  }
 
   function startEdit(item: TeacherPayoutItem) {
     setError(null);
@@ -182,19 +275,35 @@ export function PayoutDetailDialog({
           <section>
             <div className="mb-2 flex items-center justify-between gap-2">
               <h3 className="text-sm font-semibold text-foreground">Line by line</h3>
-              {canEdit && !adding && (
-                <Button
-                  size="sm"
-                  variant="outline"
-                  onClick={() => {
-                    setError(null);
-                    setEditingId(null);
-                    setAdding(true);
-                  }}
-                >
-                  <Plus className="h-3.5 w-3.5" /> Add addition / deduction
-                </Button>
-              )}
+              <div className="flex flex-wrap items-center gap-2">
+                <div className="inline-flex rounded-md border border-border p-0.5" role="group" aria-label="Group lines by">
+                  {(["date", "batch"] as const).map((mode) => (
+                    <Button
+                      key={mode}
+                      size="sm"
+                      variant={groupBy === mode ? "default" : "ghost"}
+                      className="h-7 px-2.5 text-xs"
+                      aria-pressed={groupBy === mode}
+                      onClick={() => setGroupBy(mode)}
+                    >
+                      {mode === "date" ? "Date-wise" : "Batch-wise"}
+                    </Button>
+                  ))}
+                </div>
+                {canEdit && !adding && (
+                  <Button
+                    size="sm"
+                    variant="outline"
+                    onClick={() => {
+                      setError(null);
+                      setEditingId(null);
+                      setAdding(true);
+                    }}
+                  >
+                    <Plus className="h-3.5 w-3.5" /> Add addition / deduction
+                  </Button>
+                )}
+              </div>
             </div>
 
             {adding && (
@@ -229,74 +338,24 @@ export function PayoutDetailDialog({
             {sortedItems.length === 0 ? (
               <p className="rounded-lg bg-muted/50 p-3 text-sm text-muted-foreground">No lines on this payout yet.</p>
             ) : (
-              <ul className="flex flex-col gap-2">
-                {sortedItems.map((item) => {
-                  const changed = item.originalAmount != null && item.originalAmount !== item.amount;
-                  const short =
-                    item.scheduledMinutes != null && item.deliveredMinutes != null && item.deliveredMinutes < item.scheduledMinutes;
-                  return (
-                    <li key={item.id} className="rounded-lg border border-border p-3 text-sm">
-                      <div className="flex flex-wrap items-start justify-between gap-x-3 gap-y-1">
-                        <div className="min-w-0">
-                          <p className="font-medium text-foreground">{itemTitle(item)}</p>
-                          {item.requiresReview && (
-                            <Badge variant="warning" className="mt-1 gap-1">
-                              <AlertTriangle className="h-3 w-3" /> Needs review
-                            </Badge>
-                          )}
-                        </div>
-                        <div className="flex items-center gap-2">
-                          <div className="text-right tabular-nums">
-                            {changed && <p className="text-xs text-muted-foreground line-through">{formatCurrency(item.originalAmount!)}</p>}
-                            <p className={`font-semibold ${item.amount < 0 ? "text-destructive" : "text-foreground"}`}>{formatCurrency(item.amount)}</p>
-                          </div>
-                          {canEdit && editingId !== item.id && (
-                            <Button size="sm" variant="outline" title="Correct this amount" aria-label="Correct this amount" onClick={() => startEdit(item)}>
-                              <Pencil className="h-3.5 w-3.5" />
-                            </Button>
-                          )}
-                        </div>
+              groupBy === "date" ? (
+                <ul className="flex flex-col gap-2">{sortedItems.map((item) => renderItem(item))}</ul>
+              ) : (
+                <div className="flex flex-col gap-4">
+                  {batchGroups.map((group) => (
+                    <div key={group.name}>
+                      <div className="mb-2 flex flex-wrap items-baseline justify-between gap-2 border-b border-border pb-1">
+                        <h4 className="text-sm font-semibold text-foreground">{group.name}</h4>
+                        <p className="text-xs text-muted-foreground tabular-nums">
+                          {group.classes > 0 && `${group.classes} class${group.classes === 1 ? "" : "es"} · `}
+                          {formatCurrency(group.total)}
+                        </p>
                       </div>
-                      {changed && (
-                        <p className="mt-1 text-xs text-muted-foreground">
-                          Calculated at {formatCurrency(item.originalAmount!)}, now {formatCurrency(item.amount)} (
-                          {item.amount < item.originalAmount! ? "reduced" : "increased"} by {formatCurrency(Math.abs(item.amount - item.originalAmount!))}).
-                        </p>
-                      )}
-                      {short && (
-                        <p className="mt-1 text-xs text-muted-foreground">
-                          Teacher was in class {item.deliveredMinutes} of {item.scheduledMinutes} scheduled minutes.
-                        </p>
-                      )}
-                      {item.note && <p className="mt-1 text-xs text-muted-foreground">{item.note}</p>}
-
-                      {editingId === item.id && (
-                        <div className="mt-3 grid gap-3 rounded-lg bg-muted/30 p-3 sm:grid-cols-[130px_1fr_auto] sm:items-end">
-                          <div className="grid gap-1.5">
-                            <Label htmlFor={`edit-amount-${item.id}`}>New amount (₹)</Label>
-                            <Input id={`edit-amount-${item.id}`} type="number" value={editAmount} onChange={(e) => setEditAmount(e.target.value)} />
-                          </div>
-                          <div className="grid gap-1.5">
-                            <Label htmlFor={`edit-reason-${item.id}`}>Reason</Label>
-                            <Input
-                              id={`edit-reason-${item.id}`}
-                              value={editReason}
-                              onChange={(e) => setEditReason(e.target.value)}
-                              placeholder="e.g. verified the class was conducted"
-                            />
-                          </div>
-                          <div className="flex gap-2">
-                            <Button size="sm" variant="outline" disabled={saving} onClick={() => setEditingId(null)}>Cancel</Button>
-                            <Button size="sm" disabled={saving} onClick={() => void saveEdit(item)}>
-                              {saving && <Loader2 className="h-3.5 w-3.5 animate-spin" />} Save
-                            </Button>
-                          </div>
-                        </div>
-                      )}
-                    </li>
-                  );
-                })}
-              </ul>
+                      <ul className="flex flex-col gap-2">{group.items.map((item) => renderItem(item, true))}</ul>
+                    </div>
+                  ))}
+                </div>
+              )
             )}
             {error && <InlineAlert variant="error" className="mt-3 text-sm">{error}</InlineAlert>}
           </section>
@@ -313,7 +372,7 @@ export function PayoutDetailDialog({
 
         <DialogFooter>
           <Button variant="outline" disabled={saving} onClick={onClose}>Close</Button>
-          {payout.status === "pending" && (
+          {payout.status === "pending" && canFinalize && (
             <Button disabled={saving || payout.requiresReview} title={payout.requiresReview ? "Review the flagged line(s) first" : undefined} onClick={() => onFinalize(payout)}>
               Finalize
             </Button>

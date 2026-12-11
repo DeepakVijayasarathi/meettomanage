@@ -11,7 +11,7 @@ import type { Lead } from "./data";
 
 interface DirectAdmissionDialogProps {
   open: boolean;
-  /** Set when adding a second child from this lead's demo: the parent is copied from it. */
+  /** The original lead when adding a second child from a shared demo. */
   sibling?: Lead | null;
   /** Pre-filled child name (e.g. an extra child already listed on the sibling's demo). */
   suggestedChildName?: string;
@@ -26,6 +26,9 @@ interface DirectAdmissionDialogProps {
  * (each child gets their own lead, so their own payment link, Enroll and details form).
  */
 export function DirectAdmissionDialog({ open, sibling, suggestedChildName, onClose, onCreated }: DirectAdmissionDialogProps) {
+  const [guardianChoice, setGuardianChoice] = useState("");
+  const guardians = sibling?.demoGuardians;
+  const showContactFields = !sibling || (guardianChoice !== "" && guardianChoice !== "primary");
   const [parentName, setParentName] = useState("");
   const [parentPhone, setParentPhone] = useState("");
   const [parentEmail, setParentEmail] = useState("");
@@ -36,19 +39,22 @@ export function DirectAdmissionDialog({ open, sibling, suggestedChildName, onClo
 
   useEffect(() => {
     if (!open) return;
+    setGuardianChoice(guardians?.length ? "" : "primary");
     setParentName("");
     setParentPhone("");
     setParentEmail("");
     setChildName(suggestedChildName ?? "");
     setChildAge("");
     setError(null);
-  }, [open, suggestedChildName]);
+  }, [open, suggestedChildName, guardians]);
 
   const age = childAge.trim() === "" ? undefined : Number(childAge);
   const ageValid = age === undefined || (Number.isInteger(age) && age >= 1 && age <= 18);
   const emailValid = parentEmail.trim() === "" || isValidEmail(parentEmail.trim());
   const canSubmit =
-    childName.trim() !== "" && ageValid && (sibling ? true : parentName.trim() !== "" && parentPhone.trim() !== "" && emailValid);
+    childName.trim() !== "" && ageValid && (showContactFields
+      ? parentName.trim() !== "" && parentPhone.trim() !== "" && emailValid
+      : guardianChoice === "primary");
 
   async function handleCreate() {
     if (!canSubmit) return;
@@ -56,15 +62,17 @@ export function DirectAdmissionDialog({ open, sibling, suggestedChildName, onClo
     setError(null);
     try {
       const booking = await createDirectAdmissionLead(
-        sibling
-          ? { siblingOfBookingId: sibling.id, childName: childName.trim(), childAge: age }
-          : {
-              parentName: parentName.trim(),
-              parentPhone: parentPhone.trim(),
-              parentEmail: parentEmail.trim() || undefined,
-              childName: childName.trim(),
-              childAge: age,
-            }
+        {
+          siblingOfBookingId: sibling?.id,
+          childName: childName.trim(),
+          childAge: age,
+          ...(showContactFields ? {
+            useDifferentParent: sibling ? true : undefined,
+            parentName: parentName.trim(),
+            parentPhone: parentPhone.trim(),
+            parentEmail: parentEmail.trim() || undefined,
+          } : {}),
+        }
       );
       onCreated(booking);
     } catch (err) {
@@ -81,13 +89,39 @@ export function DirectAdmissionDialog({ open, sibling, suggestedChildName, onClo
           <DialogTitle>{sibling ? "Add another child" : "New admission without a demo"}</DialogTitle>
           <DialogDescription>
             {sibling
-              ? `Creates a separate lead for this child under ${sibling.parentName}, so you can send them their own payment link.`
+              ? "Confirm the enrolling parent or guardian before creating the payment link."
               : "For a family that wants to enroll straight away. Next you'll pick the course and send the payment link."}
           </DialogDescription>
         </DialogHeader>
 
         <div className="flex flex-col gap-4">
-          {!sibling && (
+          {sibling && (
+            <div className="flex flex-col gap-1.5">
+              <Label htmlFor="direct-guardian">Enrolling parent or guardian</Label>
+              <select
+                id="direct-guardian"
+                className="h-10 rounded-md border border-input bg-background px-3 text-sm"
+                value={guardianChoice}
+                disabled={busy}
+                onChange={(e) => {
+                  const value = e.target.value;
+                  const guardian = guardians?.[Number(value)];
+                  setGuardianChoice(value);
+                  setParentName(guardian?.name ?? "");
+                  setParentPhone(guardian?.phone ?? "");
+                  setParentEmail(guardian?.email ?? "");
+                }}
+              >
+                <option value="" disabled>Choose a parent or guardian</option>
+                <option value="primary">{sibling.parentName} (primary parent)</option>
+                {guardians?.map((guardian, index) => (
+                  <option key={index} value={index}>{guardian.name}{guardian.email ? ` (${guardian.email})` : ""}</option>
+                ))}
+                <option value="other">Enter another parent or guardian</option>
+              </select>
+            </div>
+          )}
+          {showContactFields && (
             <>
               <div className="flex flex-col gap-1.5">
                 <Label htmlFor="direct-parent-name">

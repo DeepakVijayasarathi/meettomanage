@@ -15,7 +15,7 @@ export default function Users() { return <PlatformShell><UsersPage /></PlatformS
 function UsersPage() {
   const selection = useTenantSelection();
   return <div className="space-y-6">
-    <PageHeader eyebrow="Platform" title="Tenant users" description="Every login user of a tenant with their email and role. Filter by role to see who holds which access." className="mb-0" />
+    <PageHeader title="Tenant users" description="Every login user of a tenant with their email and role. Filter by role to see who holds which access." className="mb-0" />
     <TenantSelector {...selection} onChange={selection.select} />
     {selection.error && <p role="alert" className="rounded-xl bg-red-50 p-4 text-sm text-red-800">{selection.error}</p>}
     {!selection.loading && selection.tenants.length === 0 && !selection.error && <p className={`${panel} p-8 text-muted-foreground`}>Create and provision a tenant before listing its users.</p>}

@@ -22,11 +22,13 @@ import {
   downloadInvoicePdf,
   listInvoiceRows,
   listInvoiceTransactions,
+  listInvoices,
   recordPayment,
   requestRefund,
   toFrontendInvoice,
   type ApiPaymentMethod,
   type ApiPaymentTransaction,
+  type InvoiceRows,
 } from "@/api/billing";
 import { CashConfirmationsPanel } from "@/components/CashConfirmationsPanel";
 import { RefundRequestsPanel } from "@/components/RefundRequestsPanel";
@@ -51,15 +53,14 @@ const DEPARTMENT_COLOR: Record<string, string> = {
   Maths: CHART_PALETTE[4],
 };
 const FALLBACK_DEPARTMENT_COLOR = CHART_PALETTE[1];
+const INVOICE_SEARCH_PAGE_SIZE = 8;
 
 export default function AdminBilling() {
   const { toast } = useToast();
-  // GET /api/invoices is paged (the table grows one row per billing cycle, forever). This
-  // screen filters, sorts and totals client-side, so it takes one full page and lets
-  // DataTable paginate that in the browser; `totalCount` is what tells us when the page
-  // no longer covers the whole table, so the KPI figures below can say so.
   const [newInvoiceOpen, setNewInvoiceOpen] = useState(false);
-  const { data: invoiceData, loading: invoicesLoading, error: invoicesError, reload } = useApiData(
+  // Keep the recent invoice page as the source for the default table and dashboard
+  // totals. Search requests their own pages so a query never changes those totals.
+  const { data: invoiceData, loading: invoicesLoading, error: invoicesError, reload: reloadInvoices } = useApiData(
     () => listInvoiceRows(toFrontendInvoice),
     { rows: INVOICES, totalCount: INVOICES.length },
     { rows: [], totalCount: 0 }
@@ -67,6 +68,52 @@ export default function AdminBilling() {
   const invoices = invoiceData.rows;
   const truncated = invoiceData.totalCount > invoices.length;
   const live = apiEnabled();
+  const [searchQuery, setSearchQuery] = useState("");
+  const [searchPage, setSearchPage] = useState(1);
+  const [searchVersion, setSearchVersion] = useState(0);
+  const [searchResult, setSearchResult] = useState<{
+    key: string;
+    data: InvoiceRows<Invoice>;
+    error: string | null;
+  } | null>(null);
+  const search = live ? searchQuery.trim() : "";
+  const searchKey = JSON.stringify([search, searchPage, searchVersion]);
+  const currentSearch = searchResult?.key === searchKey ? searchResult : null;
+
+  useEffect(() => {
+    if (!search) return;
+    let cancelled = false;
+    const timer = window.setTimeout(async () => {
+      try {
+        const result = await listInvoices({ search, page: searchPage, pageSize: INVOICE_SEARCH_PAGE_SIZE });
+        if (!cancelled) {
+          setSearchResult({
+            key: searchKey,
+            data: { rows: result.items.map(toFrontendInvoice), totalCount: result.totalCount },
+            error: null,
+          });
+        }
+      } catch (err) {
+        if (!cancelled) {
+          setSearchResult({
+            key: searchKey,
+            data: { rows: [], totalCount: 0 },
+            error: userMessage(err, "Couldn't search invoices."),
+          });
+        }
+      }
+    }, 250);
+    return () => {
+      cancelled = true;
+      window.clearTimeout(timer);
+    };
+  }, [search, searchPage, searchKey]);
+
+  function reload() {
+    reloadInvoices();
+    if (search) setSearchVersion((version) => version + 1);
+  }
+
   const { hasPermission } = useSession();
   const canRequestRefund = hasPermission("BillingFinance", "Create");
   const [detail, setDetail] = useState<Invoice | null>(null);
@@ -329,8 +376,7 @@ export default function AdminBilling() {
         // money number that quietly means something narrower than its label is worse
         // than one that admits its scope.
         <p className="mt-3 text-xs text-muted-foreground">
-          Showing the {formatNumber(invoices.length)} most recent of {formatNumber(invoiceData.totalCount)} invoices —
-          the totals above cover the loaded rows only.
+          The totals above cover the {formatNumber(invoices.length)} loaded invoices out of {formatNumber(invoiceData.totalCount)}.
         </p>
       )}
 
@@ -357,14 +403,27 @@ export default function AdminBilling() {
 
         <TabsContent value="invoices">
           <DataTable
-            data={invoices}
+            data={search ? currentSearch?.data.rows ?? [] : invoices}
             columns={columns}
             rowKey={(row) => row.id}
             searchPlaceholder="Search invoices by ID or student…"
+            searchQuery={live ? searchQuery : undefined}
+            onSearchChange={live ? (query) => {
+              setSearchQuery(query);
+              setSearchPage(1);
+              if (query.trim() !== search) setSearchVersion((version) => version + 1);
+            } : undefined}
+            serverPagination={search ? {
+              page: searchPage,
+              pageSize: INVOICE_SEARCH_PAGE_SIZE,
+              totalCount: currentSearch?.data.totalCount ?? 0,
+              onPageChange: setSearchPage,
+            } : undefined}
+            loading={!!search && !currentSearch}
             onRowClick={openDetail}
             emptyTitle="No invoices yet"
             emptyDescription="Invoices are generated automatically from enrollments and subscriptions, or can be raised manually."
-            error={live ? invoicesError : null}
+            error={search ? currentSearch?.error : live ? invoicesError : null}
             onRetry={reload}
           />
         </TabsContent>

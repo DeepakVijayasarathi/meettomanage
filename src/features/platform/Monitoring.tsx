@@ -2,7 +2,7 @@ import { useCallback, useEffect } from "react";
 import { Activity, AlertTriangle, Boxes, CheckCircle2, Cpu, Gauge, HardDrive, MemoryStick, Network, RefreshCw, Server, Settings2, Users, XCircle } from "lucide-react";
 import PlatformShell, { usePlatformAdmin } from "./PlatformShell";
 import { getPlatformMonitoring, type PlatformMonitoringServer, type PlatformMonitoringSummary } from "@/api/platform";
-import { Hero, Notices, StatCard, panel, smallButton, useLoader } from "./saasUi";
+import { ConsoleHeader, Notices, StatCard, panel, smallButton, useLoader } from "./saasUi";
 import MonitoringSettingsPanel from "./MonitoringSettingsPanel";
 import { useState } from "react";
 
@@ -70,7 +70,14 @@ function MonitoringContent() {
     return [["CPU", server.cpuUsagePercent, p.cpuWarningPercent], ["memory", server.memoryUsedPercent, p.memoryWarningPercent], ["disk", server.diskUsedPercent, p.diskWarningPercent]]
       .filter(([, value, limit]) => Number(value) >= Number(limit)).map(([metric, value, limit]) => `${server.name}: ${metric} ${Number(value).toFixed(1)}% (warning ${limit}%)`);
   });
-  return <div className="space-y-6"><div className="flex items-start justify-between gap-4"><Hero title="SaaS server monitoring" text="Platform-wide infrastructure, API runtime, database health and tenant workload. Live server metrics refresh automatically." /><div className="flex gap-2"><button className={smallButton} onClick={() => setShowSettings(v => !v)}><Settings2 className="h-4 w-4" />Configure</button><button className={smallButton} onClick={() => void state.reload()}><RefreshCw className="h-4 w-4" />Refresh</button></div></div><Notices error={state.error} notice="" />
+  return <div className="space-y-6">
+    <ConsoleHeader title="SaaS server monitoring"
+      description="Platform-wide infrastructure, API runtime, database health and tenant workload. Live server metrics refresh automatically."
+      actions={<>
+        <button className={smallButton} onClick={() => setShowSettings(v => !v)}><Settings2 className="h-4 w-4" />Configure</button>
+        <button className={smallButton} onClick={() => void state.reload()}><RefreshCw className="h-4 w-4" />Refresh</button>
+      </>} />
+    <Notices error={state.error} notice="" />
     {showSettings && <MonitoringSettingsPanel token={token} close={() => setShowSettings(false)} saved={() => void state.reload()} />}
     {thresholdWarnings.length > 0 && <section className={`${panel} border-amber-300 p-4 text-sm text-amber-800`}><b>Configured capacity warnings</b><ul className="mt-2 list-disc pl-5">{thresholdWarnings.map(x => <li key={x}>{x}</li>)}</ul></section>}
     <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4"><StatCard label="Servers online" value={`${d.infrastructure.servers.filter(s => s.reachable).length}/${d.infrastructure.servers.length || "—"}`} hint={`${d.infrastructure.activeAlerts.length} active infrastructure alerts`} tone={d.infrastructure.activeAlerts.length ? "text-amber-700" : "text-emerald-700"} /><StatCard label="Active tenants" value={d.saas.activeTenants} hint={`${d.saas.provisioningTenants} provisioning · ${d.saas.suspendedTenants} suspended · ${d.saas.failedTenants} failed`} /><StatCard label="Master database" value={d.masterDatabase.healthy ? "Healthy" : "Unavailable"} hint={`${d.masterDatabase.latencyMs.toFixed(1)} ms connectivity check`} tone={d.masterDatabase.healthy ? "text-emerald-700" : "text-red-700"} /><StatCard label="API working set" value={`${d.runtime.workingSetMb.toFixed(0)} MB`} hint={`${d.runtime.managedHeapMb.toFixed(0)} MB managed heap · ${d.runtime.threadCount} threads`} /></div>

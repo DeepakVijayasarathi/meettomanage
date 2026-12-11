@@ -25,6 +25,7 @@ export interface ClassroomHubEvents {
   board: (opJson: string) => void;
   annotation: (opJson: string) => void;
   slide: (pageIndex: number) => void;
+  teacherActivity: (activity: "board" | "slides" | "quiz") => void;
   chat: (author: string, text: string) => void;
   quizStarted: (questionIndex: number) => void;
   quizEnded: () => void;
@@ -131,6 +132,7 @@ export class ClassroomHubClient {
     if (handlers.board) connection.on("Board", handlers.board);
     if (handlers.annotation) connection.on("Annotation", handlers.annotation);
     if (handlers.slide) connection.on("Slide", handlers.slide);
+    if (handlers.teacherActivity) connection.on("TeacherActivity", handlers.teacherActivity);
     if (handlers.chat) connection.on("Chat", handlers.chat);
     if (handlers.quizStarted) connection.on("QuizStarted", handlers.quizStarted);
     if (handlers.quizEnded) connection.on("QuizEnded", handlers.quizEnded);
@@ -223,6 +225,12 @@ export class ClassroomHubClient {
    *  server remembers it so a student who joins mid-class lands on the right page. */
   sendSlide(pageIndex: number): void {
     this.send("SendSlide", pageIndex);
+  }
+
+  /** Teacher-only: tells students and the recorder which teaching surface is in use even
+   * when opening a blank/existing board produces no board operation of its own. */
+  setTeacherActivity(activity: "board" | "slides" | "quiz"): void {
+    this.send("SetTeacherActivity", activity);
   }
 
   sendChat(text: string): void {

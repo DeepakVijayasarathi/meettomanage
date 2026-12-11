@@ -26,6 +26,9 @@ interface DataTableProps<T> {
   /** Hide the built-in search when the parent already provides server-side search. */
   hideSearch?: boolean;
   searchFn?: (row: T, query: string) => boolean;
+  searchQuery?: string;
+  onSearchChange?: (query: string) => void;
+  loading?: boolean;
   toolbar?: ReactNode;
   onRowClick?: (row: T) => void;
   pageSize?: number;
@@ -79,6 +82,9 @@ export function DataTable<T>({
   searchPlaceholder = "Search…",
   hideSearch = false,
   searchFn,
+  searchQuery,
+  onSearchChange,
+  loading,
   toolbar,
   onRowClick,
   pageSize = 8,
@@ -92,7 +98,8 @@ export function DataTable<T>({
   error,
   onRetry,
 }: DataTableProps<T>) {
-  const [query, setQuery] = useState("");
+  const [localQuery, setQuery] = useState("");
+  const query = searchQuery ?? localQuery;
   const [sort, setSort] = useState<{ key: string; dir: "asc" | "desc" } | null>(null);
   const [page, setPage] = useState(1);
   const selection = selectedKeys ?? new Set<string>();
@@ -166,10 +173,10 @@ export function DataTable<T>({
   const trimmedQuery = query.trim();
 
   const filtered = useMemo(() => {
-    if (!trimmedQuery) return data;
+    if (!trimmedQuery || onSearchChange) return data;
     if (searchFn) return data.filter((row) => searchFn(row, trimmedQuery));
     return data.filter((row) => JSON.stringify(row).toLowerCase().includes(trimmedQuery.toLowerCase()));
-  }, [data, trimmedQuery, searchFn]);
+  }, [data, trimmedQuery, searchFn, onSearchChange]);
 
   const sorted = useMemo(() => {
     if (!sort) return filtered;
@@ -228,6 +235,7 @@ export function DataTable<T>({
             onChange={(e) => {
               setQuery(e.target.value);
               setPage(1);
+              onSearchChange?.(e.target.value);
             }}
             placeholder={searchPlaceholder}
             aria-label={searchPlaceholder ?? "Search"}
@@ -251,7 +259,9 @@ export function DataTable<T>({
         )}
       </div>}
 
-      {sorted.length === 0 ? (
+      {loading ? (
+        <p role="status" className="py-8 text-center text-sm text-muted-foreground">Loading results…</p>
+      ) : sorted.length === 0 ? (
         error ? (
           // The fetch that would have filled this table failed — not "genuinely empty."
           // A search query narrowing an error state to 0 rows isn't a meaningful distinction
@@ -454,7 +464,7 @@ export function DataTable<T>({
       {/* In server mode the footer stays up even when the loaded page filters down to
           nothing — otherwise a search that matches no row on page 3 would strand the
           user there with no way back. */}
-      {(sorted.length > 0 || (serverPagination && totalItems > 0)) && (
+      {!loading && (sorted.length > 0 || (serverPagination && totalItems > 0)) && (
         <div className="flex items-center justify-between text-sm text-muted-foreground">
           <span>
             {narrowedPage

@@ -35,13 +35,21 @@ export function NotificationPanel() {
   // Demo mode (no API) keeps the mock feed; with the API configured the bell
   // shows the signed-in user's real notifications.
   const [items, setItems] = useState<NotificationItem[]>(apiEnabled() ? [] : NOTIFICATIONS);
+  const [unreadCount, setUnreadCount] = useState(
+    apiEnabled() ? 0 : NOTIFICATIONS.filter((item) => !item.read).length,
+  );
   const [open, setOpen] = useState(false);
-  const unread = items.filter((i) => !i.read).length;
 
   const load = useCallback(() => {
     if (!apiEnabled()) return;
     getMyNotifications()
-      .then((feed) => setItems(feed.items.map((n) => toNotificationItem(n, role))))
+      .then((feed) => {
+        setItems(feed.items.map((n) => toNotificationItem(n, role)));
+        // The feed contains only the latest 30 items, while unreadCount covers the
+        // user's complete notification history. Counting the loaded items made the
+        // badge incorrectly stop at 30 even when many more notifications were unread.
+        setUnreadCount(feed.unreadCount);
+      })
       .catch(() => {
         /* leave the current list on a transient failure */
       });
@@ -53,6 +61,7 @@ export function NotificationPanel() {
 
   async function markAllRead() {
     setItems((prev) => prev.map((i) => ({ ...i, read: true })));
+    setUnreadCount(0);
     if (apiEnabled()) {
       try {
         await markAllNotificationsRead();
@@ -66,6 +75,7 @@ export function NotificationPanel() {
     const target = items.find((i) => i.id === id);
     if (!target || target.read) return;
     setItems((prev) => prev.map((i) => (i.id === id ? { ...i, read: true } : i)));
+    setUnreadCount((prev) => Math.max(0, prev - 1));
     if (apiEnabled()) {
       try {
         await markNotificationRead(id);
@@ -98,12 +108,12 @@ export function NotificationPanel() {
           variant="ghost"
           size="icon"
           className="relative h-9 w-9 rounded-md text-muted-foreground"
-          aria-label={`Notifications${unread > 0 ? `, ${unread} unread` : ""}`}
+          aria-label={`Notifications${unreadCount > 0 ? `, ${unreadCount} unread` : ""}`}
         >
           <Bell className="h-[18px] w-[18px]" />
-          {unread > 0 && (
-            <span className="absolute -right-0.5 -top-0.5 flex h-[18px] w-[18px] items-center justify-center rounded-full bg-destructive text-[10px] font-bold text-destructive-foreground">
-              {unread}
+          {unreadCount > 0 && (
+            <span className="absolute -right-0.5 -top-0.5 flex h-[18px] min-w-[18px] items-center justify-center rounded-full bg-destructive px-1 text-[10px] font-bold text-destructive-foreground">
+              {unreadCount > 99 ? "99+" : unreadCount}
             </span>
           )}
         </Button>
@@ -111,7 +121,7 @@ export function NotificationPanel() {
       <PopoverContent align="end" className="w-80 p-0">
         <div className="flex items-center justify-between border-b border-border px-4 py-3">
           <p className="text-sm font-bold">Notifications</p>
-          {unread > 0 && (
+          {unreadCount > 0 && (
             <button onClick={markAllRead} className="text-xs font-semibold text-primary hover:underline">
               Mark all read
             </button>
