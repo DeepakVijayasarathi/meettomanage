@@ -47,7 +47,7 @@ function PlatformOverview() {
         return <div key={label} className={`min-w-0 p-5 sm:px-6 ${featured ? "console-dark-surface rounded-xl border border-slate-800 text-white shadow-sm" : panel}`}>
           <dt className={`flex items-center justify-between gap-2 text-xs font-semibold ${featured ? "text-slate-200" : "text-muted-foreground"}`}>
             {label}
-            <span className={`shrink-0 rounded-md p-2 ${featured ? "bg-white/10 text-blue-100" : warning ? "bg-amber-50 text-amber-800" : "bg-muted text-primary"}`}>
+            <span className={`shrink-0 rounded-md p-2 ${featured ? "bg-white/10 text-orange-100" : warning ? "bg-amber-50 text-amber-800" : "bg-muted text-primary"}`}>
               <Icon className="h-4 w-4" aria-hidden="true" />
             </span>
           </dt>

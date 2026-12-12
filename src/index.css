@@ -353,24 +353,24 @@
 :root.console-light,
 :root.console-light.dark {
   color-scheme: light;
-  --background: 216 28% 96%;
-  --foreground: 222 43% 15%;
+  --background: 30 25% 96%;
+  --foreground: 24 30% 13%;
   --card: 0 0% 100%;
-  --card-foreground: 222 43% 15%;
+  --card-foreground: 24 30% 13%;
   --popover: 0 0% 100%;
-  --popover-foreground: 222 43% 15%;
+  --popover-foreground: 24 30% 13%;
   /* Tenant branding writes these tokens inline on the root. */
-  --primary: 219 62% 34% !important;
+  --primary: 24 90% 40% !important;
   --primary-foreground: 0 0% 100%;
-  --secondary: 216 44% 93%;
-  --secondary-foreground: 218 60% 24%;
-  --muted: 216 30% 94%;
-  --muted-foreground: 217 19% 38%;
-  --accent: 215 44% 92%;
-  --accent-foreground: 222 43% 15%;
-  --border: 215 28% 89%;
-  --input: 215 24% 83%;
-  --ring: 219 62% 43% !important;
+  --secondary: 30 70% 93%;
+  --secondary-foreground: 24 70% 22%;
+  --muted: 30 22% 94%;
+  --muted-foreground: 24 12% 36%;
+  --accent: 30 70% 92%;
+  --accent-foreground: 24 30% 13%;
+  --border: 30 20% 87%;
+  --input: 30 18% 80%;
+  --ring: 24 90% 48% !important;
 }
 
 .console-sidebar {

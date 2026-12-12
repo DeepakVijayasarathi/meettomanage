@@ -112,14 +112,14 @@ export default function PlatformShell({ children }: { children: ReactNode }) {
           <span className="text-lg font-semibold">Meet to Manage</span>
         </div>
         <div className="max-w-lg">
-          <div className="mb-7 flex h-12 w-12 items-center justify-center rounded-xl border border-white/20 bg-white/10 text-blue-200"><ShieldCheck className="h-6 w-6" aria-hidden="true" /></div>
+          <div className="mb-7 flex h-12 w-12 items-center justify-center rounded-xl border border-white/20 bg-white/10 text-orange-200"><ShieldCheck className="h-6 w-6" aria-hidden="true" /></div>
           <h2 className="console-heading text-5xl font-bold leading-[1.07] xl:text-6xl">Platform administration</h2>
           <p className="mt-5 max-w-sm text-base leading-relaxed text-slate-300">Manage tenant workspaces, subscriptions and platform operations from one console.</p>
         </div>
         <ul className="grid max-w-xl grid-cols-3 gap-3 border-t border-white/15 pt-6 text-sm text-slate-200">
-          <li className="flex flex-col gap-2"><Building2 className="h-4 w-4 text-blue-200" aria-hidden="true" />Tenant management</li>
-          <li className="flex flex-col gap-2"><Receipt className="h-4 w-4 text-blue-200" aria-hidden="true" />Billing</li>
-          <li className="flex flex-col gap-2"><Activity className="h-4 w-4 text-blue-200" aria-hidden="true" />Operations</li>
+          <li className="flex flex-col gap-2"><Building2 className="h-4 w-4 text-orange-200" aria-hidden="true" />Tenant management</li>
+          <li className="flex flex-col gap-2"><Receipt className="h-4 w-4 text-orange-200" aria-hidden="true" />Billing</li>
+          <li className="flex flex-col gap-2"><Activity className="h-4 w-4 text-orange-200" aria-hidden="true" />Operations</li>
         </ul>
       </section>
       <section className="flex items-center justify-center px-5 py-12 sm:px-10">
