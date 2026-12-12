@@ -4,25 +4,11 @@ import { Clock, Search, Users } from "lucide-react";
 import { PageHeader } from "@/components/PageHeader";
 import { useApiData } from "@/api/hooks";
 import { apiEnabled } from "@/lib/api";
+import { summariseDays } from "./loginDays";
 import { listTeacherLoginTimings, type TeacherLoginTiming } from "@/api/teacherLogins";
 
 const RANGES = [{ days: 1, label: "Today" }, { days: 7, label: "7 days" }, { days: 30, label: "30 days" }] as const;
-const dayKey = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
 const timeText = (d: Date) => d.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
-
-/** Groups sign-ins by local calendar day: the first and last sign-in and how many. Newest day first. */
-function summariseDays(logins: string[]) {
-  const days = new Map<string, Date[]>();
-  for (const iso of logins) {
-    const d = new Date(iso);
-    const key = dayKey(d);
-    days.set(key, [...(days.get(key) ?? []), d]);
-  }
-  return [...days.entries()].map(([key, list]) => {
-    const sorted = list.sort((a, b) => a.getTime() - b.getTime());
-    return { key, date: sorted[0], first: sorted[0], last: sorted[sorted.length - 1], count: sorted.length };
-  }).sort((a, b) => b.key.localeCompare(a.key));
-}
 
 export default function TeacherLogins() {
   const [days, setDays] = useState<number>(7);

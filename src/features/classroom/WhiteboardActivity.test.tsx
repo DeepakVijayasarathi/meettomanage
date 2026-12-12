@@ -1,0 +1,85 @@
+import { act, fireEvent, render, screen } from "@testing-library/react";
+import { describe, expect, it, vi } from "vitest";
+import WhiteboardActivity from "./WhiteboardActivity";
+import type { LearningGame } from "@/features/shared/learningGameCatalog";
+
+const choice = (slug: string, title: string, category: LearningGame["category"], sortOrder: number): LearningGame => ({
+  slug, title, category, description: "", ageLabel: "Ages 5–8", durationLabel: "3 min", skill: "Skill", gameType: "choice", isActive: true, sortOrder,
+  content: { rounds: [
+    { prompt: "Pick the plural", visual: "cat", emoji: "🐱", speech: "", answer: "cats", choices: ["cats", "cates"] },
+    { prompt: "Pick the plural", visual: "dog", emoji: "🐶", speech: "", answer: "dogs", choices: ["dogs", "doges"] },
+  ] },
+});
+const abacus: LearningGame = { slug: "abacus", title: "Abacus Builder", category: "Abacus", description: "", ageLabel: "Ages 5–9", durationLabel: "4 min", skill: "Numbers", gameType: "abacus", isActive: true, sortOrder: 3, content: { targets: [2] } };
+const GAMES = [choice("plurals", "One or Many?", "Grammar", 1), choice("sounds", "Beginning Sound Hero", "Phonics", 2), abacus];
+
+vi.mock("@/features/shared/useLearningCatalog", () => ({ useLearningCatalog: () => ({ games: GAMES, subjects: ["Phonics", "Grammar", "English", "Abacus"] }) }));
+vi.mock("@/lib/sounds", () => ({ playCelebration: vi.fn(), primeAudioUnlock: () => () => undefined, startGameMusic: () => () => undefined }));
+vi.mock("@/lib/speech", () => ({ bestVoice: () => null }));
+
+function open(mode: "teacher" | "student", extra: Partial<React.ComponentProps<typeof WhiteboardActivity>> = {}) {
+  const onSelectionChange = vi.fn();
+  const onAllMatched = vi.fn();
+  render(<WhiteboardActivity activities={[]} mode={mode} onClose={() => undefined} onAllMatched={onAllMatched} selection={{ source: "plugins" }} onSelectionChange={onSelectionChange} {...extra} />);
+  return { onSelectionChange, onAllMatched };
+}
+
+describe("in-class learning game picker", () => {
+  it("has no H5P option and counts the catalogue", () => {
+    open("teacher");
+    expect(screen.queryByText(/h5p/i)).toBeNull();
+    expect(screen.getByRole("button", { name: /Learning games \(3\)/ })).toBeTruthy();
+  });
+
+  it("filters by subject chip and by search", () => {
+    open("teacher");
+    fireEvent.click(screen.getByRole("tab", { name: /Grammar/ }));
+    expect(screen.getByText("One or Many?")).toBeTruthy();
+    expect(screen.queryByText("Beginning Sound Hero")).toBeNull();
+    fireEvent.click(screen.getByRole("tab", { name: /All/ }));
+    fireEvent.change(screen.getByLabelText("Search learning games"), { target: { value: "sound" } });
+    expect(screen.getByText("Beginning Sound Hero")).toBeTruthy();
+    expect(screen.queryByText("One or Many?")).toBeNull();
+  });
+
+  it("lets a teacher pick a game and shares its slug", () => {
+    const { onSelectionChange } = open("teacher");
+    fireEvent.click(screen.getByText("One or Many?"));
+    expect(onSelectionChange).toHaveBeenCalledWith(expect.objectContaining({ source: "plugins", pluginId: "plurals" }));
+  });
+
+  it("shows students the cards but does not let them pick", () => {
+    const { onSelectionChange } = open("student");
+    const card = screen.getByText("One or Many?").closest("button")!;
+    expect(card.disabled).toBe(true);
+    fireEvent.click(card);
+    expect(onSelectionChange).not.toHaveBeenCalled();
+  });
+
+  it("follows the teacher's chosen game and plays it to the end", () => {
+    vi.useFakeTimers();
+    const { onAllMatched } = open("student", { selection: { source: "plugins", pluginId: "plurals" } });
+    expect(screen.getAllByText("Pick the plural").length).toBeGreaterThan(0);
+    fireEvent.click(screen.getByRole("button", { name: "cates" })); // wrong first
+    expect(screen.getByRole("status").textContent).toMatch(/almost/i);
+    fireEvent.click(screen.getByRole("button", { name: "cats" }));
+    act(() => { vi.advanceTimersByTime(700); });
+    fireEvent.click(screen.getByRole("button", { name: "dogs" })); // right first time
+    expect(screen.getByText(/1 of 2 right first time/)).toBeTruthy();
+    expect(onAllMatched).toHaveBeenCalledTimes(1);
+    vi.useRealTimers();
+  });
+
+  it("scores the abacus game from the number of beads moved", () => {
+    vi.useFakeTimers();
+    const { onAllMatched } = open("student", { selection: { source: "plugins", pluginId: "abacus" } });
+    fireEvent.click(screen.getByRole("button", { name: "Bead 1" }));
+    fireEvent.click(screen.getByRole("button", { name: /^Check/ }));
+    expect(screen.getByRole("status").textContent).toMatch(/moved 1/i);
+    fireEvent.click(screen.getByRole("button", { name: "Bead 2" }));
+    fireEvent.click(screen.getByRole("button", { name: /^Check/ }));
+    expect(screen.getByText(/0 of 1 right first time/)).toBeTruthy();
+    expect(onAllMatched).toHaveBeenCalledTimes(1);
+    vi.useRealTimers();
+  });
+});
