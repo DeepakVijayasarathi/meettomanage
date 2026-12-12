@@ -2733,7 +2733,7 @@ export default function JitsiLive({
         </DialogContent>
       </Dialog>
       {!isRecordingObserver && jitsiReady && preflightMediaIssue && !deviceHintDismissed && (
-        <div className="mx-3 mt-3 flex shrink-0 items-start gap-2.5 rounded-xl border border-call-ink/10 bg-call-ink/5 px-4 py-3 text-xs text-call-ink/70 shadow-lg shadow-black/10 backdrop-blur-md">
+        <div className="mx-3 mt-3 flex shrink-0 items-start gap-2.5 rounded-xl border border-call-ink/10 bg-call-surface px-4 py-3 text-xs text-call-ink/70 shadow-sm">
           <AlertTriangle className="h-4 w-4 shrink-0 translate-y-0.5 text-call-warn" />
           <p className="flex-1">{preflightMediaIssue}</p>
           <button
@@ -2746,7 +2746,7 @@ export default function JitsiLive({
         </div>
       )}
       {reloadNotice && (
-        <div className="mx-3 mt-3 flex shrink-0 items-start gap-2.5 rounded-xl border border-call-ink/10 bg-call-ink/5 px-4 py-3 text-xs text-call-ink/70 shadow-lg shadow-black/10 backdrop-blur-md">
+        <div className="mx-3 mt-3 flex shrink-0 items-start gap-2.5 rounded-xl border border-call-ink/10 bg-call-surface px-4 py-3 text-xs text-call-ink/70 shadow-sm">
           <AlertTriangle className="h-4 w-4 shrink-0 translate-y-0.5 text-call-warn" />
           <p className="flex-1">{reloadNotice} Refresh when convenient to pick up the latest fixes — this won't interrupt your class until you do.</p>
           <button
@@ -2802,7 +2802,7 @@ export default function JitsiLive({
         </div>
       )}
       {reconnecting && !error && (
-        <div className="mx-3 mt-3 flex shrink-0 items-center gap-2.5 rounded-xl border border-call-ink/10 bg-call-ink/5 px-4 py-3 text-xs text-call-ink/70 shadow-lg shadow-black/10 backdrop-blur-md">
+        <div className="mx-3 mt-3 flex shrink-0 items-center gap-2.5 rounded-xl border border-call-ink/10 bg-call-surface px-4 py-3 text-xs text-call-ink/70 shadow-sm">
           <Loader2 className="h-4 w-4 shrink-0 animate-spin" />
           <p className="flex-1">{reconnecting}</p>
         </div>
@@ -2932,7 +2932,7 @@ export default function JitsiLive({
         </div>
       )}
       {mode === "teacher" && !isRecordingObserver && recordingTimingHintShown && !recordingTimingHintDismissed && (
-        <div className="mx-3 mt-3 flex shrink-0 items-start gap-2.5 rounded-xl border border-call-ink/10 bg-call-ink/5 px-4 py-3 text-xs text-call-ink/70 shadow-lg shadow-black/10 backdrop-blur-md">
+        <div className="mx-3 mt-3 flex shrink-0 items-start gap-2.5 rounded-xl border border-call-ink/10 bg-call-surface px-4 py-3 text-xs text-call-ink/70 shadow-sm">
           <CheckCircle2 className="h-4 w-4 shrink-0 translate-y-0.5 text-call-warn" />
           <p className="flex-1">
             {isPersonalRoom
@@ -2949,7 +2949,7 @@ export default function JitsiLive({
         </div>
       )}
       {mode === "teacher" && !isRecordingObserver && annotateFadeHintShown && !annotateFadeHintDismissed && (
-        <div className="mx-3 mt-3 flex shrink-0 items-start gap-2.5 rounded-xl border border-call-ink/10 bg-call-ink/5 px-4 py-3 text-xs text-call-ink/70 shadow-lg shadow-black/10 backdrop-blur-md">
+        <div className="mx-3 mt-3 flex shrink-0 items-start gap-2.5 rounded-xl border border-call-ink/10 bg-call-surface px-4 py-3 text-xs text-call-ink/70 shadow-sm">
           <Pencil className="h-4 w-4 shrink-0 translate-y-0.5 text-call-warn" />
           <p className="flex-1">Marks you draw here fade after a couple seconds, like a laser pointer — they're for pointing things out live, not notes. For anything that should stay on screen, use the Board tab instead.</p>
           <button
@@ -2962,7 +2962,7 @@ export default function JitsiLive({
         </div>
       )}
       {mode === "student" && !isRecordingObserver && jitsiReady && !soundHintDismissed && (
-        <div className="mx-3 mt-3 flex shrink-0 items-start short:hidden gap-2.5 rounded-xl border border-call-ink/10 bg-call-ink/5 px-4 py-3 text-xs text-call-ink/70 shadow-lg shadow-black/10 backdrop-blur-md">
+        <div className="mx-3 mt-3 flex shrink-0 items-start short:hidden gap-2.5 rounded-xl border border-call-ink/10 bg-call-surface px-4 py-3 text-xs text-call-ink/70 shadow-sm">
           <Volume2 className="h-4 w-4 shrink-0 translate-y-0.5 text-call-warn" />
           <p className="flex-1">
             <span className="sm:hidden">Can't hear? Tap the video once.</span>

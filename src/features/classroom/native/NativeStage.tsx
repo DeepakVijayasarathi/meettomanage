@@ -1123,7 +1123,7 @@ function PreJoin({ api, state, title, mode, onSettings, onLeave }: {
   return (
     <div className="flex h-full w-full items-center justify-center overflow-y-auto bg-call-bg p-4 text-call-ink">
       <div className="grid w-full max-w-4xl items-center gap-6 md:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)] md:gap-10">
-        <div className="relative aspect-video w-full overflow-hidden rounded-2xl bg-call-raised shadow-lg">
+        <div className="relative aspect-video w-full overflow-hidden rounded-2xl border border-call-ink/10 bg-call-surface shadow-sm">
           {videoOn && preview?.videoTrack ? (
             <TrackVideo track={preview.videoTrack} mirror />
           ) : (
@@ -1152,7 +1152,7 @@ function PreJoin({ api, state, title, mode, onSettings, onLeave }: {
               {videoOn ? <Video className="h-5 w-5" /> : <VideoOff className="h-5 w-5" />}
             </button>
           </div>
-          <button onClick={onSettings} aria-label="Settings" className="absolute bottom-3 right-3 flex h-10 w-10 items-center justify-center rounded-full bg-black/30 text-white hover:bg-black/50">
+          <button onClick={onSettings} aria-label="Settings" className={cn("absolute bottom-3 right-3 flex h-10 w-10 items-center justify-center rounded-full transition-colors", videoOn ? "bg-black/30 text-white hover:bg-black/50" : "bg-call-hover text-call-ink hover:bg-call-muted")}>
             <Settings className="h-5 w-5" />
           </button>
         </div>

@@ -328,8 +328,8 @@
      Keep colour for meaning (live, warning, celebrate), not for chrome. */
   --call-bg: 255 255 255;
   --call-surface: 255 255 255;
-  --call-raised: 248 248 248;
-  --call-hover: 238 238 238;
+  --call-raised: 250 250 250;
+  --call-hover: 241 241 241;
   --call-muted: 212 212 212;
   --call-ink: 15 15 15;
   --call-accent-ink: 194 65 12;
