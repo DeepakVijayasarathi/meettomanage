@@ -6,9 +6,9 @@ import { apiEnabled } from "@/lib/api";
 import { useSession } from "@/state/session";
 import { bestVoice } from "@/lib/speech";
 import { playCelebration, primeAudioUnlock, startGameMusic } from "@/lib/sounds";
-import { listLearningGames } from "@/api/learningGames";
 import { completeLearningGame, type GameCompletionResult } from "@/api/gamification";
-import { BUILT_IN_GAMES, GAME_CATEGORIES, type GameCategory, type LearningGame } from "./learningGameCatalog";
+import { type GameCategory, type LearningGame } from "./learningGameCatalog";
+import { useLearningCatalog } from "./useLearningCatalog";
 
 const CATEGORY_STYLES: Record<GameCategory, { panel: string; icon: string; accent: string; button: string; Icon: typeof Cat }> = {
   Phonics: { panel: "from-white via-white to-sky-50", icon: "border-sky-200 bg-white text-sky-600", accent: "text-sky-700", button: "bg-sky-600 hover:bg-sky-700", Icon: AudioLines },
@@ -155,20 +155,11 @@ export default function LearningPlugins({ family = false }: { family?: boolean }
   const { hasPermission, children: familyChildren, activeChildId } = useSession();
   const childId = (familyChildren.find((child) => child.id === activeChildId) ?? familyChildren[0])?.id;
   const onFinish: FinishHandler | undefined = family && apiEnabled() && childId ? (played, correct, total) => completeLearningGame(childId, played.slug, played.title, correct, total) : undefined;
-  const [catalog, setCatalog] = useState<LearningGame[]>(BUILT_IN_GAMES);
-  // Subjects this academy's plan includes; the platform can switch any of them off per academy.
-  const [subjects, setSubjects] = useState<GameCategory[]>(GAME_CATEGORIES);
+  const { games: catalog, subjects } = useLearningCatalog();
   const [activeSlug, setActiveSlug] = useState<string | null>(null);
   const [category, setCategory] = useState<GameCategory | "All">("All");
-  useEffect(() => {
-    if (!apiEnabled()) return;
-    let live = true;
-    // The platform's catalogue wins once it has games; until then the built-in starter set is played.
-    listLearningGames().then((result) => { if (!live) return; setSubjects(result.subjects); if (result.games.length > 0) setCatalog(result.games); }).catch(() => undefined);
-    return () => { live = false; };
-  }, []);
-  const activeGame = catalog.find((item) => item.slug === activeSlug && subjects.includes(item.category)) ?? null;
-  const playable = catalog.filter((item) => subjects.includes(item.category));
+  const activeGame = catalog.find((item) => item.slug === activeSlug) ?? null;
+  const playable = catalog;
   const featured = playable.find((item) => item.slug === "sounds") ?? playable[0];
   const subjectText = subjects.length === 0 ? "learning" : subjects.map((name) => name.toLowerCase()).join(", ").replace(/, ([^,]*)$/, " and $1");
   const visibleGames = playable.filter((item) => category === "All" || item.category === category);

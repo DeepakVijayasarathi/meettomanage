@@ -1,14 +1,20 @@
 import { useEffect, useRef, useState } from "react";
-import { ArrowLeft, BookOpen, ExternalLink, Gamepad2, Music2, PartyPopper, Search, Sparkles, Volume2, VolumeX, X } from "lucide-react";
+import { ArrowLeft, Gamepad2, Music2, PartyPopper, Search, Sparkles, Star, Volume2, VolumeX, X } from "lucide-react";
 import { cn } from "@/lib/utils";
 import type { ApiWhiteboardActivity, ApiWhiteboardActivityItem } from "@/api/whiteboardActivities";
-import { LEARNING_PLUGINS, type LearningPlugin } from "@/data/learningPlugins";
+import { useLearningCatalog } from "@/features/shared/useLearningCatalog";
+import type { GameCategory, LearningGame } from "@/features/shared/learningGameCatalog";
 import { bestVoice } from "@/lib/speech";
 import { playCelebration, primeAudioUnlock, startGameMusic } from "@/lib/sounds";
 
-const MEETING_GAMES = LEARNING_PLUGINS.filter((plugin) =>
-  ["Phonics Training", "Jolly Phonics", "English Phonics", "Abacus"].includes(plugin.name),
-);
+const SUBJECT_STYLES: Record<GameCategory, { tile: string; chip: string; emoji: string }> = {
+  Phonics: { tile: "bg-sky-100", chip: "bg-sky-100 text-sky-800", emoji: "🔤" },
+  Grammar: { tile: "bg-violet-100", chip: "bg-violet-100 text-violet-800", emoji: "✏️" },
+  English: { tile: "bg-emerald-100", chip: "bg-emerald-100 text-emerald-800", emoji: "📚" },
+  Abacus: { tile: "bg-orange-100", chip: "bg-orange-100 text-orange-800", emoji: "🧮" },
+};
+const roundsIn = (game: LearningGame) => game.gameType === "abacus" ? game.content.targets?.length ?? 0 : game.content.rounds?.length ?? 0;
+const emojiOf = (game: LearningGame) => game.gameType === "abacus" ? "🧮" : game.content.rounds?.find((round) => round.emoji)?.emoji ?? SUBJECT_STYLES[game.category].emoji;
 
 interface WhiteboardActivityProps {
   /** This class's resolved activity bank — the admin-authored Activity Bank for its course
@@ -23,9 +29,9 @@ interface WhiteboardActivityProps {
 }
 
 export interface WhiteboardActivitySelection {
-  source: "class" | "plugins" | "h5p";
+  source: "class" | "plugins";
+  /** The slug of the learning game the teacher is presenting. */
   pluginId?: string;
-  h5pUrl?: string;
 }
 
 /**
@@ -37,11 +43,11 @@ export interface WhiteboardActivitySelection {
  */
 export default function WhiteboardActivity({ activities, mode, onClose, onAllMatched, selection, onSelectionChange }: WhiteboardActivityProps) {
   const [activeId, setActiveId] = useState(activities[0]?.id);
-  const [source, setSource] = useState<"class" | "plugins" | "h5p">("class");
-  const [plugin, setPlugin] = useState<LearningPlugin | null>(null);
+  const { games, subjects } = useLearningCatalog();
+  const [source, setSource] = useState<"class" | "plugins">("class");
+  const [plugin, setPlugin] = useState<LearningGame | null>(null);
   const [query, setQuery] = useState("");
-  const [h5pDraft, setH5pDraft] = useState("");
-  const [h5pUrl, setH5pUrl] = useState("");
+  const [subject, setSubject] = useState<GameCategory | "All">("All");
   const [gameMusicEnabled, setGameMusicEnabled] = useState(true);
   const active = activities.find((a) => a.id === activeId) ?? activities[0];
 
@@ -53,26 +59,23 @@ export default function WhiteboardActivity({ activities, mode, onClose, onAllMat
 
   useEffect(() => {
     if (!selection) return;
-    setSource(selection.source);
-    setPlugin(selection.pluginId ? LEARNING_PLUGINS.find((item) => item.id === selection.pluginId) ?? null : null);
-    setH5pUrl(selection.h5pUrl ?? "");
-  }, [selection]);
+    // An older client may still send "h5p"; that source is gone, so it falls back to the class activities.
+    setSource(selection.source === "plugins" ? "plugins" : "class");
+    setPlugin(selection.pluginId ? games.find((item) => item.slug === selection.pluginId) ?? null : null);
+  }, [selection, games]);
 
-  function chooseSource(next: "class" | "plugins" | "h5p") {
+  function chooseSource(next: "class" | "plugins") {
     setSource(next); setPlugin(null);
     onSelectionChange?.({ source: next });
   }
 
-  function choosePlugin(next: LearningPlugin | null) {
+  function choosePlugin(next: LearningGame | null) {
     setPlugin(next);
-    onSelectionChange?.({ source: "plugins", pluginId: next?.id });
+    onSelectionChange?.({ source: "plugins", pluginId: next?.slug });
   }
 
-  function loadH5p() {
-    const url = normalizeH5pUrl(h5pDraft);
-    setH5pUrl(url);
-    onSelectionChange?.({ source: "h5p", h5pUrl: url });
-  }
+  const shown = games.filter((game) => (subject === "All" || game.category === subject)
+    && `${game.title} ${game.skill} ${game.category}`.toLowerCase().includes(query.trim().toLowerCase()));
 
   useEffect(() => {
     // The bank can arrive after this panel is already open (a slow fetch) — pick the first
@@ -84,9 +87,9 @@ export default function WhiteboardActivity({ activities, mode, onClose, onAllMat
     <div className="absolute inset-3 z-20 flex flex-col overflow-hidden rounded-2xl border border-border bg-card/95 p-4 shadow-pop backdrop-blur animate-pop-in sm:inset-6">
       <div className="mb-3 flex items-center justify-between gap-2">
         <div className="flex min-w-0 flex-1 items-center gap-1 overflow-x-auto rounded-xl bg-muted p-1">
-          {(["class", "plugins", "h5p"] as const).map((item) => (
+          {(["class", "plugins"] as const).map((item) => (
             <button key={item} onClick={() => chooseSource(item)} className={cn("shrink-0 rounded-lg px-3 py-1.5 text-xs font-semibold capitalize", source === item ? "bg-card text-primary shadow-soft" : "text-muted-foreground hover:text-foreground")}>
-              {item === "class" ? "Class activities" : item === "plugins" ? `Learning games (${MEETING_GAMES.length})` : "H5P"}
+              {item === "class" ? "Class activities" : `Learning games (${games.length})`}
             </button>
           ))}
         </div>
@@ -138,32 +141,36 @@ export default function WhiteboardActivity({ activities, mode, onClose, onAllMat
 
       {source === "plugins" && (plugin ? (
         <div>
-          <button onClick={() => choosePlugin(null)} className="mb-3 flex items-center gap-1 text-xs font-semibold text-primary"><ArrowLeft className="h-3.5 w-3.5" /> All learning games</button>
-          <div className="mb-3 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-emerald-200 bg-emerald-50 px-3 py-2 text-xs font-semibold text-emerald-800"><span>Presented to the whole meeting. Students can listen and click their own answer choices.</span><button onClick={() => setGameMusicEnabled((value) => !value)} className="inline-flex items-center gap-1 rounded-full border border-emerald-300 bg-white px-2.5 py-1 text-[11px] text-emerald-800">{gameMusicEnabled ? <Music2 className="h-3.5 w-3.5" /> : <VolumeX className="h-3.5 w-3.5" />}{gameMusicEnabled ? "Music on" : "Music off"}</button></div>
-          <PluginActivity plugin={plugin} onComplete={onAllMatched} />
+          <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+            <button onClick={() => choosePlugin(null)} className="flex items-center gap-1 text-xs font-semibold text-primary"><ArrowLeft className="h-3.5 w-3.5" /> All learning games</button>
+            <button onClick={() => setGameMusicEnabled((value) => !value)} aria-pressed={gameMusicEnabled} className="inline-flex items-center gap-1.5 rounded-full border bg-background px-3 py-1 text-xs font-semibold hover:bg-muted">{gameMusicEnabled ? <Music2 className="h-3.5 w-3.5 text-primary" /> : <VolumeX className="h-3.5 w-3.5 text-muted-foreground" />}{gameMusicEnabled ? "Music on" : "Music off"}</button>
+          </div>
+          <p className="mb-4 rounded-xl border border-emerald-200 bg-emerald-50 px-3 py-2 text-xs font-semibold text-emerald-800">Presented to the whole meeting. Students can listen and choose their own answers.</p>
+          <GamePlayer key={plugin.slug} game={plugin} onComplete={onAllMatched} />
         </div>
       ) : (
         <div>
-          <div className="mb-3 rounded-xl border bg-primary/5 p-3"><p className="text-sm font-bold">Present a learning game</p><p className="mt-1 text-xs text-muted-foreground">Your selection opens for everyone in the meeting. Students can hear prompts, click answers or move abacus beads.</p></div>
-          <label className="relative mb-3 block"><Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" /><input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Search phonics or abacus…" className="h-10 w-full rounded-lg border bg-background pl-9 pr-3 text-sm" /></label>
-          <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
-            {MEETING_GAMES.filter((p) => `${p.name} ${p.category}`.toLowerCase().includes(query.toLowerCase())).map((p) => (
-              <button key={p.id} onClick={() => choosePlugin(p)} className="flex items-center gap-3 rounded-xl border bg-background p-3 text-left transition hover:border-primary hover:bg-primary/5">
-                <span className="text-2xl">{p.emoji}</span><span className="min-w-0"><b className="block truncate text-sm">{p.name}</b><small className="block truncate text-muted-foreground">{p.type === "resource" ? "Resource" : p.type === "game" ? "Game" : "Game + resource"}</small></span>
-              </button>
-            ))}
+          <div className="mb-4 flex items-start gap-3 rounded-2xl border bg-primary/5 p-4">
+            <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-primary/10 text-primary"><Gamepad2 className="h-5 w-5" /></span>
+            <div><p className="text-sm font-bold">{mode === "teacher" ? "Present a learning game" : "Learning games"}</p><p className="mt-0.5 text-xs leading-relaxed text-muted-foreground">{mode === "teacher" ? "Your pick opens for everyone in the meeting. Students hear the prompts and tap their answers, or move the abacus beads." : "Your teacher picks a game and it opens here for everyone."}</p></div>
           </div>
+          <label className="relative mb-3 block"><Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" /><input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Search games, e.g. plurals or sounds" aria-label="Search learning games" className="h-10 w-full rounded-lg border bg-background pl-9 pr-3 text-sm" /></label>
+          <div role="tablist" aria-label="Subject" className="mb-4 flex gap-1.5 overflow-x-auto pb-1">
+            {(["All", ...subjects] as const).map((name) => <button key={name} role="tab" aria-selected={subject === name} onClick={() => setSubject(name)} className={cn("shrink-0 rounded-full border px-3 py-1 text-xs font-semibold transition", subject === name ? "border-primary bg-primary text-primary-foreground" : "bg-background text-muted-foreground hover:text-foreground")}>{name}{name !== "All" && <span className="ml-1 opacity-70">{games.filter((game) => game.category === name).length}</span>}</button>)}
+          </div>
+          {shown.length === 0 ? <p className="rounded-xl border border-dashed p-6 text-center text-sm text-muted-foreground">No games match. Try another subject or search.</p> : (
+            <div className="grid grid-cols-[repeat(auto-fill,minmax(10.5rem,1fr))] gap-3">
+              {shown.map((game) => (
+                <button key={game.slug} onClick={() => mode === "teacher" ? choosePlugin(game) : undefined} disabled={mode !== "teacher"} className="group flex flex-col gap-3 rounded-2xl border bg-background p-4 text-left transition hover:-translate-y-0.5 hover:border-primary hover:shadow-md disabled:cursor-default disabled:hover:translate-y-0 disabled:hover:border-border disabled:hover:shadow-none">
+                  <span className="flex items-start justify-between gap-2"><span className={cn("grid h-12 w-12 place-items-center rounded-xl text-2xl", SUBJECT_STYLES[game.category].tile)} aria-hidden="true">{emojiOf(game)}</span><span className={cn("rounded-full px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide", SUBJECT_STYLES[game.category].chip)}>{game.category}</span></span>
+                  <span><b className="line-clamp-2 text-sm leading-snug">{game.title}</b><span className="mt-1 line-clamp-2 block text-xs text-muted-foreground">{game.skill || game.description}</span></span>
+                  <span className="mt-auto text-[11px] text-muted-foreground">{roundsIn(game)} rounds{game.ageLabel ? ` · ${game.ageLabel}` : ""}</span>
+                </button>
+              ))}
+            </div>
+          )}
         </div>
       ))}
-
-      {source === "h5p" && <div className="flex h-full flex-col gap-3">
-        {mode === "teacher" && <div className="rounded-xl border bg-muted/50 p-3">
-          <label className="text-xs font-semibold">H5P public embed or content URL</label>
-          <div className="mt-2 flex gap-2"><input value={h5pDraft} onChange={(e) => setH5pDraft(e.target.value)} placeholder="https://…/content/…/embed" className="h-9 min-w-0 flex-1 rounded-lg border bg-background px-3 text-sm" /><button onClick={loadH5p} className="rounded-lg bg-primary px-3 text-xs font-semibold text-primary-foreground">Load</button></div>
-          <p className="mt-1 text-[11px] text-muted-foreground">Only load H5P content you created or have permission to reuse.</p>
-        </div>}
-        {h5pUrl ? <iframe title="H5P activity" src={h5pUrl} className="min-h-80 flex-1 rounded-xl border bg-white" allow="autoplay; microphone; camera" sandbox="allow-scripts allow-same-origin allow-forms allow-popups allow-presentation" referrerPolicy="strict-origin-when-cross-origin" allowFullScreen /> : <div className="grid flex-1 place-items-center rounded-xl border border-dashed p-8 text-center"><div><ExternalLink className="mx-auto mb-2 h-7 w-7 text-muted-foreground" /><p className="font-semibold">Paste an H5P activity URL</p><p className="mt-1 text-xs text-muted-foreground">The activity opens safely inside the meeting whiteboard.</p></div></div>}
-      </div>}
       </div>
 
       <style>{`
@@ -172,29 +179,6 @@ export default function WhiteboardActivity({ activities, mode, onClose, onAllMat
     </div>
   );
 }
-
-function normalizeH5pUrl(value: string) {
-  try {
-    const url = new URL(value.trim());
-    if (url.protocol !== "https:") return "";
-    if (!url.pathname.endsWith("/embed")) url.pathname = `${url.pathname.replace(/\/$/, "")}/embed`;
-    return url.toString();
-  } catch { return ""; }
-}
-
-function PluginActivity({ plugin, onComplete }: { plugin: LearningPlugin; onComplete?: () => void }) {
-  if (/phonics|phonetics|pronunciation/i.test(plugin.name)) return <PhonicsGame title={plugin.name} onComplete={onComplete} />;
-  if (/abacus|mental maths|speed maths|vedic maths/i.test(plugin.name)) return <AbacusGame title={plugin.name} onComplete={onComplete} />;
-  return <QuickChallenge plugin={plugin} onComplete={onComplete} />;
-}
-
-const PHONICS = [
-  { sound: "B says buh, like ball", answer: "B", choices: ["B", "D", "P"] },
-  { sound: "M says mmm, like moon", answer: "M", choices: ["N", "M", "W"] },
-  { sound: "S says sss, like sun", answer: "S", choices: ["C", "Z", "S"] },
-  { sound: "F says fff, like fish", answer: "F", choices: ["V", "T", "F"] },
-  { sound: "A says ah, like apple", answer: "A", choices: ["E", "O", "A"] },
-];
 
 function say(text: string) {
   if (!("speechSynthesis" in window)) return;
@@ -214,30 +198,63 @@ function say(text: string) {
   }, 60);
 }
 
-function PhonicsGame({ title, onComplete }: { title: string; onComplete?: () => void }) {
-  const [round, setRound] = useState(0); const [score, setScore] = useState(0); const [message, setMessage] = useState("");
-  const item = PHONICS[round % PHONICS.length];
-  function answer(letter: string) { if (letter !== item.answer) { setMessage("Oops, almost! Listen and try again."); say(`Oops, not that one, dear. Listen again. ${item.sound}`); return; } const next = score + 1; setScore(next); setMessage("Wonderful! You found it. ⭐"); say("Wonderful! You found it."); if (next === 5) { playCelebration(); onComplete?.(); } else setTimeout(() => { setRound((r) => r + 1); setMessage(""); }, 650); }
-  if (score === 5) return <Complete message="Five sounds matched — fantastic phonics!" />;
-  return <div className="text-center"><p className="text-xs font-bold uppercase tracking-wider text-primary">{title} · {score}/5</p><h3 className="my-3 text-xl font-bold">Which letter makes this sound?</h3><button onClick={() => say(item.sound)} className="mx-auto mb-5 flex items-center gap-2 rounded-full bg-primary px-5 py-3 font-semibold text-primary-foreground"><Volume2 className="h-5 w-5" /> Listen</button><div className="flex justify-center gap-3">{item.choices.map((choice) => <button key={choice} onClick={() => answer(choice)} className="h-20 w-20 rounded-2xl border-2 bg-background text-3xl font-bold shadow-sm hover:border-primary">{choice}</button>)}</div><p role="status" className="mt-3 min-h-5 text-sm font-semibold">{message}</p></div>;
+function GamePlayer({ game, onComplete }: { game: LearningGame; onComplete?: () => void }) {
+  return game.gameType === "abacus" ? <AbacusRounds game={game} onComplete={onComplete} /> : <ChoiceRounds game={game} onComplete={onComplete} />;
 }
 
-function AbacusGame({ title, onComplete }: { title: string; onComplete?: () => void }) {
-  const [target, setTarget] = useState(() => Math.floor(Math.random() * 9) + 1); const [moved, setMoved] = useState<Set<number>>(new Set()); const [score, setScore] = useState(0); const [message, setMessage] = useState("");
+/** The score for a game is how many rounds were right the first time. */
+function Progress({ game, round, total, score }: { game: LearningGame; round: number; total: number; score: number }) {
+  return <div className="mb-4 flex items-center justify-between gap-3 text-xs font-semibold"><span className="min-w-0 truncate text-primary">{game.title}</span><span className="flex shrink-0 items-center gap-3"><span>Round {Math.min(round + 1, total)}/{total}</span><span className="inline-flex items-center gap-1 rounded-full bg-amber-100 px-2.5 py-1 text-amber-800"><Star className="h-3.5 w-3.5 fill-amber-500 text-amber-500" />{score}</span></span></div>;
+}
+
+function ChoiceRounds({ game, onComplete }: { game: LearningGame; onComplete?: () => void }) {
+  const rounds = game.content.rounds ?? [];
+  const [round, setRound] = useState(0); const [score, setScore] = useState(0); const [slipped, setSlipped] = useState(false); const [message, setMessage] = useState(""); const [done, setDone] = useState(false);
+  const item = rounds[round];
+  if (done || !item) return <Complete message={`${game.title} complete — ${score} of ${rounds.length} right first time!`} />;
+  const spoken = item.speech || `${item.prompt} ${item.visual}`;
+  function answer(choice: string) {
+    if (choice.toLowerCase() !== item.answer.toLowerCase()) { setSlipped(true); setMessage("Oops, almost! Listen and try again."); say(`Oops, not that one, dear. Listen again. ${spoken}`); return; }
+    if (!slipped) setScore((value) => value + 1);
+    setMessage("Wonderful! You found it. ⭐"); say("Wonderful! You found it.");
+    if (round === rounds.length - 1) { playCelebration(); setDone(true); onComplete?.(); return; }
+    window.setTimeout(() => { setRound((value) => value + 1); setSlipped(false); setMessage(""); }, 650);
+  }
+  return <div className="mx-auto max-w-xl text-center">
+    <Progress game={game} round={round} total={rounds.length} score={score} />
+    <h3 className="text-xl font-bold">{item.prompt}</h3>
+    <div className="mx-auto my-4 grid max-w-xs place-items-center rounded-2xl border bg-background p-5">{item.emoji && <span className="text-5xl" aria-hidden="true">{item.emoji}</span>}<strong className="mt-2 text-3xl tracking-wide">{item.visual}</strong></div>
+    <button onClick={() => say(spoken)} className="mx-auto mb-5 flex items-center gap-2 rounded-full bg-primary px-5 py-2.5 text-sm font-semibold text-primary-foreground"><Volume2 className="h-4 w-4" /> Listen</button>
+    <div className="flex flex-wrap justify-center gap-3">{item.choices.map((choice) => <button key={choice} onClick={() => answer(choice)} className="min-h-16 min-w-20 rounded-2xl border-2 bg-background px-5 text-xl font-bold shadow-sm transition hover:border-primary hover:bg-primary/5">{choice}</button>)}</div>
+    <p role="status" className="mt-4 min-h-5 text-sm font-semibold">{message}</p>
+  </div>;
+}
+
+function AbacusRounds({ game, onComplete }: { game: LearningGame; onComplete?: () => void }) {
+  const targets = (game.content.targets ?? []).map((n) => Math.min(10, Math.max(0, n)));
+  const [round, setRound] = useState(0); const [score, setScore] = useState(0); const [slipped, setSlipped] = useState(false); const [moved, setMoved] = useState<Set<number>>(new Set()); const [message, setMessage] = useState(""); const [done, setDone] = useState(false);
+  const target = targets[round];
+  if (done || target === undefined) return <Complete message={`${game.title} complete — ${score} of ${targets.length} right first time!`} />;
   function toggle(index: number) { setMoved((current) => { const next = new Set(current); if (next.has(index)) next.delete(index); else next.add(index); return next; }); }
-  function check() { if (moved.size !== target) { setMessage(`You moved ${moved.size}. Try showing ${target}.`); say(`Oops, not quite, dear. You moved ${moved.size} beads. Let us try ${target}.`); return; } const next = score + 1; setScore(next); setMessage("Wonderful counting! ⭐"); say("Wonderful counting! You found it."); if (next === 5) { playCelebration(); onComplete?.(); } else setTimeout(() => { setTarget(Math.floor(Math.random() * 9) + 1); setMoved(new Set()); setMessage(""); }, 650); }
-  if (score === 5) return <Complete message="Five numbers built — amazing abacus work!" />;
+  function check() {
+    if (moved.size !== target) { setSlipped(true); setMessage(`You moved ${moved.size}. Try showing ${target}.`); say(`Oops, not quite, dear. You moved ${moved.size} beads. Let us try ${target}.`); return; }
+    if (!slipped) setScore((value) => value + 1);
+    setMessage("Wonderful counting! ⭐"); say("Wonderful counting! You found it.");
+    if (round === targets.length - 1) { playCelebration(); setDone(true); onComplete?.(); return; }
+    window.setTimeout(() => { setRound((value) => value + 1); setSlipped(false); setMoved(new Set()); setMessage(""); }, 650);
+  }
   const colours = ["bg-red-500", "bg-orange-500", "bg-amber-500", "bg-emerald-500", "bg-sky-500"];
-  return <div className="text-center"><p className="text-xs font-bold uppercase tracking-wider text-primary">{title} · {score}/5</p><h3 className="my-3 text-xl font-bold">Move {target} beads</h3><button onClick={() => say(`Move ${target} beads`)} className="mb-3 inline-flex items-center gap-1 text-sm font-semibold text-primary"><Volume2 className="h-4 w-4" /> Hear number</button><p className="mb-2 text-[11px] font-semibold text-muted-foreground">Use the highlighted top row</p><div className="mx-auto max-w-lg rounded-2xl border-8 border-[#8B4513] bg-[#F8E7BF] p-3 shadow-lg">{[0,1,2,3,4].map((row) => <div key={row} className={cn("relative my-1.5 flex h-9 items-center gap-1 rounded-md px-1", row === 0 && "bg-amber-100 ring-2 ring-amber-400")}><span className="absolute inset-x-0 top-1/2 h-1 -translate-y-1/2 bg-amber-800" />{Array.from({ length: 10 }, (_, index) => row === 0 ? <button key={index} onClick={() => toggle(index)} aria-label={`Bead ${index + 1}`} aria-pressed={moved.has(index)} className={cn("relative z-10 h-8 w-6 shrink-0 rounded-[45%] shadow-inner transition-transform", colours[row], moved.has(index) && "translate-x-4")} /> : <span key={index} aria-hidden="true" className={cn("relative z-10 h-7 w-5 shrink-0 rounded-[45%] shadow-inner", colours[row])} />)}</div>)}</div><ButtonLike onClick={check}>Check {moved.size} beads</ButtonLike><p role="status" className="mt-2 min-h-5 text-sm font-semibold">{message}</p></div>;
-}
-
-function ButtonLike({ onClick, children }: { onClick: () => void; children: React.ReactNode }) { return <button onClick={onClick} className="mt-4 rounded-lg bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground">{children}</button>; }
-
-const QUICK_TASKS = ["Show one example to the class.", "Explain this skill in your own words.", "Work with a partner and create a mini challenge.", "Demonstrate the skill without speaking.", "Name three places this skill is useful."];
-function QuickChallenge({ plugin, onComplete }: { plugin: LearningPlugin; onComplete?: () => void }) {
-  const [task, setTask] = useState(0); const [done, setDone] = useState(false);
-  if (done) return <Complete message={`${plugin.name} challenge complete!`} />;
-  return <div className="mx-auto max-w-xl text-center"><span className="text-4xl">{plugin.emoji}</span><h3 className="mt-2 text-xl font-bold">{plugin.name}</h3><div className="my-5 rounded-2xl bg-primary/10 p-6"><p className="text-xs font-bold uppercase tracking-wider text-primary">Class challenge</p><p className="mt-2 text-lg font-semibold">{QUICK_TASKS[task]}</p></div><div className="flex flex-wrap justify-center gap-2"><button onClick={() => say(`${plugin.name}. ${QUICK_TASKS[task]}`)} className="rounded-lg border px-4 py-2 text-sm font-semibold"><Volume2 className="mr-1 inline h-4 w-4" /> Hear it</button><button onClick={() => setTask((task + 1) % QUICK_TASKS.length)} className="rounded-lg border px-4 py-2 text-sm font-semibold"><Gamepad2 className="mr-1 inline h-4 w-4" /> New challenge</button><button onClick={() => { setDone(true); onComplete?.(); }} className="rounded-lg bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground"><BookOpen className="mr-1 inline h-4 w-4" /> Mark complete</button></div></div>;
+  return <div className="mx-auto max-w-xl text-center">
+    <Progress game={game} round={round} total={targets.length} score={score} />
+    <h3 className="text-xl font-bold">Move {target} beads</h3>
+    <button onClick={() => say(`Move ${target} beads`)} className="mb-3 mt-2 inline-flex items-center gap-1 text-sm font-semibold text-primary"><Volume2 className="h-4 w-4" /> Hear number</button>
+    <div className="space-y-2 rounded-2xl border-8 border-[#8B4513] bg-[#F8E7BF] p-3">{colours.map((colour, row) => <div key={row} className={cn("relative flex h-10 items-center gap-1 rounded-lg px-1", row === 0 && "bg-amber-100 ring-2 ring-amber-400")}><span aria-hidden="true" className="absolute left-0 right-0 top-1/2 h-1 -translate-y-1/2 rounded-full bg-[#9A4F17]" />{Array.from({ length: 10 }, (_, index) => row === 0
+      ? <button key={index} onClick={() => toggle(index)} aria-label={`Bead ${index + 1}`} aria-pressed={moved.has(index)} className={cn("relative z-10 h-8 w-6 rounded-[45%] transition-transform", colour, moved.has(index) && "translate-x-4")} />
+      : <span key={index} aria-hidden="true" className={cn("relative z-10 h-7 w-5 rounded-[45%]", colour)} />)}</div>)}</div>
+    <p className="mt-3 text-sm font-semibold">Moved: {moved.size} of {target}</p>
+    <button onClick={check} className="mt-3 rounded-lg bg-primary px-5 py-2 text-sm font-semibold text-primary-foreground">Check answer</button>
+    <p role="status" className="mt-3 min-h-5 text-sm font-semibold">{message}</p>
+  </div>;
 }
 
 function Complete({ message }: { message: string }) {
