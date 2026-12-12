@@ -393,18 +393,18 @@
 }
 
 .console-dark-surface {
-  background-color: #121d31;
+  background-color: #5c2206;
   background-image:
-    radial-gradient(ellipse at top right, #2a4267 0%, transparent 72%),
-    linear-gradient(125deg, #121d31, #1a2b46);
+    radial-gradient(ellipse at top right, #d9670f 0%, transparent 72%),
+    linear-gradient(125deg, #5c2206, #9a3d08);
 }
 
 .console-overview-banner {
   background-image:
-    linear-gradient(90deg, #121d31 10%, transparent 85%),
+    linear-gradient(90deg, #5c2206 10%, transparent 85%),
     repeating-linear-gradient(135deg, transparent 0 24px, rgb(255 255 255 / 0.075) 24px 25px),
-    radial-gradient(ellipse at top right, #324f7a, #121d31 82%);
-  box-shadow: 0 12px 24px -20px rgb(15 23 42 / 0.65);
+    radial-gradient(ellipse at top right, #e0701a, #5c2206 82%);
+  box-shadow: 0 12px 24px -20px rgb(60 20 5 / 0.55);
 }
 
 /* Typeface for the whole console, including portalled dialogs and menus (they live outside the page tree). */
