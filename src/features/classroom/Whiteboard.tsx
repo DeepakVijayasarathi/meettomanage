@@ -742,8 +742,8 @@ export default function Whiteboard({ canDraw, mode, activities, onActivityComple
           </div>
         </div>
       ) : (
-        <div className="flex items-center justify-between rounded-2xl border border-call-ink/10 bg-call-ink/5 px-3 py-2 text-xs font-medium text-call-ink/60 shadow-inner shadow-black/10 backdrop-blur-sm">
-          <span>👀 View only — ask your teacher for whiteboard access to draw</span>
+        <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 rounded-2xl border border-call-ink/10 bg-call-ink/5 px-3 py-2 text-xs font-medium text-call-ink/60 shadow-inner shadow-black/10 backdrop-blur-sm">
+          <span className="min-w-0">👀 View only — ask your teacher to let you draw</span>
           <div className="flex items-center gap-1">
             {/* Without draw access there's no Add/Remove page — but browsing between
                 pages the teacher (or another student) already created is still just

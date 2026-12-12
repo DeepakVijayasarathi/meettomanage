@@ -491,6 +491,8 @@ export default function JitsiLive({
   // pinnedParticipantId starting at null (or staying null) is never itself evidence the
   // pin changed to something else.
   const [focusMode, setFocusMode] = useState(false);
+  // The native call's chat / people panel (340px, right side): floating buttons step left of it.
+  const [nativePanelOpen, setNativePanelOpen] = useState(false);
   useEffect(() => {
     if (focusMode && pinnedParticipantId !== null && pinnedParticipantId !== selfParticipantId) setFocusMode(false);
   }, [focusMode, pinnedParticipantId, selfParticipantId]);
@@ -2200,7 +2202,17 @@ export default function JitsiLive({
 
     init().catch((err: Error) => setError(userMessage(err)));
 
+    // Closing the tab or window never runs React's cleanup, and the video library's own
+    // leave-on-unload is blocked by Chrome ("unload is not allowed in this document") — so the
+    // person lingered in the room as a ghost tile until the server timed them out. pagehide still
+    // fires on a close, so leave properly there (dispose is a no-op if it already ran).
+    const onPageHide = () => {
+      if (api instanceof NativeJitsiApi) api.dispose();
+    };
+    window.addEventListener("pagehide", onPageHide);
+
     return () => {
+      window.removeEventListener("pagehide", onPageHide);
       cancelled = true;
       if (waitTimer) clearTimeout(waitTimer);
       flushMedia();
@@ -3105,6 +3117,7 @@ export default function JitsiLive({
                   onLeave={() => setLeaveConfirmOpen(true)}
                   hideLeave={isRecordingObserver}
                   title={title}
+                  onPanelChange={setNativePanelOpen}
                 />
               )}
             </div>
@@ -3189,6 +3202,7 @@ export default function JitsiLive({
                 className={cn(
                   "absolute bottom-32 right-3 z-30 flex h-10 items-center justify-center gap-1.5 rounded-full px-3 shadow-lg ring-1 ring-call-ink/20 transition-all hover:brightness-110 active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
                   focusMode && "right-28",
+                  nativePanelOpen && "max-sm:hidden sm:right-[364px]",
                   annotateOn ? "bg-red-500 text-white shadow-red-500/40" : "bg-call-surface/90 text-call-ink/80 shadow-black/10 backdrop-blur-xl"
                 )}
               >
@@ -3270,7 +3284,7 @@ export default function JitsiLive({
                 aria-label="Send a celebration to the class"
                 onClick={() => (celebrateAllRef.current ?? celebrate)("Great job, everyone! 🎉")}
                 data-float-hide
-                className={cn("group absolute bottom-20 right-3 z-20 flex items-center gap-2 rounded-full bg-gradient-to-br from-brand-orange-from to-brand-orange-to p-3 text-sm font-bold sm:px-4 sm:py-2.5 text-white shadow-lg shadow-brand-orange/40 ring-1 ring-call-ink/20 transition-all hover:shadow-xl hover:shadow-brand-orange/50 hover:brightness-110 active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring", focusMode && "right-28")}
+                className={cn("group absolute bottom-20 right-3 z-20 flex items-center gap-2 rounded-full bg-gradient-to-br from-brand-orange-from to-brand-orange-to p-3 text-sm font-bold sm:px-4 sm:py-2.5 text-white shadow-lg shadow-brand-orange/40 ring-1 ring-call-ink/20 transition-all hover:shadow-xl hover:shadow-brand-orange/50 hover:brightness-110 active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring", focusMode && "right-28", nativePanelOpen && "max-sm:hidden sm:right-[364px]")}
               >
                 <PartyPopper className="h-4 w-4 transition-transform group-hover:rotate-12" />
                 <span className="hidden sm:inline">Celebrate</span>

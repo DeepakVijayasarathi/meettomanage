@@ -122,17 +122,19 @@ function useNativeState(api: NativeJitsiApi): NativeState {
   return useSyncExternalStore(api.subscribe, api.getSnapshot);
 }
 
+/** Tracks an element's size. A callback ref (not an effect on a fixed ref) so it still observes an
+    element that mounts later — the call grid only exists once the "Ready to join?" screen is gone,
+    and observing only at first mount left every tile 0x0 after "Join now". */
 function useSize<T extends HTMLElement>() {
-  const ref = useRef<T>(null);
+  const [el, setEl] = useState<T | null>(null);
   const [size, setSize] = useState({ width: 0, height: 0 });
   useEffect(() => {
-    const el = ref.current;
     if (!el) return;
     const ro = new ResizeObserver(([e]) => setSize({ width: e.contentRect.width, height: e.contentRect.height }));
     ro.observe(el);
     return () => ro.disconnect();
-  }, []);
-  return [ref, size] as const;
+  }, [el]);
+  return [setEl, size] as const;
 }
 
 function useClock() {
@@ -430,13 +432,16 @@ export interface NativeStageProps {
   hideLeave?: boolean;
   /** Shown beside the clock in the control bar, like Meet's meeting name. */
   title?: string;
+  /** Reports whether the chat / people side panel is open, so floating buttons can stay clear of it. */
+  onPanelChange?: (open: boolean) => void;
 }
 
 /** Meet-style call view for the native engine: layouts, people, chat, waiting room and controls. */
-export default function NativeStage({ api, mode, canShareScreen, onLeave, hideLeave, title }: NativeStageProps) {
+export default function NativeStage({ api, mode, canShareScreen, onLeave, hideLeave, title, onPanelChange }: NativeStageProps) {
   const s = useNativeState(api);
   const clock = useClock();
   const [panel, setPanel] = useState<"chat" | "people" | null>(null);
+  useEffect(() => { onPanelChange?.(panel !== null); return () => onPanelChange?.(false); }, [panel, onPanelChange]);
   const [prefs, setPrefsState] = useState(readPrefs);
   const [layoutOpen, setLayoutOpen] = useState(false);
   const [shortcutsOpen, setShortcutsOpen] = useState(false);

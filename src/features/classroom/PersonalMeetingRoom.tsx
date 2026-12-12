@@ -19,6 +19,8 @@ export default function PersonalMeetingRoom() {
   // rather than blocking the room itself on this second request.
   const [inviteUrl, setInviteUrl] = useState<string | undefined>(undefined);
   const [error, setError] = useState<string | null>(null);
+  // Bumped by "Try again" so a failed or slow request can be retried without reloading the page.
+  const [attempt, setAttempt] = useState(0);
 
   useEffect(() => {
     let cancelled = false;
@@ -37,13 +39,20 @@ export default function PersonalMeetingRoom() {
     return () => {
       cancelled = true;
     };
-  }, []);
+  }, [attempt]);
 
   if (error) {
     return (
       <div className="flex h-dvh flex-col items-center justify-center gap-3 bg-call-bg px-6 text-center">
         <AlertTriangle className="h-6 w-6 text-destructive" />
         <p className="max-w-sm text-sm font-medium text-call-ink/80">{error}</p>
+        <button
+          type="button"
+          onClick={() => { setError(null); setRoom(null); setAttempt((n) => n + 1); }}
+          className="rounded-full bg-brand-orange-deep px-5 py-2 text-sm font-medium text-white hover:bg-brand-orange-to"
+        >
+          Try again
+        </button>
       </div>
     );
   }
