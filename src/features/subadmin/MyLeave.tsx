@@ -156,7 +156,7 @@ export default function MyLeave({ approverLabel = "Admin" }: { approverLabel?: s
           </div>
           <div className="grid gap-1.5">
             <Label htmlFor="leave-reason">Reason</Label>
-            <Textarea id="leave-reason" rows={3} maxLength={1000} value={reason} onChange={(e) => setReason(e.target.value)} />
+            <Textarea placeholder="Enter reason" id="leave-reason" rows={3} maxLength={1000} value={reason} onChange={(e) => setReason(e.target.value)} />
           </div>
           <DialogFooter>
             <Button variant="outline" disabled={saving} onClick={() => setOpen(false)}>Cancel</Button>

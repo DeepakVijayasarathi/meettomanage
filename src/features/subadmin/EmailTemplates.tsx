@@ -292,7 +292,7 @@ export default function SubAdminEmailTemplates() {
 
                 <div className="grid gap-1.5">
                   <Label htmlFor="template-subject">Subject</Label>
-                  <Input
+                  <Input placeholder="Enter subject"
                     id="template-subject"
                     ref={subjectRef}
                     value={subject}

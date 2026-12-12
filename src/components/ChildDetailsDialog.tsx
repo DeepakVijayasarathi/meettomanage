@@ -373,7 +373,7 @@ export function ChildDetailsDialog({
             <div className="grid gap-4 sm:grid-cols-2">
               <div className="flex flex-col gap-1.5">
                 <Label htmlFor="child-school">School name</Label>
-                <Input id="child-school" value={form.schoolName} onChange={(e) => set("schoolName", e.target.value)} maxLength={200} />
+                <Input placeholder="Enter school name" id="child-school" value={form.schoolName} onChange={(e) => set("schoolName", e.target.value)} maxLength={200} />
               </div>
               <div className="flex flex-col gap-1.5">
                 <Label htmlFor="child-grade">Grade / class</Label>
@@ -410,7 +410,7 @@ export function ChildDetailsDialog({
             </div>
             <div className="flex flex-col gap-1.5">
               <Label htmlFor="child-allergies">Allergies or medical notes (optional)</Label>
-              <Textarea id="child-allergies" rows={2} value={form.allergies} onChange={(e) => set("allergies", e.target.value)} maxLength={1000} />
+              <Textarea placeholder="Enter allergies or medical notes" id="child-allergies" rows={2} value={form.allergies} onChange={(e) => set("allergies", e.target.value)} maxLength={1000} />
             </div>
             <div className="flex flex-col gap-1.5">
               <Label htmlFor="child-notes">Anything else we should know? (optional)</Label>

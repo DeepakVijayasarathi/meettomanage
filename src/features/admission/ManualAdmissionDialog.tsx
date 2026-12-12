@@ -198,7 +198,7 @@ export function ManualAdmissionDialog({ bookingId, onClose, onAdmitted }: Manual
               <div className="flex flex-col gap-1.5">
                 <Label>Payment link</Label>
                 <div className="flex gap-2">
-                  <Input readOnly value={result.paymentLinkUrl} onFocus={(e) => e.currentTarget.select()} />
+                  <Input placeholder="Enter payment link" readOnly value={result.paymentLinkUrl} onFocus={(e) => e.currentTarget.select()} />
                   {copyButton("link", result.paymentLinkUrl, "Copy")}
                 </div>
               </div>
@@ -214,7 +214,7 @@ export function ManualAdmissionDialog({ bookingId, onClose, onAdmitted }: Manual
                 <Label>WhatsApp message</Label>
                 {copyButton("msg", result.whatsAppMessage, "Copy message")}
               </div>
-              <Textarea readOnly rows={10} value={result.whatsAppMessage} className="text-xs" />
+              <Textarea placeholder="Enter WhatsApp message" readOnly rows={10} value={result.whatsAppMessage} className="text-xs" />
             </div>
           </div>
         )}
@@ -224,12 +224,12 @@ export function ManualAdmissionDialog({ bookingId, onClose, onAdmitted }: Manual
             <div className="grid gap-3 sm:grid-cols-2">
               <div className="flex flex-col gap-1.5">
                 <Label htmlFor="ma-parent-name">Parent name</Label>
-                <Input id="ma-parent-name" value={parentName} onChange={(e) => setParentName(e.target.value)} aria-invalid={attempted && errors.parentName} />
+                <Input placeholder="Enter parent name" id="ma-parent-name" value={parentName} onChange={(e) => setParentName(e.target.value)} aria-invalid={attempted && errors.parentName} />
                 {attempted && errors.parentName && <p className="text-xs font-medium text-destructive">Enter the parent's name.</p>}
               </div>
               <div className="flex flex-col gap-1.5">
                 <Label htmlFor="ma-parent-phone">Mobile number</Label>
-                <Input id="ma-parent-phone" type="tel" value={parentPhone} onChange={(e) => setParentPhone(e.target.value)} aria-invalid={attempted && errors.parentPhone} />
+                <Input placeholder="Enter phone number" id="ma-parent-phone" type="tel" value={parentPhone} onChange={(e) => setParentPhone(e.target.value)} aria-invalid={attempted && errors.parentPhone} />
                 {attempted && errors.parentPhone && <p className="text-xs font-medium text-destructive">Needed: it's the parent's login when there's no email.</p>}
               </div>
             </div>
@@ -237,7 +237,7 @@ export function ManualAdmissionDialog({ bookingId, onClose, onAdmitted }: Manual
               <Label htmlFor="ma-parent-email">
                 Email <span className="font-normal text-muted-foreground">(optional)</span>
               </Label>
-              <Input id="ma-parent-email" type="email" value={parentEmail} onChange={(e) => setParentEmail(e.target.value)} aria-invalid={attempted && errors.parentEmail} />
+              <Input placeholder="name@example.com" id="ma-parent-email" type="email" value={parentEmail} onChange={(e) => setParentEmail(e.target.value)} aria-invalid={attempted && errors.parentEmail} />
               {attempted && errors.parentEmail && <p className="text-xs font-medium text-destructive">Enter a valid email address, or leave it blank.</p>}
               {!parentEmail.trim() && <p className="text-xs text-muted-foreground">No email: the parent will log in with their mobile number and PIN.</p>}
             </div>
@@ -245,12 +245,12 @@ export function ManualAdmissionDialog({ bookingId, onClose, onAdmitted }: Manual
             <div className="grid gap-3 sm:grid-cols-2">
               <div className="flex flex-col gap-1.5">
                 <Label htmlFor="ma-child-first">Student first name</Label>
-                <Input id="ma-child-first" value={childFirstName} onChange={(e) => setChildFirstName(e.target.value)} aria-invalid={attempted && errors.childFirstName} />
+                <Input placeholder="Enter student first name" id="ma-child-first" value={childFirstName} onChange={(e) => setChildFirstName(e.target.value)} aria-invalid={attempted && errors.childFirstName} />
                 {attempted && errors.childFirstName && <p className="text-xs font-medium text-destructive">Enter the student's name.</p>}
               </div>
               <div className="flex flex-col gap-1.5">
                 <Label htmlFor="ma-child-last">Student last name</Label>
-                <Input id="ma-child-last" value={childLastName} onChange={(e) => setChildLastName(e.target.value)} />
+                <Input placeholder="Enter student last name" id="ma-child-last" value={childLastName} onChange={(e) => setChildLastName(e.target.value)} />
               </div>
             </div>
             <div className="flex flex-col gap-1.5">

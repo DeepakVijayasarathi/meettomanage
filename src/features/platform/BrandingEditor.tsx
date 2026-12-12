@@ -35,7 +35,7 @@ export default function BrandingEditor({ values, set, disabled, tenantId, token,
   return <div className="space-y-6 p-5">
     <div className="grid gap-4 sm:grid-cols-2">
       <div className="grid gap-1.5"><Label htmlFor="op-brand-name">Brand name</Label>
-        <Input id="op-brand-name" disabled={disabled} maxLength={100} value={values["brand.name"] ?? ""} onChange={e => set("brand.name", e.target.value)} />
+        <Input placeholder="Enter brand name" id="op-brand-name" disabled={disabled} maxLength={100} value={values["brand.name"] ?? ""} onChange={e => set("brand.name", e.target.value)} />
         <p className="text-xs text-muted-foreground">Shown in the browser tab, the sidebar and sign-in page.</p></div>
     </div>
 

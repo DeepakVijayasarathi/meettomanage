@@ -140,7 +140,7 @@ export default function ParentHomework() {
               <div className="grid gap-4">
                 <div className="grid gap-1.5">
                   <Label htmlFor="hw-answer">Answer</Label>
-                  <Textarea id="hw-answer" rows={5} maxLength={4000} value={answer} onChange={(e) => setAnswer(e.target.value)} />
+                  <Textarea placeholder="Enter answer" id="hw-answer" rows={5} maxLength={4000} value={answer} onChange={(e) => setAnswer(e.target.value)} />
                 </div>
                 <div className="grid gap-1.5">
                   <Label htmlFor="hw-upload">Photo or file (up to 15 MB)</Label>

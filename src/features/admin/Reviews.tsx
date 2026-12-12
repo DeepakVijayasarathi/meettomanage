@@ -573,23 +573,23 @@ export default function AdminReviews() {
                 </div>
                 <div className="space-y-2">
                   <Label htmlFor="edit-authorName">Author Name</Label>
-                  <Input id="edit-authorName" name="authorName" defaultValue={editReview.authorName} />
+                  <Input placeholder="Enter author Name" id="edit-authorName" name="authorName" defaultValue={editReview.authorName} />
                 </div>
                 <div className="space-y-2">
                   <Label htmlFor="edit-authorRole">Role / Company</Label>
-                  <Input id="edit-authorRole" name="authorRole" defaultValue={editReview.authorRole || ""} />
+                  <Input placeholder="Enter role / Company" id="edit-authorRole" name="authorRole" defaultValue={editReview.authorRole || ""} />
                 </div>
                 <div className="space-y-2">
                   <Label htmlFor="edit-text">Review Text</Label>
-                  <Textarea id="edit-text" name="text" defaultValue={editReview.text} rows={3} />
+                  <Textarea placeholder="Enter review Text" id="edit-text" name="text" defaultValue={editReview.text} rows={3} />
                 </div>
                 <div className="space-y-2">
                   <Label htmlFor="edit-response">Response</Label>
-                  <Textarea id="edit-response" name="response" defaultValue={editReview.response || ""} rows={2} />
+                  <Textarea placeholder="Enter response" id="edit-response" name="response" defaultValue={editReview.response || ""} rows={2} />
                 </div>
                 <div className="space-y-2">
                   <Label htmlFor="edit-reviewUrl">Review URL</Label>
-                  <Input id="edit-reviewUrl" name="reviewUrl" defaultValue={editReview.reviewUrl || ""} />
+                  <Input placeholder="Enter review URL" id="edit-reviewUrl" name="reviewUrl" defaultValue={editReview.reviewUrl || ""} />
                 </div>
                 <div className="flex items-center gap-2">
                   <input type="checkbox" name="isVisible" id="edit-isVisible" defaultChecked={editReview.isVisible} className="rounded" />

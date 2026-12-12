@@ -760,7 +760,7 @@ export default function AdminEnrollments() {
                 <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                   <div className="flex flex-col gap-1.5">
                     <Label htmlFor="edit-parent-name">Parent / guardian name</Label>
-                    <Input id="edit-parent-name" value={editParentName} onChange={(e) => setEditParentName(e.target.value)} />
+                    <Input placeholder="Enter parent / guardian name" id="edit-parent-name" value={editParentName} onChange={(e) => setEditParentName(e.target.value)} />
                   </div>
                   <div className="flex flex-col gap-1.5">
                     <Label htmlFor="edit-relationship">Relationship to student</Label>
@@ -781,21 +781,21 @@ export default function AdminEnrollments() {
                 <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                   <div className="flex flex-col gap-1.5">
                     <Label htmlFor="edit-parent-phone">Contact number</Label>
-                    <Input id="edit-parent-phone" value={editParentPhone} onChange={(e) => setEditParentPhone(e.target.value)} />
+                    <Input placeholder="Enter contact number" id="edit-parent-phone" value={editParentPhone} onChange={(e) => setEditParentPhone(e.target.value)} />
                   </div>
                   <div className="flex flex-col gap-1.5">
                     <Label htmlFor="edit-parent-email">Email</Label>
-                    <Input id="edit-parent-email" type="email" value={editParentEmail} onChange={(e) => setEditParentEmail(e.target.value)} />
+                    <Input placeholder="name@example.com" id="edit-parent-email" type="email" value={editParentEmail} onChange={(e) => setEditParentEmail(e.target.value)} />
                   </div>
                 </div>
                 <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                   <div className="flex flex-col gap-1.5">
                     <Label htmlFor="edit-emergency-name">Emergency contact name</Label>
-                    <Input id="edit-emergency-name" value={editEmergencyContactName} onChange={(e) => setEditEmergencyContactName(e.target.value)} />
+                    <Input placeholder="Enter emergency contact name" id="edit-emergency-name" value={editEmergencyContactName} onChange={(e) => setEditEmergencyContactName(e.target.value)} />
                   </div>
                   <div className="flex flex-col gap-1.5">
                     <Label htmlFor="edit-emergency-phone">Emergency contact number</Label>
-                    <Input id="edit-emergency-phone" value={editEmergencyContactPhone} onChange={(e) => setEditEmergencyContactPhone(e.target.value)} />
+                    <Input placeholder="Enter emergency contact number" id="edit-emergency-phone" value={editEmergencyContactPhone} onChange={(e) => setEditEmergencyContactPhone(e.target.value)} />
                   </div>
                 </div>
                 <div className="flex flex-col gap-1.5">
@@ -841,7 +841,7 @@ export default function AdminEnrollments() {
                 </div>
                 <div className="flex flex-col gap-1.5">
                   <Label htmlFor="edit-allergies">Allergies or medical notes</Label>
-                  <Textarea id="edit-allergies" value={editAllergies} onChange={(e) => setEditAllergies(e.target.value)} />
+                  <Textarea placeholder="Enter allergies or medical notes" id="edit-allergies" value={editAllergies} onChange={(e) => setEditAllergies(e.target.value)} />
                 </div>
                 <div className="flex flex-col gap-1.5">
                   <Label htmlFor="edit-notes">Anything else we should know?</Label>

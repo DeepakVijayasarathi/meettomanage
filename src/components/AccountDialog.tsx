@@ -177,7 +177,7 @@ export function AccountDialog({
             </div>
             <div className="flex flex-col gap-1.5">
               <Label htmlFor="acc-email">Email</Label>
-              <Input id="acc-email" value={email} readOnly className="bg-muted/50" />
+              <Input placeholder="Enter email" id="acc-email" value={email} readOnly className="bg-muted/50" />
               <p className="text-xs text-muted-foreground">{role ? `Signed in as ${role}` : ""}</p>
             </div>
             <div className="flex flex-col gap-1.5">

@@ -900,7 +900,7 @@ export default function AdmissionDemoScheduling() {
                 </div>
                 <div className="grid gap-1.5 sm:col-span-2">
                   <Label htmlFor="demo-rs-duration">Duration (min)</Label>
-                  <Input
+                  <Input placeholder="Enter duration"
                     id="demo-rs-duration"
                     type="number"
                     min={1}

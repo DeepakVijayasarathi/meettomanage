@@ -127,18 +127,18 @@ export function DirectAdmissionDialog({ open, sibling, suggestedChildName, onClo
                 <Label htmlFor="direct-parent-name">
                   Parent name <span className="text-destructive">*</span>
                 </Label>
-                <Input id="direct-parent-name" value={parentName} onChange={(e) => setParentName(e.target.value)} disabled={busy} />
+                <Input placeholder="Enter parent name" id="direct-parent-name" value={parentName} onChange={(e) => setParentName(e.target.value)} disabled={busy} />
               </div>
               <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                 <div className="flex flex-col gap-1.5">
                   <Label htmlFor="direct-parent-phone">
                     Mobile number <span className="text-destructive">*</span>
                   </Label>
-                  <Input id="direct-parent-phone" type="tel" value={parentPhone} onChange={(e) => setParentPhone(e.target.value)} disabled={busy} />
+                  <Input placeholder="Enter phone number" id="direct-parent-phone" type="tel" value={parentPhone} onChange={(e) => setParentPhone(e.target.value)} disabled={busy} />
                 </div>
                 <div className="flex flex-col gap-1.5">
                   <Label htmlFor="direct-parent-email">Email (optional)</Label>
-                  <Input id="direct-parent-email" type="email" value={parentEmail} onChange={(e) => setParentEmail(e.target.value)} disabled={busy} />
+                  <Input placeholder="name@example.com" id="direct-parent-email" type="email" value={parentEmail} onChange={(e) => setParentEmail(e.target.value)} disabled={busy} />
                   {!emailValid && <p className="text-xs font-medium text-destructive">Enter a valid email or leave it blank.</p>}
                 </div>
               </div>
@@ -150,11 +150,11 @@ export function DirectAdmissionDialog({ open, sibling, suggestedChildName, onClo
               <Label htmlFor="direct-child-name">
                 Child name <span className="text-destructive">*</span>
               </Label>
-              <Input id="direct-child-name" value={childName} onChange={(e) => setChildName(e.target.value)} disabled={busy} />
+              <Input placeholder="Enter child name" id="direct-child-name" value={childName} onChange={(e) => setChildName(e.target.value)} disabled={busy} />
             </div>
             <div className="flex flex-col gap-1.5">
               <Label htmlFor="direct-child-age">Age</Label>
-              <Input
+              <Input placeholder="Enter age"
                 id="direct-child-age"
                 type="number"
                 min={1}

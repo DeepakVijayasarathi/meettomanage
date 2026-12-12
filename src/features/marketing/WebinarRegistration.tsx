@@ -456,7 +456,7 @@ function RegistrationConfirmation({ title, schedule, registrationUrl, joinUrl, a
         <h3 className="text-base font-semibold">Invite friends</h3>
         <div className="space-y-1">
           <Label htmlFor="webinar-share-url">Public registration link</Label>
-          <Input id="webinar-share-url" type="url" readOnly value={registrationUrl} onFocus={(event) => event.currentTarget.select()} />
+          <Input placeholder="Enter public registration link" id="webinar-share-url" type="url" readOnly value={registrationUrl} onFocus={(event) => event.currentTarget.select()} />
         </div>
         <div className="flex flex-wrap gap-2">
           <Button variant="outline" onClick={copyLink}><Copy className="h-4 w-4" /> Copy link</Button>

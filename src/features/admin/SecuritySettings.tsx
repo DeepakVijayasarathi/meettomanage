@@ -81,7 +81,7 @@ export function SecuritySettings() {
           <form onSubmit={(e) => { e.preventDefault(); void confirm(); }} className="grid gap-3">
             {error && <InlineAlert variant="error">{error}</InlineAlert>}
             <Label htmlFor="shot-pin">Your PIN</Label>
-            <Input id="shot-pin" type="password" inputMode="numeric" autoComplete="current-password" autoFocus value={pin} onChange={(e) => setPin(e.target.value)} />
+            <Input placeholder="Enter your PIN" id="shot-pin" type="password" inputMode="numeric" autoComplete="current-password" autoFocus value={pin} onChange={(e) => setPin(e.target.value)} />
             <DialogFooter>
               <Button type="button" variant="outline" disabled={busy} onClick={() => setPending(null)}>Cancel</Button>
               <Button type="submit" disabled={busy}>{busy && <Loader2 className="h-4 w-4 animate-spin" />} Confirm</Button>

@@ -88,7 +88,7 @@ export default function MarketingLogin() {
             <Label htmlFor="marketing-email">Email</Label>
             <div className="relative">
               <Mail className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#6B7280]" />
-              <Input
+              <Input placeholder="name@example.com"
                 id="marketing-email"
                 type="email"
                 autoComplete="username"
@@ -103,7 +103,7 @@ export default function MarketingLogin() {
             <Label htmlFor="marketing-pin">PIN</Label>
             <div className="relative">
               <Lock className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#6B7280]" />
-              <Input
+              <Input placeholder="Enter PIN"
                 id="marketing-pin"
                 type="password"
                 inputMode="numeric"

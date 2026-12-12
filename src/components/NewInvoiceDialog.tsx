@@ -114,7 +114,7 @@ function NewInvoiceForm({ onDone, onCreated, saving, setSaving }: { onDone: () =
             </div>
             <div className="grid gap-1.5">
               <Label htmlFor="inv-amount">Amount (₹) <span className="text-destructive">*</span></Label>
-              <Input id="inv-amount" type="number" min={1} step="0.01" inputMode="decimal" value={amount} onChange={(e) => setAmount(e.target.value)} />
+              <Input placeholder="Enter amount" id="inv-amount" type="number" min={1} step="0.01" inputMode="decimal" value={amount} onChange={(e) => setAmount(e.target.value)} />
             </div>
             <div className="grid gap-1.5">
               <Label htmlFor="inv-due">Due date <span className="text-destructive">*</span></Label>

@@ -178,7 +178,7 @@ export function AdmissionPaymentPanel({
           )}
           {lead.paymentLinkUrl && (
             <div className="flex items-center gap-2">
-              <Input readOnly value={lead.paymentLinkUrl} aria-label="Payment link" className="text-xs" />
+              <Input placeholder="Enter payment link" readOnly value={lead.paymentLinkUrl} aria-label="Payment link" className="text-xs" />
               <Button type="button" variant="outline" size="sm" onClick={() => copy("existing", lead.paymentLinkUrl!)}>
                 {copied === "existing" ? <Check className="h-3.5 w-3.5" /> : <Copy className="h-3.5 w-3.5" />}
                 {copied === "existing" ? "Copied" : "Copy"}
@@ -205,7 +205,7 @@ export function AdmissionPaymentPanel({
               </div>
               <div className="flex flex-col gap-1.5">
                 <Label htmlFor="admission-amount">Agreed amount (after discount)</Label>
-                <Input
+                <Input placeholder="Enter agreed amount"
                   id="admission-amount"
                   type="number"
                   min={1}

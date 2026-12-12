@@ -185,7 +185,7 @@ export default function AdminDepartments() {
             </div>
             <div className="grid gap-1.5">
               <Label htmlFor="dept-description">Description (optional)</Label>
-              <Textarea id="dept-description" value={description} onChange={(e) => setDescription(e.target.value)} rows={2} />
+              <Textarea placeholder="Enter description" id="dept-description" value={description} onChange={(e) => setDescription(e.target.value)} rows={2} />
             </div>
             <div className="grid gap-1.5">
               <Label htmlFor="dept-status-select">Status</Label>

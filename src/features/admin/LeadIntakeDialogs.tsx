@@ -94,8 +94,8 @@ export function AddLeadDialog({ open, onOpenChange, onCreated }: { open: boolean
       <div className="grid gap-3 sm:grid-cols-2">
         <label className={f}><span className="font-medium">Contact name</span><Input value={form.fullName} onChange={set("fullName")} autoFocus /></label>
         <label className={f}><span className="font-medium">Academy</span><Input value={form.academyName} onChange={set("academyName")} /></label>
-        <label className={f}><span className="font-medium">Phone / WhatsApp</span><Input type="tel" value={form.phone} onChange={set("phone")} /></label>
-        <label className={f}><span className="font-medium">E-mail</span><Input type="email" value={form.email} onChange={set("email")} /></label>
+        <label className={f}><span className="font-medium">Phone / WhatsApp</span><Input placeholder="Enter phone number" type="tel" value={form.phone} onChange={set("phone")} /></label>
+        <label className={f}><span className="font-medium">E-mail</span><Input placeholder="name@example.com" type="email" value={form.email} onChange={set("email")} /></label>
         <label className={f}><span className="font-medium">City</span><Input value={form.city} onChange={set("city")} /></label>
         <label className={f}><span className="font-medium">What they teach</span><Input value={form.segment} onChange={set("segment")} placeholder="Phonics, Abacus, Tuition…" /></label>
         <label className={f}><span className="font-medium">Source</span>

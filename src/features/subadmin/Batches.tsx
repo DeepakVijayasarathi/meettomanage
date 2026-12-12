@@ -903,7 +903,7 @@ export default function SubAdminBatches() {
               <div className="grid min-w-0 gap-4">
                 <div className="grid gap-1.5">
                   <Label htmlFor="edit-batch-name">Batch name <span className="text-destructive">*</span></Label>
-                  <Input id="edit-batch-name" value={editName} onChange={(e) => setEditName(e.target.value)} disabled={!canEdit} />
+                  <Input placeholder="Enter batch name" id="edit-batch-name" value={editName} onChange={(e) => setEditName(e.target.value)} disabled={!canEdit} />
                 </div>
                 <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                   <div className="grid gap-1.5">
@@ -929,7 +929,7 @@ export default function SubAdminBatches() {
                   </div>
                   <div className="grid gap-1.5">
                     <Label htmlFor="edit-batch-capacity">Capacity <span className="text-destructive">*</span></Label>
-                    <Input id="edit-batch-capacity" type="number" min={1} max={500} value={editCapacity} onChange={(e) => setEditCapacity(e.target.value)} disabled={!canEdit} />
+                    <Input placeholder="Enter capacity" id="edit-batch-capacity" type="number" min={1} max={500} value={editCapacity} onChange={(e) => setEditCapacity(e.target.value)} disabled={!canEdit} />
                   </div>
                 </div>
 
@@ -1123,7 +1123,7 @@ export default function SubAdminBatches() {
 
                   <div className="mt-3 grid max-w-[220px] gap-1.5">
                     <Label htmlFor="adj-remaining">Remaining sessions</Label>
-                    <Input
+                    <Input placeholder="Enter remaining sessions"
                       id="adj-remaining"
                       type="number"
                       min={1}

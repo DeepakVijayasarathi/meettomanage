@@ -569,7 +569,7 @@ export default function CoordinatorCalendar() {
               </div>
               <div className="grid gap-1.5">
                 <Label htmlFor="cc-session-duration-input">Duration (min)</Label>
-                <Input
+                <Input placeholder="Enter duration"
                   id="cc-session-duration-input"
                   type="number"
                   min={1}

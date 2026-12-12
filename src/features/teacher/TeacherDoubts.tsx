@@ -179,7 +179,7 @@ export default function TeacherDoubts() {
           </DialogHeader>
           <div className="grid gap-1.5">
             <Label htmlFor="teacher-resolution-note">Resolution note (optional)</Label>
-            <Textarea id="teacher-resolution-note" className="min-h-[80px]" value={note} onChange={(e) => setNote(e.target.value)} />
+            <Textarea placeholder="Enter resolution note" id="teacher-resolution-note" className="min-h-[80px]" value={note} onChange={(e) => setNote(e.target.value)} />
           </div>
           <DialogFooter>
             <Button variant="outline" onClick={() => setResolveTarget(null)}>

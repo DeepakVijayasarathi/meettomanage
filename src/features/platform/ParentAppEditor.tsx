@@ -135,7 +135,7 @@ export default function ParentAppEditor({ values, set, disabled, tenantId, token
       </div>
       <div className="grid gap-4 sm:grid-cols-2">
         <div className="grid gap-1.5"><Label htmlFor="mito-display-name">Assistant name</Label><Input id="mito-display-name" maxLength={40} disabled={disabled} placeholder="Mito" value={values["app.mito.displayName"] ?? ""} onChange={e => set("app.mito.displayName", e.target.value)} /></div>
-        <div className="grid gap-1.5"><Label htmlFor="mito-daily-limit">Questions per student per day (0 = no limit)</Label><Input id="mito-daily-limit" type="number" min={0} max={1000} disabled={disabled || values["app.features.mito"] === "false"} value={values["app.mito.dailyLimit"] ?? "40"} onChange={e => set("app.mito.dailyLimit", e.target.value.replace(/\D/g, "").slice(0, 4))} /></div>
+        <div className="grid gap-1.5"><Label htmlFor="mito-daily-limit">Questions per student per day (0 = no limit)</Label><Input placeholder="Enter questions per student per day" id="mito-daily-limit" type="number" min={0} max={1000} disabled={disabled || values["app.features.mito"] === "false"} value={values["app.mito.dailyLimit"] ?? "40"} onChange={e => set("app.mito.dailyLimit", e.target.value.replace(/\D/g, "").slice(0, 4))} /></div>
         <div className="grid gap-1.5"><Label htmlFor="mito-welcome">Welcome message</Label><Input id="mito-welcome" maxLength={240} disabled={disabled} placeholder="Ask me a learning question or let's plan your day." value={values["app.mito.welcomeMessage"] ?? ""} onChange={e => set("app.mito.welcomeMessage", e.target.value)} /></div>
       </div>
     </div>
@@ -148,9 +148,9 @@ export default function ParentAppEditor({ values, set, disabled, tenantId, token
           onChange={e => set("app.webBaseUrl", e.target.value)} className={webInvalid ? "border-destructive" : ""} />
         <p className={`text-xs ${webInvalid ? "text-destructive" : "text-muted-foreground"}`}>{webInvalid ? "Use a full address starting with https://" : "Where the app opens payments, adding a child and other website pages."}</p></div>
       <div className="grid gap-1.5"><Label htmlFor="app-support-email">Support email</Label>
-        <Input id="app-support-email" type="email" disabled={disabled} maxLength={200} value={values["org.supportEmail"] ?? ""} onChange={e => set("org.supportEmail", e.target.value)} /></div>
+        <Input placeholder="name@example.com" id="app-support-email" type="email" disabled={disabled} maxLength={200} value={values["org.supportEmail"] ?? ""} onChange={e => set("org.supportEmail", e.target.value)} /></div>
       <div className="grid gap-1.5"><Label htmlFor="app-support-phone">Support phone</Label>
-        <Input id="app-support-phone" disabled={disabled} maxLength={40} value={values["org.supportPhone"] ?? ""} onChange={e => set("org.supportPhone", e.target.value)} /></div>
+        <Input placeholder="Enter support phone" id="app-support-phone" disabled={disabled} maxLength={40} value={values["org.supportPhone"] ?? ""} onChange={e => set("org.supportPhone", e.target.value)} /></div>
       <div className="grid gap-1.5"><Label htmlFor="app-join-opens">Join Class opens (minutes before start)</Label>
         <Input id="app-join-opens" type="number" min={0} max={1440} disabled={disabled} value={values["app.joinOpensMinutesBefore"] ?? "10"} onChange={e => set("app.joinOpensMinutesBefore", e.target.value)} />
         <p className="text-xs text-muted-foreground">The app enables Join Class this many minutes before a class starts. Default 10.</p></div>

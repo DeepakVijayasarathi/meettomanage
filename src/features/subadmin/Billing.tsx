@@ -444,7 +444,7 @@ export default function SubAdminBilling() {
                       <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                         <div className="flex flex-col gap-1.5">
                           <Label htmlFor="refund-amount">Amount</Label>
-                          <Input
+                          <Input placeholder="Enter amount"
                             id="refund-amount"
                             type="number"
                             min="0"
@@ -489,7 +489,7 @@ export default function SubAdminBilling() {
                   <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                     <div className="flex flex-col gap-1.5">
                       <Label htmlFor="pay-amount">Amount</Label>
-                      <Input
+                      <Input placeholder="Enter amount"
                         id="pay-amount"
                         type="number"
                         min="0"

@@ -427,7 +427,7 @@ function EscalationsPanel() {
           </DialogHeader>
           <div className="grid gap-1.5">
             <Label htmlFor="resolution-note">Resolution note (optional)</Label>
-            <Textarea id="resolution-note" className="min-h-[80px]" value={note} onChange={(e) => setNote(e.target.value)} />
+            <Textarea placeholder="Enter resolution note" id="resolution-note" className="min-h-[80px]" value={note} onChange={(e) => setNote(e.target.value)} />
           </div>
           <DialogFooter>
             <Button variant="outline" onClick={() => setResolveTarget(null)}>

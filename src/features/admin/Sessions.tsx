@@ -542,7 +542,7 @@ export default function AdminSessions() {
               </div>
               <div className="grid gap-1.5">
                 <Label htmlFor="session-duration-input">Duration (min)</Label>
-                <Input
+                <Input placeholder="Enter duration"
                   id="session-duration-input"
                   type="number"
                   min={1}
@@ -632,7 +632,7 @@ export default function AdminSessions() {
                 </div>
                 <div className="grid gap-1.5 sm:col-span-2">
                   <Label htmlFor="rs-duration">Duration (min)</Label>
-                  <Input
+                  <Input placeholder="Enter duration"
                     id="rs-duration"
                     type="number"
                     min={1}

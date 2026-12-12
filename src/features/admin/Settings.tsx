@@ -357,26 +357,26 @@ export default function AdminSettings() {
             <CardContent className="grid grid-cols-1 gap-4 sm:grid-cols-2">
               <div className="grid gap-1.5">
                 <Label htmlFor="org-name">Academy name</Label>
-                <Input id="org-name" value={values["org.name"]} onChange={(e) => setValue("org.name", e.target.value)} />
+                <Input placeholder="Enter academy name" id="org-name" value={values["org.name"]} onChange={(e) => setValue("org.name", e.target.value)} />
               </div>
               <div className="grid gap-1.5">
                 <Label htmlFor="org-domain">Custom domain</Label>
                 <div className="relative">
                   <Globe2 className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
-                  <Input id="org-domain" value={values["org.domain"]} onChange={(e) => setValue("org.domain", e.target.value)} className="pl-9" />
+                  <Input placeholder="Enter custom domain" id="org-domain" value={values["org.domain"]} onChange={(e) => setValue("org.domain", e.target.value)} className="pl-9" />
                 </div>
               </div>
               <div className="grid gap-1.5">
                 <Label htmlFor="org-email">Support email</Label>
-                <Input id="org-email" value={values["org.supportEmail"]} onChange={(e) => setValue("org.supportEmail", e.target.value)} />
+                <Input placeholder="Enter support email" id="org-email" value={values["org.supportEmail"]} onChange={(e) => setValue("org.supportEmail", e.target.value)} />
               </div>
               <div className="grid gap-1.5">
                 <Label htmlFor="org-phone">Support phone</Label>
-                <Input id="org-phone" value={values["org.supportPhone"]} onChange={(e) => setValue("org.supportPhone", e.target.value)} />
+                <Input placeholder="Enter support phone" id="org-phone" value={values["org.supportPhone"]} onChange={(e) => setValue("org.supportPhone", e.target.value)} />
               </div>
               <div className="grid gap-1.5 sm:col-span-2">
                 <Label htmlFor="org-timezone">Timezone</Label>
-                <Input id="org-timezone" value={values["org.timezone"]} onChange={(e) => setValue("org.timezone", e.target.value)} />
+                <Input placeholder="Enter timezone" id="org-timezone" value={values["org.timezone"]} onChange={(e) => setValue("org.timezone", e.target.value)} />
               </div>
             </CardContent>
           </Card>
@@ -389,7 +389,7 @@ export default function AdminSettings() {
             <CardContent className="grid grid-cols-1 gap-4 sm:grid-cols-2">
               <div className="grid gap-1.5">
                 <Label htmlFor="invoice-account-number">Account number</Label>
-                <Input
+                <Input placeholder="Enter account number"
                   id="invoice-account-number"
                   value={values["invoice.accountNumber"]}
                   onChange={(e) => setValue("invoice.accountNumber", e.target.value)}
@@ -397,11 +397,11 @@ export default function AdminSettings() {
               </div>
               <div className="grid gap-1.5">
                 <Label htmlFor="invoice-ifsc">IFSC code</Label>
-                <Input id="invoice-ifsc" value={values["invoice.ifscCode"]} onChange={(e) => setValue("invoice.ifscCode", e.target.value)} />
+                <Input placeholder="Enter IFSC code" id="invoice-ifsc" value={values["invoice.ifscCode"]} onChange={(e) => setValue("invoice.ifscCode", e.target.value)} />
               </div>
               <div className="grid gap-1.5">
                 <Label htmlFor="invoice-branch">Branch name</Label>
-                <Input
+                <Input placeholder="Enter branch name"
                   id="invoice-branch"
                   value={values["invoice.branchName"]}
                   onChange={(e) => setValue("invoice.branchName", e.target.value)}
@@ -409,11 +409,11 @@ export default function AdminSettings() {
               </div>
               <div className="grid gap-1.5">
                 <Label htmlFor="invoice-gst">GST number</Label>
-                <Input id="invoice-gst" value={values["invoice.gstNumber"]} onChange={(e) => setValue("invoice.gstNumber", e.target.value)} />
+                <Input placeholder="Enter GST number" id="invoice-gst" value={values["invoice.gstNumber"]} onChange={(e) => setValue("invoice.gstNumber", e.target.value)} />
               </div>
               <div className="grid gap-1.5">
                 <Label htmlFor="invoice-account-name">Account name</Label>
-                <Input
+                <Input placeholder="Enter account name"
                   id="invoice-account-name"
                   value={values["invoice.accountName"]}
                   onChange={(e) => setValue("invoice.accountName", e.target.value)}
@@ -421,7 +421,7 @@ export default function AdminSettings() {
               </div>
               <div className="grid gap-1.5">
                 <Label htmlFor="invoice-contact-email">Contact email (shown on invoice)</Label>
-                <Input
+                <Input placeholder="Enter contact email"
                   id="invoice-contact-email"
                   value={values["invoice.contactEmail"]}
                   onChange={(e) => setValue("invoice.contactEmail", e.target.value)}
@@ -429,7 +429,7 @@ export default function AdminSettings() {
               </div>
               <div className="grid gap-1.5">
                 <Label htmlFor="invoice-signatory-name">Signatory name</Label>
-                <Input
+                <Input placeholder="Enter signatory name"
                   id="invoice-signatory-name"
                   value={values["invoice.signatoryName"]}
                   onChange={(e) => setValue("invoice.signatoryName", e.target.value)}
@@ -437,7 +437,7 @@ export default function AdminSettings() {
               </div>
               <div className="grid gap-1.5">
                 <Label htmlFor="invoice-signatory-title">Signatory title</Label>
-                <Input
+                <Input placeholder="Enter signatory title"
                   id="invoice-signatory-title"
                   value={values["invoice.signatoryTitle"]}
                   onChange={(e) => setValue("invoice.signatoryTitle", e.target.value)}
@@ -467,7 +467,7 @@ export default function AdminSettings() {
               <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                 <div className="grid gap-1.5">
                   <Label htmlFor="brand-name">Brand name</Label>
-                  <Input id="brand-name" value={values["brand.name"]} onChange={(e) => setValue("brand.name", e.target.value)} />
+                  <Input placeholder="Enter brand name" id="brand-name" value={values["brand.name"]} onChange={(e) => setValue("brand.name", e.target.value)} />
                 </div>
                 <div className="grid gap-1.5">
                   <Label htmlFor="brand-logo">Logo URL</Label>
@@ -625,7 +625,7 @@ export default function AdminSettings() {
             <CardContent className="grid grid-cols-1 gap-4 sm:grid-cols-2">
               <div className="grid gap-1.5">
                 <Label htmlFor="billing-reminder-days">Payment reminder lead time (days)</Label>
-                <Input
+                <Input placeholder="Enter payment reminder lead time"
                   id="billing-reminder-days"
                   type="number"
                   min={0}
@@ -638,7 +638,7 @@ export default function AdminSettings() {
               </div>
               <div className="grid gap-1.5">
                 <Label htmlFor="billing-suspension-grace">Suspension grace period (days)</Label>
-                <Input
+                <Input placeholder="Enter suspension grace period"
                   id="billing-suspension-grace"
                   type="number"
                   min={0}
@@ -687,7 +687,7 @@ export default function AdminSettings() {
               </div>
               <div className="grid gap-1.5 sm:max-w-xs">
                 <Label htmlFor="parent-cancel-cutoff">Class cancellation cut-off (minutes before class)</Label>
-                <Input
+                <Input placeholder="Enter class cancellation cut-off"
                   id="parent-cancel-cutoff"
                   type="number"
                   min={0}
@@ -719,7 +719,7 @@ export default function AdminSettings() {
             <CardContent className="grid grid-cols-1 gap-4 sm:grid-cols-2">
               <div className="grid gap-1.5">
                 <Label htmlFor="payroll-noshow-grace">No-show detection grace period (minutes)</Label>
-                <Input
+                <Input placeholder="Enter no-show detection grace period"
                   id="payroll-noshow-grace"
                   type="number"
                   min={1}
@@ -1351,7 +1351,7 @@ function PayoutRatesManager() {
                 </div>
                 <div className="grid gap-1.5">
                   <Label htmlFor="rate-per-minute">Rate per minute (₹)</Label>
-                  <Input
+                  <Input placeholder="Enter rate per minute"
                     id="rate-per-minute"
                     type="number"
                     min={0}
@@ -1366,7 +1366,7 @@ function PayoutRatesManager() {
                 </div>
                 <div className="grid gap-1.5">
                   <Label htmlFor="payroll-noshow-penalty">No-show penalty (% of session rate)</Label>
-                  <Input
+                  <Input placeholder="Enter no-show penalty"
                     id="payroll-noshow-penalty"
                     type="number"
                     min={0}
@@ -1588,7 +1588,7 @@ function LeaveAllowanceManager() {
                 </div>
                 <div className="grid gap-1.5">
                   <Label htmlFor="monthly-allowance">Classes per month</Label>
-                  <Input
+                  <Input placeholder="Enter classes per month"
                     id="monthly-allowance"
                     type="number"
                     min={0}

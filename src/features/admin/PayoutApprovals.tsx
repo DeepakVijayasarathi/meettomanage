@@ -303,7 +303,7 @@ export default function PayoutApprovals() {
 
               <div className="grid gap-1.5">
                 <Label htmlFor="partial-amount">Partial payout amount</Label>
-                <Input
+                <Input placeholder="Enter partial payout amount"
                   id="partial-amount"
                   type="number"
                   min={0}

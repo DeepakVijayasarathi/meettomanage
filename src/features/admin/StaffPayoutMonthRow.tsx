@@ -124,7 +124,7 @@ export function StaffPayoutMonthRow({
         <div className="mt-3 grid gap-3 rounded-lg bg-muted/30 p-3 sm:grid-cols-[130px_1fr_auto] sm:items-end">
           <div className="grid gap-1.5">
             <Label htmlFor={`staff-amount-${id}`}>New amount (₹)</Label>
-            <Input id={`staff-amount-${id}`} type="number" min={0} value={amount} onChange={(e) => setAmount(e.target.value)} />
+            <Input placeholder="Enter new amount" id={`staff-amount-${id}`} type="number" min={0} value={amount} onChange={(e) => setAmount(e.target.value)} />
           </div>
           <div className="grid gap-1.5">
             <Label htmlFor={`staff-reason-${id}`}>Reason</Label>

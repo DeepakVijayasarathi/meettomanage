@@ -328,7 +328,7 @@ export default function SubAdminPaymentMapping() {
               <div className="flex flex-col gap-4">
                 <div className="grid gap-1.5">
                   <Label htmlFor="acct-name">Account name <span className="text-destructive">*</span></Label>
-                  <Input id="acct-name" value={editName} onChange={(e) => setEditName(e.target.value)} />
+                  <Input placeholder="Enter account name" id="acct-name" value={editName} onChange={(e) => setEditName(e.target.value)} />
                 </div>
                 <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                   <div className="grid gap-1.5">

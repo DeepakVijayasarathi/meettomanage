@@ -303,12 +303,12 @@ export default function StaffPayroll() {
                 {basis === "FixedMonthly" ? (
                   <div className="grid gap-1.5">
                     <Label htmlFor="fixed-amount">Monthly amount (₹)</Label>
-                    <Input id="fixed-amount" type="number" min={0} value={fixedAmount} onChange={(e) => setFixedAmount(e.target.value)} />
+                    <Input placeholder="Enter monthly amount" id="fixed-amount" type="number" min={0} value={fixedAmount} onChange={(e) => setFixedAmount(e.target.value)} />
                   </div>
                 ) : (
                   <div className="grid gap-1.5">
                     <Label htmlFor="percentage">Percentage (%)</Label>
-                    <Input id="percentage" type="number" min={0} max={100} step="0.1" value={percentage} onChange={(e) => setPercentage(e.target.value)} />
+                    <Input placeholder="Enter percentage" id="percentage" type="number" min={0} max={100} step="0.1" value={percentage} onChange={(e) => setPercentage(e.target.value)} />
                     <p className="text-xs text-muted-foreground">Applied to the month's total collection after it's floored down to the nearest ₹10,000.</p>
                   </div>
                 )}
@@ -340,7 +340,7 @@ export default function StaffPayroll() {
               <div className="grid gap-3">
                 <div className="grid gap-1.5">
                   <Label htmlFor="cash-amount">Amount (₹)</Label>
-                  <Input id="cash-amount" type="number" min={1} value={cashAmount} onChange={(e) => setCashAmount(e.target.value)} />
+                  <Input placeholder="Enter amount" id="cash-amount" type="number" min={1} value={cashAmount} onChange={(e) => setCashAmount(e.target.value)} />
                 </div>
                 <div className="grid gap-1.5">
                   <Label htmlFor="cash-date">Date received</Label>
@@ -352,7 +352,7 @@ export default function StaffPayroll() {
                 </div>
                 <div className="grid gap-1.5">
                   <Label htmlFor="cash-note">Note (optional)</Label>
-                  <Input id="cash-note" value={cashNote} maxLength={1000} onChange={(e) => setCashNote(e.target.value)} />
+                  <Input placeholder="Enter note" id="cash-note" value={cashNote} maxLength={1000} onChange={(e) => setCashNote(e.target.value)} />
                 </div>
                 {cashError && <InlineAlert variant="error">{cashError}</InlineAlert>}
               </div>

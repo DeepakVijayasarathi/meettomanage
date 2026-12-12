@@ -71,7 +71,7 @@ export default function MarketingSeo() {
               </div>
               <div className="grid gap-1.5">
                 <Label htmlFor={`seo-${key}-title`}>Page title</Label>
-                <Input
+                <Input placeholder="Enter page title"
                   id={`seo-${key}-title`}
                   value={values[`seo.${key}.title`] ?? ""}
                   maxLength={120}
@@ -80,7 +80,7 @@ export default function MarketingSeo() {
               </div>
               <div className="grid gap-1.5">
                 <Label htmlFor={`seo-${key}-description`}>Description</Label>
-                <Textarea
+                <Textarea placeholder="Enter description"
                   id={`seo-${key}-description`}
                   rows={2}
                   maxLength={320}

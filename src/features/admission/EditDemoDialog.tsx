@@ -148,12 +148,12 @@ export function EditDemoDialog({ bookingId, onClose, onSaved }: EditDemoDialogPr
             <div className="grid gap-3 sm:grid-cols-2">
               <div className="flex flex-col gap-1.5">
                 <Label htmlFor="edit-child-name">Child name</Label>
-                <Input id="edit-child-name" value={childName} onChange={(e) => setChildName(e.target.value)} aria-invalid={attempted && errors.childName} />
+                <Input placeholder="Enter child name" id="edit-child-name" value={childName} onChange={(e) => setChildName(e.target.value)} aria-invalid={attempted && errors.childName} />
                 {attempted && errors.childName && <p className="text-xs font-medium text-destructive">Enter the child's name.</p>}
               </div>
               <div className="flex flex-col gap-1.5">
                 <Label htmlFor="edit-child-age">Child age</Label>
-                <Input id="edit-child-age" type="number" min={1} max={18} value={childAge} onChange={(e) => setChildAge(e.target.value)} aria-invalid={attempted && errors.childAge} />
+                <Input placeholder="Enter child age" id="edit-child-age" type="number" min={1} max={18} value={childAge} onChange={(e) => setChildAge(e.target.value)} aria-invalid={attempted && errors.childAge} />
                 {attempted && errors.childAge && <p className="text-xs font-medium text-destructive">Age must be between 1 and 18.</p>}
               </div>
             </div>
@@ -161,18 +161,18 @@ export function EditDemoDialog({ bookingId, onClose, onSaved }: EditDemoDialogPr
             <div className="grid gap-3 sm:grid-cols-2">
               <div className="flex flex-col gap-1.5">
                 <Label htmlFor="edit-parent-name">Parent name</Label>
-                <Input id="edit-parent-name" value={parentName} onChange={(e) => setParentName(e.target.value)} aria-invalid={attempted && errors.parentName} />
+                <Input placeholder="Enter parent name" id="edit-parent-name" value={parentName} onChange={(e) => setParentName(e.target.value)} aria-invalid={attempted && errors.parentName} />
                 {attempted && errors.parentName && <p className="text-xs font-medium text-destructive">Enter the parent's name.</p>}
               </div>
               <div className="flex flex-col gap-1.5">
                 <Label htmlFor="edit-parent-phone">Parent phone</Label>
-                <Input id="edit-parent-phone" type="tel" value={parentPhone} onChange={(e) => setParentPhone(e.target.value)} aria-invalid={attempted && errors.parentPhone} />
+                <Input placeholder="Enter phone number" id="edit-parent-phone" type="tel" value={parentPhone} onChange={(e) => setParentPhone(e.target.value)} aria-invalid={attempted && errors.parentPhone} />
                 {attempted && errors.parentPhone && <p className="text-xs font-medium text-destructive">Enter a mobile number (needed when there is no email).</p>}
               </div>
             </div>
             <div className="flex flex-col gap-1.5">
               <Label htmlFor="edit-parent-email">Parent email <span className="font-normal text-muted-foreground">(optional)</span></Label>
-              <Input id="edit-parent-email" type="email" value={parentEmail} onChange={(e) => setParentEmail(e.target.value)} aria-invalid={attempted && errors.parentEmail} />
+              <Input placeholder="name@example.com" id="edit-parent-email" type="email" value={parentEmail} onChange={(e) => setParentEmail(e.target.value)} aria-invalid={attempted && errors.parentEmail} />
               {attempted && errors.parentEmail && <p className="text-xs font-medium text-destructive">Enter a valid email address.</p>}
               {emailChanged && !errors.parentEmail && (
                 <p className="text-xs text-muted-foreground">The join link will be emailed to this new address.</p>

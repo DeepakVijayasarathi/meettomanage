@@ -435,7 +435,7 @@ export default function SubAdminCourses() {
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
               <div className="grid gap-1.5">
                 <Label htmlFor="course-duration-input">Duration (min)</Label>
-                <Input
+                <Input placeholder="Enter duration"
                   id="course-duration-input"
                   type="number"
                   min={1}

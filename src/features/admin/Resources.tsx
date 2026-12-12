@@ -796,7 +796,7 @@ export default function AdminResources() {
           {pendingFile && (
             <div className="grid gap-1.5">
               <Label htmlFor="resource-upload-title">Title</Label>
-              <Input id="resource-upload-title" maxLength={200} value={uploadTitle} onChange={(e) => setUploadTitle(e.target.value)} disabled={uploading} />
+              <Input placeholder="Enter title" id="resource-upload-title" maxLength={200} value={uploadTitle} onChange={(e) => setUploadTitle(e.target.value)} disabled={uploading} />
             </div>
           )}
 

@@ -56,7 +56,7 @@ export function IssuedLoginDialog({ login, onClose }: IssuedLoginDialogProps) {
                   {copied ? "Copied" : "Copy message"}
                 </Button>
               </div>
-              <Textarea readOnly rows={7} value={login.whatsAppMessage} className="text-xs" />
+              <Textarea placeholder="Enter WhatsApp message" readOnly rows={7} value={login.whatsAppMessage} className="text-xs" />
             </div>
           </div>
         )}

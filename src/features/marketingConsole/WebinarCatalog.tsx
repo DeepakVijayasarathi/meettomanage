@@ -508,7 +508,7 @@ function WebinarRow({ webinar, analytics, countsLoading, disabled, onEdit }: { w
       )}
       {invite && (
         <div className="flex flex-wrap items-center gap-2 border-t px-5 py-4">
-          <Input className="max-w-md" aria-label="Attendee link" value={invite.url} readOnly onFocus={(event) => event.currentTarget.select()} />
+          <Input placeholder="Enter attendee link" className="max-w-md" aria-label="Attendee link" value={invite.url} readOnly onFocus={(event) => event.currentTarget.select()} />
           <Button size="sm" variant="outline" onClick={() => copy(invite.url, "Attendee link")}>Copy attendee link</Button>
           <span className="text-xs text-muted-foreground">Expires {localWebinarTime(new Date(invite.expiresAtUtc))}</span>
         </div>

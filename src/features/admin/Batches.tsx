@@ -886,7 +886,7 @@ export default function AdminBatches() {
                 <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                   <div className="grid gap-1.5 sm:col-span-2">
                     <Label htmlFor="batch-name">Batch name</Label>
-                    <Input id="batch-name" value={editName} onChange={(e) => setEditName(e.target.value)} />
+                    <Input placeholder="Enter batch name" id="batch-name" value={editName} onChange={(e) => setEditName(e.target.value)} />
                   </div>
                   <div className="grid gap-1.5">
                     <Label htmlFor="batch-start-date">Start date</Label>
@@ -1095,7 +1095,7 @@ export default function AdminBatches() {
 
                   <div className="mt-3 grid max-w-[220px] gap-1.5">
                     <Label htmlFor="adj-remaining">Remaining sessions</Label>
-                    <Input
+                    <Input placeholder="Enter remaining sessions"
                       id="adj-remaining"
                       type="number"
                       min={1}

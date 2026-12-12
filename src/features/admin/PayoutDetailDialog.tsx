@@ -177,7 +177,7 @@ export function PayoutDetailDialog({
           <div className="mt-3 grid gap-3 rounded-lg bg-muted/30 p-3 sm:grid-cols-[130px_1fr_auto] sm:items-end">
             <div className="grid gap-1.5">
               <Label htmlFor={`edit-amount-${item.id}`}>New amount (₹)</Label>
-              <Input id={`edit-amount-${item.id}`} type="number" value={editAmount} onChange={(e) => setEditAmount(e.target.value)} />
+              <Input placeholder="Enter new amount" id={`edit-amount-${item.id}`} type="number" value={editAmount} onChange={(e) => setEditAmount(e.target.value)} />
             </div>
             <div className="grid gap-1.5">
               <Label htmlFor={`edit-reason-${item.id}`}>Reason</Label>
@@ -320,7 +320,7 @@ export function PayoutDetailDialog({
                 </div>
                 <div className="grid gap-1.5">
                   <Label htmlFor="add-amount">Amount (₹)</Label>
-                  <Input id="add-amount" type="number" min={0} value={addAmount} onChange={(e) => setAddAmount(e.target.value)} />
+                  <Input placeholder="Enter amount" id="add-amount" type="number" min={0} value={addAmount} onChange={(e) => setAddAmount(e.target.value)} />
                 </div>
                 <div className="grid gap-1.5">
                   <Label htmlFor="add-reason">Reason</Label>
