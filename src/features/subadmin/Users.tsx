@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { INITIALS_TEXT, initialsStyle } from "@/lib/initialsColor";
+import { useTenantAiEnabled } from "@/lib/tenantAi";
 import { ChildSchedulePreferenceSummary } from "@/components/ChildSchedulePreferenceSummary";
 import { useSearchParams } from "react-router-dom";
 import { GraduationCap, Loader2, Mic, MonitorSmartphone, Plus, Sparkles, Trash2, Users as UsersIcon, Video } from "lucide-react";
@@ -94,6 +95,7 @@ const ADD_USER_ROLES: { key: string; label: string; apiRole: ApiRole }[] = [
 ];
 
 export default function SubAdminUsers() {
+  const tenantAiEnabled = useTenantAiEnabled();
   const { toast } = useToast();
   const { hasPermission } = useSession();
   // Mirrors the backend's [HasPermission(UserManagement, ...)] gates on UsersController:
@@ -225,7 +227,7 @@ export default function SubAdminUsers() {
   const [analytics, setAnalytics] = useState<ApiStudentAnalytics | null>(null);
   const [analyticsLoading, setAnalyticsLoading] = useState(false);
   useEffect(() => {
-    if (!detailChild || !apiEnabled() || !canSeeAnalytics) {
+    if (!detailChild || !apiEnabled() || !canSeeAnalytics || !tenantAiEnabled) {
       setAnalytics(null);
       return;
     }
@@ -244,7 +246,7 @@ export default function SubAdminUsers() {
     return () => {
       cancelled = true;
     };
-  }, [detailChild, canSeeAnalytics]);
+  }, [detailChild, canSeeAnalytics, tenantAiEnabled]);
 
   // Delete-child confirmation — separate from deleteTarget since a child isn't an AppUser
   // (it has no login of its own).
@@ -921,7 +923,7 @@ export default function SubAdminUsers() {
               {/* AI engagement analytics — quiz accuracy, board participation, talk-time and
                   camera attentiveness from live-classroom signals, plus generated narrative
                   insights. */}
-              {apiEnabled() && (
+              {apiEnabled() && tenantAiEnabled && (
                 <div className="mt-4 rounded-xl border border-border bg-muted/20 p-4">
                   <div className="mb-3 flex items-center gap-2">
                     <Sparkles className="h-4 w-4 text-primary" />

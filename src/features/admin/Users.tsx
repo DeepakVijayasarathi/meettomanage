@@ -4,6 +4,7 @@ import { ChildSchedulePreferenceSummary } from "@/components/ChildSchedulePrefer
 import { useSearchParams } from "react-router-dom";
 import { CheckCircle2, Copy, GraduationCap, HeartHandshake, KeyRound, Loader2, Mail, Mic, MessageCircle, MonitorSmartphone, Plus, ShieldCheck, ShieldOff, Sparkles, Trash2, UserCog, Users as UsersIcon, Video } from "lucide-react";
 import { useBrand } from "@/lib/branding";
+import { useTenantAiEnabled } from "@/lib/tenantAi";
 import { PageHeader } from "@/components/PageHeader";
 import { useToast } from "@/hooks/use-toast";
 import { resetUserTwoFactor } from "@/api/auth";
@@ -110,6 +111,7 @@ const FRONTEND_ROLE_TO_API: Record<string, ApiRole> = {
 
 export default function AdminUsers() {
   const brand = useBrand();
+  const tenantAiEnabled = useTenantAiEnabled();
   const { toast } = useToast();
   const {
     data: parents,
@@ -189,7 +191,7 @@ export default function AdminUsers() {
   const [analytics, setAnalytics] = useState<ApiStudentAnalytics | null>(null);
   const [analyticsLoading, setAnalyticsLoading] = useState(false);
   useEffect(() => {
-    if (!detailChild || !apiEnabled()) {
+    if (!detailChild || !apiEnabled() || !tenantAiEnabled) {
       setAnalytics(null);
       return;
     }
@@ -208,7 +210,7 @@ export default function AdminUsers() {
     return () => {
       cancelled = true;
     };
-  }, [detailChild]);
+  }, [detailChild, tenantAiEnabled]);
   // Edit-profile dialog (name + phone + role) for any user account.
   const [editUser, setEditUser] = useState<AppUser | null>(null);
   const [editForm, setEditForm] = useState({ firstName: "", lastName: "", email: "", phone: "" });
@@ -1472,7 +1474,7 @@ export default function AdminUsers() {
               {/* AI engagement analytics — quiz accuracy, board participation, talk-time and
                   camera attentiveness from live-classroom signals, plus generated narrative
                   insights. Built server-side but never surfaced anywhere until now. */}
-              {apiEnabled() && (
+              {apiEnabled() && tenantAiEnabled && (
                 <div className="mt-4 rounded-xl border border-border bg-muted/20 p-4">
                   <div className="mb-3 flex items-center gap-2">
                     <Sparkles className="h-4 w-4 text-primary" />

@@ -4,4 +4,4 @@ export const TENANT_AI_SETTING_KEY = "ai.enabled";
 const TenantAiContext = createContext(true);
 export function TenantAiProvider({ enabled, children }: { enabled: boolean; children: ReactNode }) { return <TenantAiContext.Provider value={enabled}>{children}</TenantAiContext.Provider>; }
 export function useTenantAiEnabled(): boolean { return useContext(TenantAiContext); }
-export function isTenantAiPath(path: string): boolean { return /\/(?:ai-insights|mito(?:-insights)?|chatbot|ai-workspace)(?:\/|$)/i.test(path); }
+export function isTenantAiPath(path: string): boolean { return /\/(?:ai-insights|mito(?:-[a-z]+)?|chatbot|ai-workspace|doubts)(?:\/|$)/i.test(path); }

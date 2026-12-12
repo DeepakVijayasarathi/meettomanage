@@ -37,7 +37,6 @@ export function AdminAiActionBoard() {
   function clear() { setActions([]); setGeneratedAt(""); localStorage.removeItem(STORAGE_KEY); }
 
   return <Card className="mb-5 overflow-hidden border-primary/25 bg-gradient-to-br from-card via-card to-primary/[0.045] shadow-sm">
-    <div className="h-1 bg-gradient-to-r from-primary via-primary/60 to-transparent" />
     <CardHeader className="pb-4"><div className="flex flex-wrap items-start justify-between gap-4">
       <div className="flex min-w-0 gap-3"><span className="grid h-11 w-11 shrink-0 place-items-center rounded-2xl bg-primary/10 text-primary ring-1 ring-primary/15"><ListChecks className="h-5 w-5" /></span><div><div className="flex flex-wrap items-center gap-2"><CardTitle>Today's AI action plan</CardTitle><span className="rounded-full bg-success/10 px-2 py-0.5 text-[10px] font-semibold text-success">Live academy data</span></div><p className="mt-1 max-w-2xl text-sm leading-5 text-muted-foreground">Turn operational signals into a focused, reviewable checklist for your team.</p></div></div>
       <div className="flex w-full gap-2 sm:w-auto"><Button className="flex-1 shadow-sm sm:flex-none" size="sm" onClick={() => void generate()} disabled={loading}>{loading ? <RefreshCw className="mr-2 h-4 w-4 animate-spin" /> : <Sparkles className="mr-2 h-4 w-4" />}{actions.length ? "Refresh plan" : "Build today's plan"}</Button>{actions.length > 0 && <Button variant="ghost" size="icon" onClick={clear} aria-label="Clear action plan"><Trash2 className="h-4 w-4" /></Button>}</div>
