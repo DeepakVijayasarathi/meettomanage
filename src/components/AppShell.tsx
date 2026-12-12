@@ -84,7 +84,10 @@ export function AppShell({ role, children }: AppShellProps) {
   const { data: tenantSettings } = useApiData<ApiSetting[] | null>(() => apiEnabled() ? getPublicSettings() : Promise.resolve([]), null, null);
   const [aiOverride, setAiOverride] = useState<boolean | null>(null);
   useEffect(() => { const update = (event: Event) => setAiOverride(Boolean((event as CustomEvent<boolean>).detail)); window.addEventListener("m2m:tenant-ai-changed", update); return () => window.removeEventListener("m2m:tenant-ai-changed", update); }, []);
-  const tenantAiEnabled = aiOverride ?? tenantSettings?.find((item) => item.key === TENANT_AI_SETTING_KEY)?.value !== "false";
+  // The platform can switch AI off for a plan or one tenant by setting its monthly AI token limit to 0.
+  const { data: aiAllowance } = useApiData<{ limit: number | null } | null>(() => apiEnabled() ? saasTenant.aiUsage().catch(() => null) : Promise.resolve(null), null, null);
+  const aiBlockedByPlatform = aiAllowance?.limit === 0;
+  const tenantAiEnabled = !aiBlockedByPlatform && (aiOverride ?? tenantSettings?.find((item) => item.key === TENANT_AI_SETTING_KEY)?.value !== "false");
 
   // DB-maintained, role-permission-filtered sidebar: /api/menus/mine returns the
   // signed-in user's portal items minus any their assigned role can't view. The
@@ -319,7 +322,7 @@ export function AppShell({ role, children }: AppShellProps) {
           <TimezoneMismatchBanner />
           {role === "admin" && <SubscriptionBanner />}
           {role === "admin" && usageNudge && !lockedLabel && <UsageNudge nudge={usageNudge} onUpgrade={() => navigate("/admin/subscription")} />}
-          {!tenantAiEnabled && isTenantAiPath(location.pathname) ? <div className="mx-auto max-w-xl rounded-2xl border bg-card p-8 text-center shadow-sm"><Bot className="mx-auto h-10 w-10 text-muted-foreground" /><h1 className="mt-4 text-xl font-bold">AI is disabled for this academy</h1><p className="mt-2 text-sm text-muted-foreground">Your academy administrator has turned off AI features. All standard portal tools remain available.</p></div> : lockedLabel ? <PlanLockedScreen label={lockedLabel} /> : <PageTransition>{children}</PageTransition>}
+          {!tenantAiEnabled && isTenantAiPath(location.pathname) ? <div className="mx-auto max-w-xl rounded-2xl border bg-card p-8 text-center shadow-sm"><Bot className="mx-auto h-10 w-10 text-muted-foreground" /><h1 className="mt-4 text-xl font-bold">AI is disabled for this academy</h1><p className="mt-2 text-sm text-muted-foreground">AI features are turned off for this academy. All standard portal tools remain available.</p></div> : lockedLabel ? <PlanLockedScreen label={lockedLabel} /> : <PageTransition>{children}</PageTransition>}
         </main>
       </div>
       <AppTour
