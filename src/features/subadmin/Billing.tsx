@@ -308,7 +308,6 @@ export default function SubAdminBilling() {
   return (
     <div>
       <PageHeader
-        eyebrow="Finance"
         title="Billing & Finance"
         description="Track packages, invoices, receipts and refunds across every parent account."
       />

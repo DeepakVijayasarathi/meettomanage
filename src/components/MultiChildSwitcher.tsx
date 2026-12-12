@@ -25,13 +25,13 @@ export function MultiChildSwitcher() {
             )}
           >
             <Avatar className="h-6 w-6">
-              <AvatarFallback style={initialsStyle(color)} className={cn(INITIALS_TEXT, "text-[10px]")}>
+              <AvatarFallback style={initialsStyle(color)} className={cn(INITIALS_TEXT, "text-2xs")}>
                 {getInitials(child.name)}
               </AvatarFallback>
             </Avatar>
             {child.name.split(" ")[0]}
             {!child.enrollmentComplete && (
-              <span className="flex items-center gap-0.5 rounded-full bg-warning/25 px-1.5 py-0.5 text-[10px] font-bold text-warning-foreground">
+              <span className="flex items-center gap-0.5 rounded-full bg-warning/25 px-1.5 py-0.5 text-2xs font-bold text-warning-foreground">
                 <AlertCircle className="h-3 w-3" /> Setup
               </span>
             )}

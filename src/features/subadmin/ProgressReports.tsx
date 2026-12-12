@@ -152,7 +152,6 @@ export default function SubAdminProgressReports() {
   return (
     <div>
       <PageHeader
-        eyebrow="Communication"
         title="Progress Reports"
         description="One report per child per month. Write it, save the draft, then send it as an email to the parent — a sent report is locked."
         actions={
@@ -209,12 +208,12 @@ export default function SubAdminProgressReports() {
                   )}
                 >
                   <span className="flex min-w-0 items-center gap-2">
-                    <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-muted text-[10px] font-semibold text-muted-foreground">
+                    <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-muted text-2xs font-semibold text-muted-foreground">
                       {getInitials(r.childName)}
                     </span>
                     <span className="min-w-0 flex-1 truncate">{r.childName}</span>
                   </span>
-                  <Badge variant={r.status === "Sent" ? "success" : "warning"} className="shrink-0 text-[10px]">
+                  <Badge variant={r.status === "Sent" ? "success" : "warning"} className="shrink-0 text-2xs">
                     {r.status === "Sent" ? "Sent" : "Draft"}
                   </Badge>
                 </button>

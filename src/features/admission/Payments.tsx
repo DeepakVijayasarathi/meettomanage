@@ -242,7 +242,6 @@ export default function AdmissionPayments() {
   return (
     <div>
       <PageHeader
-        eyebrow="Billing"
         title="Payment Tracking"
         description="Generate and share payment links with parents ahead of enrollment, and track how collection is trending."
       />

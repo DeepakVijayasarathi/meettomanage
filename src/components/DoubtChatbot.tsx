@@ -15,7 +15,7 @@ import {
 } from "@/api/chatbot";
 import { MOCK_CHAT_FAQS } from "@/data/chatbot";
 import { findBestFaqMatch, findSmallTalkReply } from "@/lib/chatbotMatch";
-import { useFixedButtonCollision } from "@/hooks/useFixedButtonCollision";
+import { TopbarAction } from "@/components/TopbarAction";
 import { cn } from "@/lib/utils";
 import type { Role } from "@/types";
 
@@ -90,10 +90,8 @@ export function DoubtChatbot({ role }: { role: Role }) {
   const [sending, setSending] = useState(false);
   const [faqs, setFaqs] = useState<ApiChatFaq[]>(MOCK_CHAT_FAQS);
 
-  const buttonRef = useRef<HTMLButtonElement>(null);
   const scrollRef = useRef<HTMLDivElement>(null);
 
-  const { coversContent, coversInteractive } = useFixedButtonCollision(buttonRef, [enabled, open]);
 
   // Widget visibility is a public setting (readable by any signed-in role without a
   // permission check), same pattern as FloatingNotes.
@@ -258,29 +256,18 @@ export function DoubtChatbot({ role }: { role: Role }) {
 
   return (
     <>
-      {/* Stacked directly above FloatingNotes' button in the same corner (not beside it) —
-          same right offset, bottom pushed up by that button's height plus a gap: 80px
-          (bottom-20) + 48px button + 12px gap ≈ 140px on mobile, 24px (bottom-6) + 48 + 12
-          ≈ 84px on larger screens. */}
-      <button
-        ref={buttonRef}
-        type="button"
+      <TopbarAction
         onClick={() => setOpen((v) => !v)}
-        className={cn(
-          "fixed bottom-[140px] right-4 z-50 flex h-10 w-10 items-center justify-center rounded-full border border-border bg-card text-primary shadow-md outline-none transition-colors hover:bg-accent hover:opacity-100 focus-visible:opacity-100 focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 sm:bottom-[84px] sm:right-6",
-          coversContent && !open && "opacity-30",
-          // See FloatingNotes' own comment: fading alone still swallowed clicks meant for an
-          // interactive control underneath (e.g. a table's pagination arrow) at any opacity.
-          coversInteractive && !open && "pointer-events-none"
-        )}
+        aria-expanded={open}
         aria-label={open ? "Close Ask a Doubt" : "Ask a doubt"}
+        title="Ask a doubt"
       >
-        <MessageCircleQuestion className="h-5 w-5" />
-      </button>
+        <MessageCircleQuestion className="h-[18px] w-[18px]" />
+      </TopbarAction>
 
       {open && (
         <Card
-          className="fixed bottom-[204px] right-4 z-50 flex flex-col overflow-hidden shadow-xl sm:bottom-[148px] sm:right-6"
+          className="fixed right-4 top-16 z-50 flex max-w-[calc(100vw-2rem)] flex-col overflow-hidden shadow-pop sm:right-6"
           style={{ width: PANEL_WIDTH }}
         >
           <div className="flex items-center justify-between gap-2 border-b border-border bg-muted/40 px-3 py-2">
@@ -304,7 +291,7 @@ export function DoubtChatbot({ role }: { role: Role }) {
                   {turn.text}
                 </div>
                 {turn.feedback === null && (
-                  <div className="flex items-center gap-2 px-0.5 text-[10px] text-muted-foreground">
+                  <div className="flex items-center gap-2 px-0.5 text-2xs text-muted-foreground">
                     <span>Helpful?</span>
                     <button type="button" onClick={() => void rate(turn, true)} aria-label="Mark as helpful" className="hover:text-success">
                       <ThumbsUp className="h-3 w-3" />
@@ -314,20 +301,20 @@ export function DoubtChatbot({ role }: { role: Role }) {
                     </button>
                   </div>
                 )}
-                {turn.feedback === true && <span className="px-0.5 text-[10px] text-success">Marked helpful</span>}
+                {turn.feedback === true && <span className="px-0.5 text-2xs text-success">Marked helpful</span>}
               </div>
             ))}
 
             {showSuggestions && (
               <div className="mt-1 flex flex-col gap-1.5">
-                <p className="px-0.5 text-[10px] font-medium text-muted-foreground">Common questions</p>
+                <p className="px-0.5 text-2xs font-medium text-muted-foreground">Common questions</p>
                 <div className="flex flex-wrap gap-1.5">
                   {faqs.slice(0, MAX_SUGGESTIONS).map((faq) => (
                     <button
                       key={faq.id}
                       type="button"
                       onClick={() => void send(faq.question)}
-                      className="rounded-full border border-border bg-card px-2.5 py-1 text-left text-[11px] text-foreground hover:border-primary hover:text-primary"
+                      className="rounded-full border border-border bg-card px-2.5 py-1 text-left text-2xs text-foreground hover:border-primary hover:text-primary"
                     >
                       {faq.question}
                     </button>

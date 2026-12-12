@@ -90,7 +90,6 @@ export default function TeacherStudents() {
   return (
     <div>
       <PageHeader
-        eyebrow="Teaching"
         title="My Students"
         description="Every child currently placed in one of your batches, with sessions remaining and attendance regularity."
       />

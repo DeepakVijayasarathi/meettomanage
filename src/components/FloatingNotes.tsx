@@ -7,7 +7,7 @@ import { apiEnabled } from "@/lib/api";
 import { getPublicSettings } from "@/api/settings";
 import { createNote, deleteNote, listMyNotes, updateNote, type ApiFloatingNote, type SaveFloatingNoteRequest } from "@/api/notes";
 import { cn } from "@/lib/utils";
-import { useFixedButtonCollision } from "@/hooks/useFixedButtonCollision";
+import { TopbarAction } from "@/components/TopbarAction";
 import type { Role } from "@/types";
 
 /** Must match the key the admin Settings & Branding → Widgets tab saves. */
@@ -70,7 +70,6 @@ export function FloatingNotes({ role }: { role: Role }) {
   });
   const dragState = useRef<{ startX: number; startY: number; originX: number; originY: number } | null>(null);
   const panelRef = useRef<HTMLDivElement>(null);
-  const buttonRef = useRef<HTMLButtonElement>(null);
 
   // Widget visibility is a public setting (readable by any signed-in role without a
   // permission check) so every portal can gate on it without hitting Settings.View.
@@ -123,15 +122,6 @@ export function FloatingNotes({ role }: { role: Role }) {
     localStorage.setItem(OPEN_KEY, open ? "1" : "0");
   }, [open]);
 
-  // Whatever a page reserves at its true bottom (see AppShell's main padding) only protects
-  // content once you're scrolled all the way down — a fixed-position button sits in the same
-  // screen pixels at every OTHER scroll position too, and whatever a page's own layout happens
-  // to put there gets visually covered regardless of padding. Confirmed live across mobile,
-  // tablet and desktop, on content nowhere near the end of any of those pages (a mid-scroll
-  // date on a user card, a payout figures card, a "full module access" card) — padding tuning
-  // can't fix that class of overlap, only detecting it at runtime and backing off can. Shared
-  // with DoubtChatbot via useFixedButtonCollision.
-  const { coversContent, coversInteractive } = useFixedButtonCollision(buttonRef, [enabled, open]);
 
   function persistPos(next: { x: number; y: number }) {
     setPos(next);
@@ -222,34 +212,19 @@ export function FloatingNotes({ role }: { role: Role }) {
 
   return (
     <>
-      {/* bottom-20 on mobile (vs. the sm:bottom-6 used everywhere else on desktop): extra
-          clearance on the tightest viewports, where a page's primary action button is most
-          likely to sit right at the visible bottom-right corner. Backs off toward transparent
-          (never fully gone — still discoverable/tappable) instead of full opacity whenever the
-          collision check above finds real content under it, since no static amount of page
-          padding can protect content that isn't at the very end of the page. When what's
-          underneath is specifically interactive (a table's pagination arrow, a row's own
-          button) — not just plain text — pointer-events also drops so the click actually
-          reaches it; fading alone still left this button, at any opacity, permanently
-          swallowing clicks meant for whatever real control sat under it. */}
-      <button
-        ref={buttonRef}
-        type="button"
+      <TopbarAction
         onClick={() => setOpen((v) => !v)}
-        className={cn(
-          "fixed bottom-20 right-4 z-50 flex h-10 w-10 items-center justify-center rounded-full border border-border bg-card text-primary shadow-md outline-none transition-colors hover:bg-accent hover:opacity-100 focus-visible:opacity-100 focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 sm:bottom-6 sm:right-6",
-          coversContent && !open && "opacity-30",
-          coversInteractive && !open && "pointer-events-none"
-        )}
+        aria-expanded={open}
         aria-label={open ? "Close my notes" : "Open my notes"}
+        title="My notes"
       >
-        <StickyNote className="h-5 w-5" />
-      </button>
+        <StickyNote className="h-[18px] w-[18px]" />
+      </TopbarAction>
 
       {open && (
         <Card
           ref={panelRef}
-          className={cn("fixed z-50 flex flex-col overflow-hidden shadow-xl", !pos && "bottom-36 right-4 sm:bottom-[88px] sm:right-6")}
+          className={cn("fixed z-50 flex flex-col overflow-hidden shadow-pop", !pos && "right-4 top-16 sm:right-6")}
           style={{ width: PANEL_WIDTH, ...(pos ? { left: pos.x, top: pos.y } : {}) }}
         >
           <div className="flex items-center justify-between gap-2 border-b border-border bg-muted/40 px-3 py-2">

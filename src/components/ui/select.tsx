@@ -17,14 +17,14 @@ const SelectTrigger = React.forwardRef<
       // data-[placeholder] matches Input's placeholder:text-muted-foreground — without it an
       // empty select renders its placeholder in full foreground color, indistinguishable from
       // an actually-chosen value.
-      "flex h-10 w-full items-center justify-between rounded-lg border border-input bg-background px-3 py-2 text-sm shadow-sm transition-colors hover:border-primary/40 focus:outline-none focus:ring-2 focus:ring-ring disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:border-input data-[placeholder]:text-muted-foreground [&>span]:line-clamp-1",
+      "flex h-10 w-full items-center justify-between rounded-lg gap-2 border border-input bg-card px-3 py-2 text-sm shadow-soft transition-[border-color,box-shadow] hover:border-foreground/25 focus:border-primary focus:outline-none focus:ring-[3px] focus:ring-ring/20 aria-[invalid=true]:border-destructive disabled:cursor-not-allowed disabled:bg-muted disabled:opacity-60 disabled:hover:border-input data-[placeholder]:text-muted-foreground [&>span]:line-clamp-1",
       className
     )}
     {...props}
   >
     {children}
     <SelectPrimitive.Icon asChild>
-      <ChevronDown className="h-4 w-4 opacity-50" />
+      <ChevronDown className="h-4 w-4 shrink-0 opacity-50" />
     </SelectPrimitive.Icon>
   </SelectPrimitive.Trigger>
 ));

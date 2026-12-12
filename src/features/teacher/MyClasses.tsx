@@ -247,7 +247,6 @@ export default function TeacherMyClasses() {
       <PageHeader
         title="My Classes"
         description="All your scheduled, live, completed and past sessions in one place."
-        eyebrow="Teaching"
         actions={<CalendarSyncButton />}
       />
 

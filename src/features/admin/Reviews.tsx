@@ -80,7 +80,7 @@ const STARS = (rating: number) =>
   Array.from({ length: 5 }, (_, i) => (
     <Star
       key={i}
-      className={`h-4 w-4 ${i < rating ? "text-amber-400 fill-amber-400" : "text-gray-300"}`}
+      className={`h-4 w-4 ${i < rating ? "text-warning fill-amber-400" : "text-gray-300"}`}
     />
   ));
 
@@ -186,7 +186,7 @@ export default function AdminReviews() {
               disabled={busyId === row.id}
               title="Delete"
             >
-              <Trash2 className="h-3.5 w-3.5 text-red-500" />
+              <Trash2 className="h-3.5 w-3.5 text-destructive" />
             </Button>
           </div>
         ),

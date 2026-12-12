@@ -565,7 +565,6 @@ export default function AdminResources() {
   return (
     <div>
       <PageHeader
-        eyebrow="Content Library"
         title="Content & Resources"
         description="Upload once into folders, then share a whole folder with as many batches or parents as you need."
         actions={

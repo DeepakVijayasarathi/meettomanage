@@ -73,7 +73,6 @@ export default function MarketingChats() {
   return (
     <div>
       <PageHeader
-        eyebrow="Marketing"
         title="Chats"
         description="Every conversation visitors had with the website's AI assistant — what prospects ask, where they came from, and who booked a demo."
       />
@@ -162,7 +161,7 @@ export default function MarketingChats() {
                       <span className={cn("mt-1 flex h-7 w-7 shrink-0 items-center justify-center rounded-full", visitor ? "bg-primary/10 text-primary" : "bg-muted text-muted-foreground")}>
                         {visitor ? <User className="h-4 w-4" /> : <Bot className="h-4 w-4" />}
                       </span>
-                      <div className={cn("max-w-[80%] whitespace-pre-wrap rounded-2xl px-3 py-2 text-sm", visitor ? "bg-primary text-primary-foreground" : "bg-muted text-foreground")}>
+                      <div className={cn("max-w-[80%] whitespace-pre-wrap rounded-xl px-3 py-2 text-sm", visitor ? "bg-primary text-primary-foreground" : "bg-muted text-foreground")}>
                         {m.text}
                       </div>
                     </div>

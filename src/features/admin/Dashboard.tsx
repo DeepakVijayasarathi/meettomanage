@@ -33,7 +33,7 @@ import {
   Legend,
   ResponsiveContainer,
 } from "recharts";
-import { PageHeader } from "@/components/PageHeader";
+import { PageHeader, SectionHeader } from "@/components/PageHeader";
 import { PayoutApprovalsBanner } from "@/components/PayoutApprovalsBanner";
 import { PersonalMeetingButton } from "@/components/PersonalMeetingButton";
 import { KpiCard } from "@/components/KpiCard";
@@ -97,7 +97,7 @@ interface DashboardKpi {
   value: string;
   icon: LucideIcon;
   tone: "primary" | "success" | "warning" | "destructive" | "neutral";
-  trend?: { value: number; label?: string };
+  trend?: { value: number; label?: string; lowerIsBetter?: boolean };
   /** Supporting line under the value; falls back to the first-run "No activity yet". */
   detail?: string;
 }
@@ -124,6 +124,11 @@ function TruncatedCategoryTick({
       {text}
     </text>
   );
+}
+
+function greeting() {
+  const hour = new Date().getHours();
+  return hour < 12 ? "Good morning" : hour < 17 ? "Good afternoon" : "Good evening";
 }
 
 export default function AdminDashboard() {
@@ -218,7 +223,7 @@ export default function AdminDashboard() {
     // No attendance aggregate in the dashboard API yet (placeholder 0) -- "0%" would read as "nobody attends".
     { label: "Attendance Rate", value: usingApi ? "—" : formatPercent(kpis.attendanceRate), detail: usingApi ? "not available yet" : undefined, icon: CalendarCheck2, tone: "success", trend: usingApi ? undefined : { value: 1.5, label: "vs last month" } },
     { label: "Renewal Rate", value: formatPercent(kpis.renewalRate), icon: RefreshCw, tone: "success", trend: usingApi ? undefined : { value: -0.8, label: "vs last month" } },
-    { label: "Refund Rate", value: formatPercent(kpis.refundRate, 1), icon: Undo2, tone: "destructive", trend: usingApi ? undefined : { value: 0.4, label: "vs last month" } },
+    { label: "Refund Rate", value: formatPercent(kpis.refundRate, 1), icon: Undo2, tone: "destructive", trend: usingApi ? undefined : { value: 0.4, label: "vs last month", lowerIsBetter: true } },
     // With the API this is completed sessions per active teacher over the last 30 days (a count), not a percentage.
     { label: usingApi ? "Sessions per Teacher" : "Teacher Utilization", value: usingApi ? formatNumber(kpis.teacherUtilization) : formatPercent(kpis.teacherUtilization), detail: usingApi ? "completed, last 30 days" : undefined, icon: ClipboardCheck, tone: "neutral", trend: usingApi ? undefined : { value: -1.2, label: "vs last month" } },
     { label: "Batch Occupancy", value: formatPercent(kpis.batchOccupancy), icon: LayoutGrid, tone: "neutral", trend: usingApi ? undefined : { value: 2.9, label: "vs last month" } },
@@ -227,14 +232,14 @@ export default function AdminDashboard() {
   return (
     <div>
       <PageHeader
-        eyebrow="Overview"
-        title="Admin Dashboard"
-        description={`A real-time snapshot of enrollment, revenue and academic operations across ${brand.name}.`}
+        eyebrow={new Date().toLocaleDateString("en-IN", { weekday: "long", day: "numeric", month: "long" })}
+        title={greeting()}
+        description={`Here is how ${brand.name} is doing today.`}
         actions={<PersonalMeetingButton />}
       />
       <PayoutApprovalsBanner />
 
-      <AdminCommandCenter academyName={brand.name} />
+      <AdminCommandCenter />
 
       <AdminOperationalPulse
         sessionsToday={todaySessions.length}
@@ -260,9 +265,9 @@ export default function AdminDashboard() {
 
       <GettingStarted onVisibility={setChecklistShown} />
       {isFreshAccount && !checklistShown && (
-        <div className="mb-6 flex flex-col gap-4 rounded-xl border border-primary/20 bg-primary/5 p-5 sm:flex-row sm:items-center sm:justify-between">
+        <div className="mb-6 flex flex-col gap-4 rounded-xl border border-border bg-card p-5 shadow-card sm:flex-row sm:items-center sm:justify-between">
           <div className="flex items-start gap-3">
-            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-primary ring-4 ring-primary/5">
+            <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary">
               <Rocket className="h-5 w-5" />
             </span>
             <div>
@@ -286,8 +291,8 @@ export default function AdminDashboard() {
 
       {/* Primary KPI tier — growth & revenue, given the most visual weight on the page */}
       <section>
-        <div className="mb-3"><h2 className="font-display text-base font-bold tracking-tight">Growth &amp; revenue</h2><p className="mt-0.5 text-xs text-muted-foreground">Headline business volume and current-month collections.</p></div>
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        <SectionHeader title="Growth and revenue" />
+        <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
           {primaryKpis.map((kpi) => (
             <KpiCard
               key={kpi.label}
@@ -307,8 +312,8 @@ export default function AdminDashboard() {
 
       {/* Secondary KPI tier — rates and quality signals, deliberately more compact */}
       <section className="mt-6">
-        <div className="mb-3"><h2 className="font-display text-base font-bold tracking-tight">Performance &amp; quality</h2><p className="mt-0.5 text-xs text-muted-foreground">Conversion, retention, delivery efficiency, and capacity signals.</p></div>
-        <div className="grid grid-cols-2 gap-4 sm:grid-cols-3">
+        <SectionHeader title="Performance and quality" />
+        <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4 xl:grid-cols-6">
           {secondaryKpis.map((kpi) => (
             <KpiCard
               key={kpi.label}

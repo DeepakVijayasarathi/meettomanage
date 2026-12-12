@@ -322,7 +322,6 @@ export default function DemoRequests() {
   return (
     <div>
       <PageHeader
-        eyebrow="Marketing"
         title="Leads"
         actions={<div className="flex flex-wrap gap-2">{me.canWrite && <><Button onClick={() => setAddOpen(true)}><Plus className="h-4 w-4" />Add lead</Button><Button variant="outline" onClick={() => setImportOpen(true)}><FileUp className="h-4 w-4" />Import CSV</Button></>}<Button variant={archivedOnly ? "default" : "outline"} onClick={() => { setArchivedOnly(v => !v); setPage(1); }}><Archive className="h-4 w-4" />{archivedOnly ? "Active leads" : "Archive"}</Button><Button variant="outline" onClick={exportCsv}><Download className="h-4 w-4" />Export CSV</Button></div>}
         description={me.role === "Sales" ? "Your leads and unassigned ones: website enquiries, chat bookings, imports and leads added by hand." : "Every academy that may buy Meet to Manage: website enquiries, chat bookings, imports and leads added by hand."}
@@ -339,7 +338,7 @@ export default function DemoRequests() {
 
       {actionError && <InlineAlert variant="warning" className="mb-4">{actionError}</InlineAlert>}
 
-      <div className="sticky top-16 z-30 mb-4 rounded-xl border bg-background/95 shadow-sm backdrop-blur supports-[backdrop-filter]:bg-background/85">
+      <div className="sticky top-16 z-30 mb-4 rounded-xl border bg-background/95 shadow-soft backdrop-blur supports-[backdrop-filter]:bg-background/85">
         <div className="flex flex-col gap-2 p-2.5 xl:flex-row xl:items-center">
         <div className="relative w-full xl:w-80 xl:shrink-0"><Search className="absolute left-3 top-2.5 h-4 w-4 text-muted-foreground" /><Input value={search} onChange={(e) => { setSearch(e.target.value); setPage(1); }} className="h-9 border-transparent bg-muted/70 pl-9 focus-visible:border-input focus-visible:bg-background" placeholder="Search leads…" /></div>
         <div className="flex min-w-0 flex-1 flex-wrap items-center gap-1.5">

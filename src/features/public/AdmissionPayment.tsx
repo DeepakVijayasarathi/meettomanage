@@ -61,7 +61,7 @@ export default function AdmissionPayment() {
 
   return (
     <div className="theme-light-scope flex min-h-screen items-center justify-center bg-brand-cream px-6 py-10">
-      <div className="w-full max-w-md rounded-3xl bg-white p-8 shadow-[0_24px_70px_-24px_rgba(43,32,20,0.22)] ring-1 ring-brand-ink/[0.04]">
+      <div className="w-full max-w-md rounded-xl bg-white p-8 shadow-[0_24px_70px_-24px_rgba(43,32,20,0.22)] ring-1 ring-brand-ink/[0.04]">
         <Logo className="mb-6 justify-center" />
 
         {loadError ? (
@@ -95,7 +95,7 @@ export default function AdmissionPayment() {
             </h2>
             <p className="mt-1.5 text-center text-sm text-brand-ink/70">Hello {details.parentName}, here is your payment summary.</p>
 
-            <dl className="mt-5 divide-y divide-brand-ink/10 rounded-2xl bg-brand-cream/60 text-sm">
+            <dl className="mt-5 divide-y divide-brand-ink/10 rounded-xl bg-brand-cream/60 text-sm">
               <div className="flex items-center justify-between gap-3 px-4 py-3">
                 <dt className="text-brand-ink/70">Course</dt>
                 <dd className="text-right font-semibold text-brand-ink">{details.courseName}</dd>
@@ -110,7 +110,7 @@ export default function AdmissionPayment() {
             <FeeDisclaimer className="mt-2 !text-brand-ink/60" />
 
             {termsRequired && (
-            <div className="mt-5 rounded-2xl border border-brand-ink/10 p-4">
+            <div className="mt-5 rounded-xl border border-brand-ink/10 p-4">
               <p className="flex items-center gap-2 text-sm font-semibold text-brand-ink">
                 <ShieldCheck className="h-4 w-4 text-brand-green" /> Terms &amp; Conditions
               </p>

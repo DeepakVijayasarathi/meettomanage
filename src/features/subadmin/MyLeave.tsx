@@ -97,7 +97,6 @@ export default function MyLeave({ approverLabel = "Admin" }: { approverLabel?: s
   return (
     <div>
       <PageHeader
-        eyebrow="Leave"
         title="My Leave"
         description={`Apply for leave whenever you need it — there's no minimum notice. ${approverLabel} reviews every request.`}
         actions={

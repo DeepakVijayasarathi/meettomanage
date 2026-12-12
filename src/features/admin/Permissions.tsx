@@ -88,7 +88,6 @@ export default function AdminPermissions() {
   return (
     <div>
       <PageHeader
-        eyebrow="Access Control"
         title="Roles & Permissions"
         description="Manage every module — and the real menus each one controls — per relationship manager, and maintain reusable role presets that also drive Teacher, Parent and Admission Team access."
       />
@@ -104,7 +103,7 @@ export default function AdminPermissions() {
           <TabsTrigger value="access-requests" className="gap-1.5">
             <Mail className="h-4 w-4" /> Access Requests
             {pendingRequestCount > 0 && (
-              <span className="ml-1 flex h-5 min-w-5 items-center justify-center rounded-full bg-destructive px-1 text-[11px] font-bold text-destructive-foreground">
+              <span className="ml-1 flex h-5 min-w-5 items-center justify-center rounded-full bg-destructive px-1 text-2xs font-bold text-destructive-foreground">
                 {pendingRequestCount}
               </span>
             )}
@@ -309,7 +308,7 @@ function SubAdminMatrix({ menusByModule, modules }: MenusByModuleProp) {
         {subAdmins.map((s) => (
           <TabsTrigger key={s.id} value={s.id} className="gap-2">
             <Avatar className="h-5 w-5">
-              <AvatarFallback style={initialsStyle(s.avatarColor)} className={cn(INITIALS_TEXT, "text-[10px]")}>
+              <AvatarFallback style={initialsStyle(s.avatarColor)} className={cn(INITIALS_TEXT, "text-2xs")}>
                 {getInitials(s.name)}
               </AvatarFallback>
             </Avatar>
@@ -620,7 +619,7 @@ function RolePresets({ menusByModule, modules, reloadModules }: MenusByModulePro
               )}
             >
               {role.displayName}
-              {role.isSystem && <span className="ml-1.5 text-[10px] uppercase opacity-60">system</span>}
+              {role.isSystem && <span className="ml-1.5 text-2xs uppercase opacity-60">system</span>}
             </button>
           ))}
           {isNew && (
@@ -831,7 +830,7 @@ function ModuleCatalogCard({
               )}
             >
               {m.label}
-              {m.isSystem && <span className="text-[10px] uppercase opacity-60">built-in</span>}
+              {m.isSystem && <span className="text-2xs uppercase opacity-60">built-in</span>}
               {!m.isSystem && (
                 <button
                   type="button"

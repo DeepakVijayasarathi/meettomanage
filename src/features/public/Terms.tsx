@@ -19,7 +19,7 @@ export default function Terms() {
 
   return (
     <div className="theme-light-scope min-h-screen bg-brand-cream px-4 py-10">
-      <article className="mx-auto w-full max-w-3xl rounded-3xl bg-white p-6 shadow-[0_24px_70px_-24px_rgba(43,32,20,0.22)] ring-1 ring-brand-ink/[0.04] sm:p-10">
+      <article className="mx-auto w-full max-w-3xl rounded-xl bg-white p-6 shadow-[0_24px_70px_-24px_rgba(43,32,20,0.22)] ring-1 ring-brand-ink/[0.04] sm:p-10">
         <Logo className="mb-6 justify-center" />
         <h1 style={{ fontFamily: HEADLINE_FONT }} className="text-center text-2xl font-semibold tracking-tight text-brand-ink sm:text-3xl">
           Terms &amp; Conditions and Refund Policy
@@ -56,7 +56,7 @@ export default function Terms() {
           ))}
         </ol>
 
-        <section className="mt-10 rounded-2xl bg-brand-cream/60 p-5 text-sm leading-relaxed text-brand-ink/80">
+        <section className="mt-10 rounded-xl bg-brand-cream/60 p-5 text-sm leading-relaxed text-brand-ink/80">
           <h2 style={{ fontFamily: HEADLINE_FONT }} className="text-lg font-semibold text-brand-ink">
             Contact
           </h2>

@@ -168,7 +168,7 @@ export function TimezoneMismatchBanner() {
   return (
     <div
       role="status"
-      className="relative mb-5 flex flex-col gap-3 rounded-2xl border border-primary/15 bg-primary/[0.04] p-4 pr-10 shadow-sm sm:flex-row sm:items-start sm:gap-4"
+      className="relative mb-5 flex flex-col gap-3 rounded-xl border border-primary/15 bg-primary/[0.04] p-4 pr-10 shadow-soft sm:flex-row sm:items-start sm:gap-4"
     >
       <button
         type="button"

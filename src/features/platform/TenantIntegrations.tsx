@@ -44,8 +44,8 @@ export default function TenantIntegrations({ tenantId, token }: { tenantId: stri
   if (loading) return <div role="status" className="flex items-center gap-3 p-8 text-muted-foreground"><Loader2 className="h-5 w-5 animate-spin" />Loading integrations…</div>;
   return <div>
     <div className="border-b p-5"><h2 className="font-semibold">Integrations</h2><p className="mt-1 text-xs text-muted-foreground">Email, payment gateways and other services configured for this tenant. They hold live credentials — double-check before saving.</p></div>
-    {error && <p role="alert" className="m-5 rounded-xl bg-red-50 p-4 text-sm text-red-800">{error}</p>}
-    {notice && <p role="status" className="m-5 flex items-center gap-2 rounded-xl bg-green-50 p-4 text-sm text-green-800"><CheckCircle2 className="h-4 w-4" />{notice}</p>}
+    {error && <p role="alert" className="m-5 rounded-xl bg-destructive/10 p-4 text-sm text-destructive">{error}</p>}
+    {notice && <p role="status" className="m-5 flex items-center gap-2 rounded-xl bg-success/10 p-4 text-sm text-success"><CheckCircle2 className="h-4 w-4" />{notice}</p>}
     <div className="divide-y">
       {items.map(item => <div key={item.id} className="space-y-3 p-5">
         <div className="flex flex-wrap items-center justify-between gap-3">

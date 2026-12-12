@@ -118,7 +118,6 @@ export default function AdmissionConversion() {
   return (
     <div>
       <PageHeader
-        eyebrow="Pipeline"
         title="Conversion Board"
         description="Move leads through the pipeline as conversations progress. Drag isn't required — use the move menu on each card."
       />

@@ -25,7 +25,7 @@ class MarketingConsoleErrorBoundary extends Component<{ children: ReactNode }> {
             <p className="mb-3 text-sm text-muted-foreground">{this.state.error.message}</p>
             <pre className="mb-4 overflow-auto rounded-lg bg-destructive/10 p-3 text-left text-xs text-destructive/80">{this.state.error.stack}</pre>
             <p className="text-xs text-muted-foreground">URL: {window.location.href}</p>
-            <Button onClick={() => window.location.reload()} className="mt-3"><RefreshCw className="mr-2 h-4 w-4" />Reload page</Button>
+            <Button onClick={() => window.location.reload()} className="mt-3"><RefreshCw className="h-4 w-4" />Reload page</Button>
           </div>
         </div>
       );

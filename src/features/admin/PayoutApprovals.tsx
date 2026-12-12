@@ -143,7 +143,6 @@ export default function PayoutApprovals() {
   return (
     <div>
       <PageHeader
-        eyebrow="Payroll"
         title="Payout Approvals"
         description="Classes that ended before their scheduled duration. Decide whether each one is paid in full, partially, or not at all — the teacher's payout can't be finalized until you do."
       />

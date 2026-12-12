@@ -159,16 +159,15 @@ export default function HomeworkManager({ scope }: { scope: "teacher" | "staff" 
     { key: "dueAtUtc", header: "Due", sortable: true, accessor: (a) => a.dueAtUtc ?? "", render: (a) => <span className="text-sm text-muted-foreground">{a.dueAtUtc ? formatDate(a.dueAtUtc, "datetime") : "—"}</span> },
     { key: "status", header: "Progress", render: (a) => { const s = statusOf(a); return <Badge variant={s.tone}>{s.label}</Badge>; } },
     { key: "averageMarks", header: "Average", accessor: (a) => a.averageMarks ?? -1, sortable: true, render: (a) => <span className="text-sm">{a.averageMarks == null ? "—" : `${a.averageMarks}${a.maxMarks ? ` / ${a.maxMarks}` : ""}`}</span> },
-    { key: "open", header: "", render: (a) => <Button size="sm" variant="outline" onClick={() => setOpenId(a.id)} aria-label={`View ${a.title}`}><Eye className="mr-1.5 h-3.5 w-3.5" />View</Button> },
+    { key: "open", header: "", render: (a) => <Button size="sm" variant="outline" onClick={() => setOpenId(a.id)} aria-label={`View ${a.title}`}><Eye className="h-3.5 w-3.5" />View</Button> },
   ];
 
   return (
     <div>
       <PageHeader
-        eyebrow="Teaching"
         title="Homework & Tests"
         description={scope === "teacher" ? "Set work for your batches, check what students hand in and share test results." : "Homework and tests across every batch."}
-        actions={<Button onClick={() => setForm(emptyForm(batchFilter === ALL ? batches[0]?.id ?? "" : batchFilter))} disabled={!batches.length}><Plus className="mr-1.5 h-4 w-4" />Set homework or test</Button>}
+        actions={<Button onClick={() => setForm(emptyForm(batchFilter === ALL ? batches[0]?.id ?? "" : batchFilter))} disabled={!batches.length}><Plus className="h-4 w-4" />Set homework or test</Button>}
       />
 
       <div className="mb-6 grid grid-cols-1 gap-4 sm:grid-cols-3">
@@ -256,7 +255,7 @@ export default function HomeworkManager({ scope }: { scope: "teacher" | "staff" 
                         <p className="mt-1 text-xs text-muted-foreground">Creates an editable title and clear instructions from the topic. Nothing is published until you choose Set work.</p>
                       </div>
                       <Button type="button" size="sm" variant="outline" onClick={draftWithAi} disabled={drafting || form.topic.trim().length < 2}>
-                        <Sparkles className="mr-1.5 h-4 w-4" />{drafting ? "Drafting…" : form.title || form.instructions ? "Improve with AI" : "Draft with AI"}
+                        <Sparkles className="h-4 w-4" />{drafting ? "Drafting…" : form.title || form.instructions ? "Improve with AI" : "Draft with AI"}
                       </Button>
                     </div>
                   </div>
@@ -339,12 +338,12 @@ function AssignmentDetailDialog({ id, onClose, onChanged, onEdit }: { id: string
             </DialogHeader>
             {detail.instructions && <p className="whitespace-pre-wrap rounded-lg bg-muted/50 p-3 text-sm">{detail.instructions}</p>}
             <div className="flex flex-wrap gap-2">
-              {detail.attachmentFileName && <Button size="sm" variant="outline" onClick={() => downloadAssignmentAttachment(detail)}><Download className="mr-1.5 h-4 w-4" />{detail.attachmentFileName}</Button>}
-              <Button size="sm" variant="outline" onClick={() => onEdit(detail)}><Pencil className="mr-1.5 h-4 w-4" />Edit</Button>
+              {detail.attachmentFileName && <Button size="sm" variant="outline" onClick={() => downloadAssignmentAttachment(detail)}><Download className="h-4 w-4" />{detail.attachmentFileName}</Button>}
+              <Button size="sm" variant="outline" onClick={() => onEdit(detail)}><Pencil className="h-4 w-4" />Edit</Button>
               {detail.kind === "Test" && !detail.resultsReleasedAtUtc && (
-                <Button size="sm" onClick={() => act(() => releaseResults(detail.id), "Results released to families")}><Megaphone className="mr-1.5 h-4 w-4" />Release results</Button>
+                <Button size="sm" onClick={() => act(() => releaseResults(detail.id), "Results released to families")}><Megaphone className="h-4 w-4" />Release results</Button>
               )}
-              <Button size="sm" variant="ghost" className="text-destructive" onClick={remove}><Trash2 className="mr-1.5 h-4 w-4" />Delete</Button>
+              <Button size="sm" variant="ghost" className="text-destructive" onClick={remove}><Trash2 className="h-4 w-4" />Delete</Button>
             </div>
 
             <div className="divide-y rounded-lg border">
@@ -381,14 +380,14 @@ function SubmissionRow({ submission: s, assignment, onSave }: {
         </div>
         {s.answerText && <p className="mt-1 whitespace-pre-wrap text-sm text-muted-foreground">{s.answerText}</p>}
         {s.attachmentFileName && (
-          <Button size="sm" variant="link" className="h-auto px-0" onClick={() => downloadSubmissionFile(s)}><FileUp className="mr-1 h-3.5 w-3.5" />{s.attachmentFileName}</Button>
+          <Button size="sm" variant="link" className="h-auto px-0" onClick={() => downloadSubmissionFile(s)}><FileUp className="h-3.5 w-3.5" />{s.attachmentFileName}</Button>
         )}
       </div>
       <div className="flex flex-wrap items-end gap-2 md:w-[360px]">
         <Input aria-label={`Marks for ${s.childName}`} className="w-20" type="number" min={0} max={assignment.maxMarks ?? undefined} step="0.5" placeholder="Marks" value={marks} disabled={locked} onChange={(e) => setMarks(e.target.value)} />
         <Input aria-label={`Feedback for ${s.childName}`} className="min-w-0 flex-1" placeholder="Feedback" maxLength={2000} value={feedback} disabled={locked} onChange={(e) => setFeedback(e.target.value)} />
         <Button size="sm" disabled={locked} onClick={() => onSave({ marks: marks.trim() ? Number(marks) : null, feedback: feedback.trim() || null }, `${s.childName} graded`)}>
-          <BookOpenCheck className="mr-1 h-4 w-4" />Save
+          <BookOpenCheck className="h-4 w-4" />Save
         </Button>
         {s.status !== "Excused" && !locked && (
           <Button size="sm" variant="ghost" onClick={() => onSave({ excused: true, feedback: feedback.trim() || null }, `${s.childName} excused`)}>Excuse</Button>

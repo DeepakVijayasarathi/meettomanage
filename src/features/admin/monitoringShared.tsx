@@ -81,7 +81,7 @@ export function StatTile({
             the actual reading, which defeats the point of a stat tile. Wrap instead. */}
         <p className="line-clamp-2 text-xs font-medium text-muted-foreground">{label}</p>
         <p className={cn("mt-0.5 break-words text-base font-bold tracking-tight", t.value)}>{value}</p>
-        {detail && <p className="mt-0.5 line-clamp-2 text-[11px] text-muted-foreground">{detail}</p>}
+        {detail && <p className="mt-0.5 line-clamp-2 text-2xs text-muted-foreground">{detail}</p>}
       </div>
     </div>
   );
@@ -99,7 +99,7 @@ export function ResourceGauge({ icon: Icon, label, percent, detail }: { icon: ty
         <span className="font-semibold text-foreground">{Math.round(percent)}%</span>
       </div>
       <Progress value={Math.min(100, percent)} aria-label={label} indicatorClassName={TONE_BAR_CLASS[tone]} />
-      <p className="mt-1 text-[11px] text-muted-foreground">{detail}</p>
+      <p className="mt-1 text-2xs text-muted-foreground">{detail}</p>
     </div>
   );
 }
@@ -223,7 +223,7 @@ export function TrendSparkline({ gradientId, data, label, color }: { gradientId:
     return (
       <div>
         <p className="mb-1 text-xs font-medium text-muted-foreground">{label} · last hour</p>
-        <div className="flex h-[70px] items-center justify-center rounded-lg bg-muted/30 text-[11px] text-muted-foreground">Not enough data yet</div>
+        <div className="flex h-[70px] items-center justify-center rounded-lg bg-muted/30 text-2xs text-muted-foreground">Not enough data yet</div>
       </div>
     );
   }
@@ -269,7 +269,7 @@ export function CapacityForecastLine({ forecast, className }: { forecast: Capaci
 
   if (!forecast.isFilling || forecast.daysUntilFull === null) {
     return (
-      <p className={cn("flex items-center gap-1.5 text-[11px] text-muted-foreground", className)}>
+      <p className={cn("flex items-center gap-1.5 text-2xs text-muted-foreground", className)}>
         <TrendingUp className="h-3 w-3 text-success" />
         Disk usage stable — not trending toward full.
       </p>
@@ -280,7 +280,7 @@ export function CapacityForecastLine({ forecast, className }: { forecast: Capaci
   const tone = days <= 7 ? "text-destructive" : days <= 30 ? "text-warning-foreground" : "text-muted-foreground";
 
   return (
-    <p className={cn("flex items-center gap-1.5 text-[11px] font-medium", tone, className)}>
+    <p className={cn("flex items-center gap-1.5 text-2xs font-medium", tone, className)}>
       <TrendingDown className="h-3 w-3" />
       At current growth ({Math.abs(forecast.trendGbPerDay).toFixed(2)} GB/day), disk full in ~{Math.round(days)} day{Math.round(days) === 1 ? "" : "s"}.
     </p>

@@ -558,7 +558,7 @@ export function PayNowModal({ open, onOpenChange, amount, invoiceLabel, invoiceI
             >
               {status === "processing" ? "Processing…" : `Pay ${formatCurrency(payAmount)}`}
             </Button>
-            <p className="text-center text-[11px] text-muted-foreground">
+            <p className="text-center text-2xs text-muted-foreground">
               {liveFlow ? "Secured, encrypted payment via the centre's payment gateway." : "Secured, encrypted payment · This is a demo checkout."}
             </p>
           </>

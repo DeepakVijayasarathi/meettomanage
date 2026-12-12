@@ -62,7 +62,7 @@ function CodeBlock({ code, lang }: { code: string; lang: string }) {
   const [copied, setCopied] = useState(false);
   return (
     <div className="my-2 overflow-hidden rounded-xl border bg-muted/50">
-      <div className="flex items-center justify-between border-b bg-muted px-3 py-1 text-[11px] text-muted-foreground">
+      <div className="flex items-center justify-between border-b bg-muted px-3 py-1 text-2xs text-muted-foreground">
         <span>{lang || "code"}</span>
         <button
           className="flex items-center gap-1 hover:text-foreground"
@@ -339,11 +339,11 @@ export default function AiWorkspace() {
     >
       <Icon className={cn("mt-0.5 h-4 w-4 shrink-0", on ? (danger ? "text-destructive" : "text-primary") : "text-muted-foreground")} />
       <span className="min-w-0">
-        <span className="flex items-center gap-1.5 text-[13px] font-medium">
+        <span className="flex items-center gap-1.5 text-sm font-medium">
           {label}
-          <span className={cn("rounded-full px-1.5 text-[10px] font-semibold uppercase", on ? (danger ? "bg-destructive text-destructive-foreground" : "bg-primary text-primary-foreground") : "bg-muted text-muted-foreground")}>{on ? "On" : "Off"}</span>
+          <span className={cn("rounded-full px-1.5 text-2xs font-semibold uppercase", on ? (danger ? "bg-destructive text-destructive-foreground" : "bg-primary text-primary-foreground") : "bg-muted text-muted-foreground")}>{on ? "On" : "Off"}</span>
         </span>
-        <span className="block text-[11px] leading-snug text-muted-foreground">{hint}</span>
+        <span className="block text-2xs leading-snug text-muted-foreground">{hint}</span>
       </span>
     </button>
   );
@@ -359,7 +359,7 @@ export default function AiWorkspace() {
           <MitoAvatar size={28} />
           <div className="min-w-0">
             <p className="text-sm font-semibold leading-tight text-foreground">Mito</p>
-            <p className="text-[11px] leading-tight text-muted-foreground">AI assistant</p>
+            <p className="text-2xs leading-tight text-muted-foreground">AI assistant</p>
           </div>
         </div>
 
@@ -370,23 +370,23 @@ export default function AiWorkspace() {
         </div>
 
         <div className="px-3 pb-2">
-          <p className="mb-1 px-2 text-[11px] font-medium uppercase tracking-wide text-muted-foreground">Create</p>
+          <p className="mb-1 px-2 text-2xs font-medium uppercase tracking-wide text-muted-foreground">Create</p>
           {CREATE.map((c) => (
-            <button key={c.label} disabled={busy || notReady} onClick={() => send(c.prompt)} className="flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-left text-[13px] text-foreground transition-colors hover:bg-muted disabled:opacity-50">
+            <button key={c.label} disabled={busy || notReady} onClick={() => send(c.prompt)} className="flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-left text-sm text-foreground transition-colors hover:bg-muted disabled:opacity-50">
               <c.icon className="h-4 w-4 text-muted-foreground" /> {c.label}
             </button>
           ))}
         </div>
 
         <div className="min-h-0 flex-1 overflow-hidden px-3">
-          <p className="mb-1 px-2 text-[11px] font-medium uppercase tracking-wide text-muted-foreground">Recent</p>
+          <p className="mb-1 px-2 text-2xs font-medium uppercase tracking-wide text-muted-foreground">Recent</p>
           {recent.length === 0 ? (
             <p className="px-2 text-xs text-muted-foreground">No conversations yet.</p>
           ) : (
             <ul>
               {recent.map((c) => (
                 <li key={c.id} className="group flex items-center">
-                  <button onClick={() => openChat(c)} title={c.title} className={cn("flex min-w-0 flex-1 items-center gap-2 rounded-md px-2 py-1.5 text-left text-[13px] transition-colors hover:bg-muted", c.id === activeId && "bg-muted font-medium")}>
+                  <button onClick={() => openChat(c)} title={c.title} className={cn("flex min-w-0 flex-1 items-center gap-2 rounded-md px-2 py-1.5 text-left text-sm transition-colors hover:bg-muted", c.id === activeId && "bg-muted font-medium")}>
                     <MessageSquare className="h-3.5 w-3.5 shrink-0 text-muted-foreground" />
                     <span className="truncate">{c.title}</span>
                   </button>
@@ -400,10 +400,10 @@ export default function AiWorkspace() {
         </div>
 
         <div className="border-t p-2">
-          <button onClick={() => setSettingsOpen(true)} className="flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-left text-[13px] text-foreground transition-colors hover:bg-muted">
+          <button onClick={() => setSettingsOpen(true)} className="flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-left text-sm text-foreground transition-colors hover:bg-muted">
             <Settings className="h-4 w-4 text-muted-foreground" /> Settings
           </button>
-          <p className="truncate px-2 pt-1 text-[11px] text-muted-foreground">{claude?.loggedIn ? (claude.email ?? "Claude connected") : claude ? "Claude not connected" : "Connecting…"}</p>
+          <p className="truncate px-2 pt-1 text-2xs text-muted-foreground">{claude?.loggedIn ? (claude.email ?? "Claude connected") : claude ? "Claude not connected" : "Connecting…"}</p>
         </div>
       </aside>
 
@@ -413,10 +413,10 @@ export default function AiWorkspace() {
           <div className="flex items-center gap-2">
             <span className="text-sm font-semibold text-foreground">Mito</span>
             <span className="flex items-center gap-1.5 text-xs text-muted-foreground">
-              <span className={cn("h-1.5 w-1.5 rounded-full", claude?.loggedIn ? "bg-emerald-500" : "bg-amber-500")} />
+              <span className={cn("h-1.5 w-1.5 rounded-full", claude?.loggedIn ? "bg-success" : "bg-warning")} />
               {claude?.loggedIn ? modelLabel : "Not connected"}
             </span>
-            {demo && <span className="rounded bg-[#F25C05] px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-white">Demo · read-only · {desktop?.apiHost}</span>}
+            {demo && <span className="rounded bg-[#F25C05] px-1.5 py-0.5 text-2xs font-semibold uppercase tracking-wide text-white">Demo · read-only · {desktop?.apiHost}</span>}
           </div>
           <div className="flex items-center gap-1 lg:hidden">
             <button onClick={newChat} disabled={busy} className="rounded-md p-1.5 text-muted-foreground hover:bg-muted" aria-label="New chat"><Plus className="h-4 w-4" /></button>
@@ -425,7 +425,7 @@ export default function AiWorkspace() {
         </header>
 
         {notReady && (
-          <div className="shrink-0 border-b border-amber-300/60 bg-amber-50 px-4 py-2 text-sm text-amber-900 dark:bg-amber-950/30 dark:text-amber-200">
+          <div className="shrink-0 border-b border-warning/40 bg-warning/10 px-4 py-2 text-sm text-warning-foreground">
             {claude?.cliFound ? "You're not logged in to Claude." : "Claude CLI not found."}{" "}
             <Link to="/desktop/claude" className="font-medium underline">Open Claude Account</Link>
           </div>
@@ -470,7 +470,7 @@ export default function AiWorkspace() {
                     <MitoAvatar size={24} className="mt-0.5" />
                     <div className="min-w-0 flex-1 break-words">
                       <Markdown text={m.text} live={busy && m.id === lastBotId} />
-                      <div className="mt-1 flex gap-3 text-[11px] text-muted-foreground opacity-0 transition-opacity group-hover:opacity-100">
+                      <div className="mt-1 flex gap-3 text-2xs text-muted-foreground opacity-0 transition-opacity group-hover:opacity-100">
                         <button className="flex items-center gap-1 hover:text-foreground" onClick={() => void navigator.clipboard?.writeText(m.text)}>
                           <Copy className="h-3 w-3" /> Copy
                         </button>
@@ -523,11 +523,11 @@ export default function AiWorkspace() {
                 </button>
               )}
             </div>
-            <div className="mt-1.5 flex flex-wrap items-center justify-between gap-2 px-1 text-[11px] text-muted-foreground">
+            <div className="mt-1.5 flex flex-wrap items-center justify-between gap-2 px-1 text-2xs text-muted-foreground">
               <span className="flex items-center gap-1.5">
-                {allowLiveWrites && <span className="rounded bg-destructive px-1.5 text-[10px] font-semibold text-destructive-foreground">Live writes on</span>}
-                {allowCreate && !allowLiveWrites && <span className="rounded bg-muted px-1.5 text-[10px] font-semibold">Can create quizzes &amp; assignments</span>}
-                {allowEdits && <span className="rounded bg-muted px-1.5 text-[10px] font-semibold">File edits on</span>}
+                {allowLiveWrites && <span className="rounded bg-destructive px-1.5 text-2xs font-semibold text-destructive-foreground">Live writes on</span>}
+                {allowCreate && !allowLiveWrites && <span className="rounded bg-muted px-1.5 text-2xs font-semibold">Can create quizzes &amp; assignments</span>}
+                {allowEdits && <span className="rounded bg-muted px-1.5 text-2xs font-semibold">File edits on</span>}
               </span>
               <span>Enter to send · Shift+Enter for a new line · Live data is sent to Claude</span>
             </div>
@@ -542,12 +542,12 @@ export default function AiWorkspace() {
             <DialogDescription>What Mito is allowed to do. Changes apply from your next message.</DialogDescription>
           </DialogHeader>
           <div className="space-y-2">
-            <p className="px-1 text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">Model</p>
+            <p className="px-1 text-2xs font-semibold uppercase tracking-wide text-muted-foreground">Model</p>
             <div className="grid grid-cols-2 gap-2">
               {MODELS.map((o) => (
                 <button key={o.id || "default"} onClick={() => setModel(o.id)} aria-pressed={model === o.id} className={cn("rounded-md border p-2 text-left transition-colors", model === o.id ? "border-primary bg-primary/10" : "hover:bg-muted/60")}>
-                  <span className="block text-[13px] font-semibold">{o.label}</span>
-                  <span className="block text-[10px] leading-snug text-muted-foreground">{o.hint}</span>
+                  <span className="block text-sm font-semibold">{o.label}</span>
+                  <span className="block text-2xs leading-snug text-muted-foreground">{o.hint}</span>
                 </button>
               ))}
             </div>
@@ -559,7 +559,7 @@ export default function AiWorkspace() {
             </div>
           ) : (
           <div className="space-y-2">
-            <p className="px-1 text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">Access</p>
+            <p className="px-1 text-2xs font-semibold uppercase tracking-wide text-muted-foreground">Access</p>
             <Mode on icon={Database} label="Live data" hint="Read students, fees, batches and more from your academy." onClick={() => undefined} />
             <Mode on={allowCreate || allowLiveWrites} onClick={() => setAllowCreate((v) => !v)} icon={ClipboardList} label="Create quizzes & assignments" hint="Mito can save quiz questions and create assignments for you. It can't edit or delete anything. Remembered on this computer." />
             <Mode on={allowEdits} onClick={() => setAllowEdits((v) => !v)} icon={FileEdit} label="Edit project files" hint="Let Mito change source code in this project. Remembered on this computer." />

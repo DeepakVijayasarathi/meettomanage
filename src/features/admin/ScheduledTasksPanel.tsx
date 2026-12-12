@@ -145,12 +145,12 @@ export function ScheduledTasksPanel({ tasks }: { tasks: ScheduledTask[] }) {
                       <TableRow key={`${t.server}-${t.task}`}>
                         <TableCell>
                           <p className="font-medium">{TASK_LABELS[t.task] ?? t.task}</p>
-                          <p className="text-[11px] text-muted-foreground">{t.task}</p>
+                          <p className="text-2xs text-muted-foreground">{t.task}</p>
                         </TableCell>
                         <TableCell>
                           <StatusBadge task={t} />
                           {t.status !== "ok" && (
-                            <p className="mt-1 text-[11px] text-muted-foreground">Last success: {ago(t.lastSuccessUtc)}</p>
+                            <p className="mt-1 text-2xs text-muted-foreground">Last success: {ago(t.lastSuccessUtc)}</p>
                           )}
                         </TableCell>
                         <TableCell className="text-sm">{ago(t.lastRunUtc)}</TableCell>

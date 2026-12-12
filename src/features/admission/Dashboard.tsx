@@ -99,7 +99,6 @@ export default function AdmissionDashboard() {
   return (
     <div>
       <PageHeader
-        eyebrow="Admission Team"
         title={`Good to see you, ${userName.split(" ")[0]}`}
         description="Your demo-to-enrollment pipeline at a glance — scheduling, feedback, follow-ups and conversions."
         actions={

@@ -410,7 +410,7 @@ export default function ParentEnrollment() {
       <div>
         <PageHeader title="Child Enrollment Form" description="Mandatory before accessing the parent dashboard." />
         <Card className="mx-auto mt-10 max-w-lg p-6 text-center sm:p-8">
-          <span className="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-2xl bg-success/15 text-success">
+          <span className="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-xl bg-success/15 text-success">
             <CheckCircle2 className="h-7 w-7" />
           </span>
           <h2 className="text-lg font-bold text-foreground">{displayFirstName}'s enrollment is complete!</h2>
@@ -471,7 +471,7 @@ export default function ParentEnrollment() {
                   </span>
                   <span
                     className={cn(
-                      "mx-auto mt-1.5 block max-w-[6.5rem] text-[11px] font-semibold leading-tight",
+                      "mx-auto mt-1.5 block max-w-[6.5rem] text-2xs font-semibold leading-tight",
                       isCurrent ? "text-foreground" : "text-muted-foreground"
                     )}
                   >

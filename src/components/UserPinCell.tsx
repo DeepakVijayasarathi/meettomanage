@@ -88,7 +88,7 @@ export function UserPinCell({ userId, userName, viewable, viewAs }: { userId: st
         // Show PIN is only usable once the server holds a PIN it issued (chosen or older PINs are
         // hashed and can't be read back) -- until then it's disabled with the reason, and Reset PIN
         // is how one gets generated.
-        <div className={cn(box, "divide-x divide-border border-border bg-card shadow-sm")}>
+        <div className={cn(box, "divide-x divide-border border-border bg-card shadow-soft")}>
           <button
             type="button"
             onClick={show}
@@ -145,7 +145,7 @@ export function UserPinCell({ userId, userName, viewable, viewAs }: { userId: st
         <div className={cn(box, "gap-0.5 border-success/40 bg-success/10 pl-1.5")}>
           <span className="flex items-center gap-1" aria-label={`PIN ${phase.pin.split("").join(" ")}`}>
             {phase.pin.split("").map((digit, idx) => (
-              <span key={idx} className="flex h-5 w-4 items-center justify-center rounded bg-background font-mono text-sm font-bold text-foreground shadow-sm">
+              <span key={idx} className="flex h-5 w-4 items-center justify-center rounded bg-background font-mono text-sm font-bold text-foreground shadow-soft">
                 {digit}
               </span>
             ))}

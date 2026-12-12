@@ -6,12 +6,12 @@ import { AlertCircle, CheckCircle2, type LucideIcon } from "lucide-react";
  * index.css), so there are no hard-coded colours here.
  */
 
-export const inputClass = "w-full rounded-lg border border-input bg-card px-3.5 py-2 text-sm shadow-sm outline-none transition placeholder:text-muted-foreground/70 read-only:bg-muted/50 read-only:text-muted-foreground focus:border-primary focus:ring-4 focus:ring-primary/15";
+export const inputClass = "w-full rounded-lg border border-input bg-card px-3.5 py-2 text-sm shadow-soft outline-none transition placeholder:text-muted-foreground/70 read-only:bg-muted/50 read-only:text-muted-foreground focus:border-primary focus:ring-4 focus:ring-primary/15";
 export const labelClass = "space-y-1.5 text-sm font-medium text-foreground";
-export const smallButton = "inline-flex items-center gap-1.5 rounded-lg border border-border bg-card px-3 py-1.5 text-xs font-medium text-foreground shadow-sm transition hover:border-primary/50 hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 disabled:cursor-not-allowed disabled:opacity-50";
-export const primaryButton = "inline-flex items-center gap-2 rounded-lg bg-primary px-5 py-2.5 text-sm font-semibold text-primary-foreground shadow-sm transition hover:bg-primary/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 disabled:opacity-60";
+export const smallButton = "inline-flex items-center gap-1.5 rounded-lg border border-border bg-card px-3 py-1.5 text-xs font-medium text-foreground shadow-soft transition hover:border-primary/50 hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 disabled:cursor-not-allowed disabled:opacity-50";
+export const primaryButton = "inline-flex items-center gap-2 rounded-lg bg-primary px-5 py-2.5 text-sm font-semibold text-primary-foreground shadow-soft transition hover:bg-primary/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 disabled:opacity-60";
 export const panel = "rounded-xl border border-border bg-card shadow-[0_1px_2px_rgba(15,23,42,0.05)]";
-export const th = "px-5 py-3 text-[11px] font-semibold uppercase tracking-[0.08em]";
+export const th = "px-5 py-3 text-2xs font-semibold uppercase tracking-[0.08em]";
 export const td = "px-5 py-4";
 export const tableHead = "border-b border-border bg-muted/70 text-muted-foreground";
 
@@ -34,7 +34,7 @@ export function Hero({ title, text }: { title: string; text: string }) {
 
 /** A single bordered strip of figures separated by hairlines, the classic alternative to a row of big cards. */
 export function StatStrip({ items }: { items: { label: string; value: ReactNode; hint?: string; tone?: "default" | "good" | "warn" | "bad" }[] }) {
-  const tone = { default: "text-foreground", good: "text-success", warn: "text-amber-700", bad: "text-destructive" } as const;
+  const tone = { default: "text-foreground", good: "text-success", warn: "text-warning-foreground", bad: "text-destructive" } as const;
   return <dl className={`${panel} grid grid-cols-2 divide-border sm:grid-cols-4 sm:divide-x [&>div:nth-child(n+3)]:border-t [&>div:nth-child(n+3)]:border-border sm:[&>div:nth-child(n+3)]:border-t-0`}>
     {items.map(item => <div key={item.label} className="px-6 py-5">
       <dt className="text-xs font-medium text-muted-foreground">{item.label}</dt>
@@ -56,21 +56,21 @@ export function StatCard({ label, value, hint, tone = "text-foreground", icon: I
 }
 
 const pillTone: Record<string, string> = {
-  Active: "bg-emerald-50 text-emerald-800 ring-emerald-600/20", Paid: "bg-emerald-50 text-emerald-800 ring-emerald-600/20", Sent: "bg-emerald-50 text-emerald-800 ring-emerald-600/20",
-  Trialing: "bg-sky-50 text-sky-800 ring-sky-600/20", Open: "bg-sky-50 text-sky-800 ring-sky-600/20", Pending: "bg-sky-50 text-sky-800 ring-sky-600/20", Provisioning: "bg-sky-50 text-sky-800 ring-sky-600/20",
-  PastDue: "bg-amber-50 text-amber-800 ring-amber-600/25", Skipped: "bg-amber-50 text-amber-800 ring-amber-600/25", Overdue: "bg-amber-50 text-amber-800 ring-amber-600/25",
+  Active: "bg-success/10 text-success ring-success/20", Paid: "bg-success/10 text-success ring-success/20", Sent: "bg-success/10 text-success ring-success/20",
+  Trialing: "bg-primary/10 text-primary ring-primary/20", Open: "bg-primary/10 text-primary ring-primary/20", Pending: "bg-primary/10 text-primary ring-primary/20", Provisioning: "bg-primary/10 text-primary ring-primary/20",
+  PastDue: "bg-warning/10 text-warning-foreground ring-warning/30", Skipped: "bg-warning/10 text-warning-foreground ring-warning/30", Overdue: "bg-warning/10 text-warning-foreground ring-warning/30",
   Suspended: "bg-orange-50 text-orange-800 ring-orange-600/25",
-  Expired: "bg-red-50 text-red-700 ring-red-600/20", Failed: "bg-red-50 text-red-700 ring-red-600/20",
-  Void: "bg-stone-100 text-stone-600 ring-stone-500/20", Cancelled: "bg-stone-100 text-stone-600 ring-stone-500/20",
+  Expired: "bg-destructive/10 text-destructive ring-destructive/20", Failed: "bg-destructive/10 text-destructive ring-destructive/20",
+  Void: "bg-muted text-muted-foreground ring-border", Cancelled: "bg-muted text-muted-foreground ring-border",
 };
 export function Pill({ value, label }: { value: string; label?: string }) {
-  return <span className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-semibold ring-1 ring-inset ${pillTone[value] ?? "bg-stone-100 text-stone-700 ring-stone-500/20"}`}>{label ?? value.replace(/([a-z])([A-Z])/g, "$1 $2")}</span>;
+  return <span className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-semibold ring-1 ring-inset ${pillTone[value] ?? "bg-muted text-muted-foreground ring-border"}`}>{label ?? value.replace(/([a-z])([A-Z])/g, "$1 $2")}</span>;
 }
 
 export function Notices({ error, notice }: { error: string; notice: string }) {
   return <>
-    {error && <p role="alert" className="flex items-start gap-3 rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-800"><AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />{error}</p>}
-    {notice && <p role="status" className="flex items-start gap-3 rounded-xl border border-emerald-200 bg-emerald-50 p-4 text-sm text-emerald-800"><CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0" />{notice}</p>}
+    {error && <p role="alert" className="flex items-start gap-3 rounded-xl border border-destructive/30 bg-destructive/10 p-4 text-sm text-destructive"><AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />{error}</p>}
+    {notice && <p role="status" className="flex items-start gap-3 rounded-xl border border-success/30 bg-success/10 p-4 text-sm text-success"><CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0" />{notice}</p>}
   </>;
 }
 
@@ -100,7 +100,7 @@ export function TabBar<T extends string>({ tabs, value, onChange }: { tabs: { id
 export function Segmented<T extends string>({ label, options, value, onChange }: { label: string; options: { id: T; label: string }[]; value: T; onChange: (id: T) => void }) {
   return <div role="group" aria-label={label} className="inline-flex rounded-lg border border-border bg-muted/50 p-0.5">
     {options.map(option => <button key={option.id} type="button" aria-pressed={value === option.id} onClick={() => onChange(option.id)}
-      className={`rounded-md px-3.5 py-1.5 text-sm font-medium transition ${value === option.id ? "bg-card text-foreground shadow-sm ring-1 ring-border" : "text-muted-foreground hover:text-foreground"}`}>{option.label}</button>)}
+      className={`rounded-md px-3.5 py-1.5 text-sm font-medium transition ${value === option.id ? "bg-card text-foreground shadow-soft ring-1 ring-border" : "text-muted-foreground hover:text-foreground"}`}>{option.label}</button>)}
   </div>;
 }
 

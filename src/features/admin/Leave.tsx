@@ -202,7 +202,6 @@ export default function AdminLeave() {
   return (
     <div>
       <PageHeader
-        eyebrow="People"
         title="Leave Management"
         description="Review and decide on every teacher's leave request across the academy."
       />

@@ -221,7 +221,6 @@ export default function TeacherDashboard() {
   return (
     <div>
       <PageHeader
-        eyebrow="Teacher Portal"
         title={`Welcome back, ${firstName}`}
         description="Here's what's on your plate today — classes, payout status and anything waiting on you."
         actions={
@@ -305,7 +304,7 @@ export default function TeacherDashboard() {
                     >
                       <div className="flex items-center gap-3">
                         <span
-                          className={cn(INITIALS_TEXT, "flex h-11 w-11 shrink-0 flex-col items-center justify-center rounded-xl text-[11px] font-bold leading-tight")}
+                          className={cn(INITIALS_TEXT, "flex h-11 w-11 shrink-0 flex-col items-center justify-center rounded-xl text-2xs font-bold leading-tight")}
                           style={initialsStyle(hex, "1A")}
                         >
                           {session.type === "demo" ? <Sparkles className="h-5 w-5" /> : <CalendarClock className="h-5 w-5" />}

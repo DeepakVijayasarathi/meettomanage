@@ -90,7 +90,6 @@ export default function MarketingAutomation() {
   return (
     <div>
       <PageHeader
-        eyebrow="Marketing"
         title={settingsView ? "Marketing settings" : "Lead automation"}
         description={settingsView ? "Configure demo and webinar email delivery, reminder rules, templates, and lifecycle automation." : "What happens to a lead from the first enquiry to a paying academy, and what ran automatically. Move leads through demo stages from Demo Requests."}
         actions={<div className="flex gap-2">

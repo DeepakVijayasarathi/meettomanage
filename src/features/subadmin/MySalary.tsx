@@ -36,7 +36,6 @@ export default function MySalary() {
   return (
     <div>
       <PageHeader
-        eyebrow="Payroll"
         title="My Salary"
         description="Your monthly compensation, set by Admin/Management. This view is private to you."
       />

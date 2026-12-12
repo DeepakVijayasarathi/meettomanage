@@ -2,10 +2,12 @@ import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { AlertTriangle, BarChart3, CalendarCheck2, CheckCircle2, ChevronLeft, ChevronRight, Eye, Info, Loader2, MessageCircle, MousePointerClick, Sparkles, Table2, TrendingUp, Users, type LucideIcon } from "lucide-react";
 import { CartesianGrid, Legend, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
-import { PageHeader } from "@/components/PageHeader";
+import { PageHeader, SectionHeader } from "@/components/PageHeader";
+import { StatStrip } from "@/components/StatStrip";
 import { KpiCard } from "@/components/KpiCard";
 import { ChartCard } from "@/components/ChartCard";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useApiData } from "@/api/hooks";
@@ -232,19 +234,15 @@ export default function MarketingDashboard() {
   return (
     <div>
       <PageHeader
-        eyebrow="Website"
-        title="Growth command center"
+        title="Marketing dashboard"
         description={`Acquisition, engagement and sales performance for ${exactRange}. Anonymous traffic measurement; no IP addresses are stored.`}
       />
 
-      <section className="relative mb-6 overflow-hidden rounded-3xl bg-[#0B132B] px-5 py-6 text-white shadow-[0_24px_60px_-32px_rgba(11,19,43,0.8)] sm:px-7 sm:py-7">
-        <div aria-hidden className="absolute -right-24 -top-24 h-72 w-72 rounded-full bg-[#F05A0A]/20 blur-3xl" />
-        <div aria-hidden className="absolute -bottom-32 left-1/3 h-64 w-64 rounded-full bg-blue-500/15 blur-3xl" />
-        <div className="relative flex flex-col gap-6">
-          <div className="flex flex-col justify-between gap-4 lg:flex-row lg:items-start">
-            <div><div className="mb-2 flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.18em] text-orange-300"><span className="h-2 w-2 rounded-full bg-[#F05A0A] shadow-[0_0_0_5px_rgba(240,90,10,0.16)]" />Live growth pulse</div><h2 className="max-w-2xl text-2xl font-bold tracking-tight sm:text-3xl">Turn website attention into qualified academy conversations.</h2><p className="mt-2 text-sm text-slate-300">{exactRange} · {timeZone}</p></div>
-            <div className="flex flex-col items-start gap-2 lg:items-end">
-            <div role="group" aria-label="Date range" className="inline-flex flex-wrap self-start rounded-xl border border-white/15 bg-white/5 p-1 backdrop-blur lg:self-end">
+      <section aria-label="Headline figures" className="mb-6">
+          <div className="mb-3 flex flex-wrap items-start justify-between gap-3">
+            <p className="pt-1.5 text-sm text-muted-foreground">{exactRange} · {timeZone}</p>
+            <div className="flex flex-col items-start gap-2 sm:items-end">
+            <div role="group" aria-label="Date range" className="inline-flex flex-wrap rounded-lg border border-border bg-muted p-0.5">
             {RANGES.map((r) => {
               const active = !custom && !customOpen && days === r;
               return (
@@ -254,8 +252,8 @@ export default function MarketingDashboard() {
                   onClick={() => { setCustomOpen(false); pickRange(r); }}
                   aria-pressed={active}
                   className={cn(
-                    "rounded-lg px-3.5 py-2 text-sm font-semibold transition-all",
-                    active ? "bg-[#C2410C] text-white shadow-lg" : "text-slate-300 hover:bg-white/10 hover:text-white"
+                    "h-8 rounded-md px-3 text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+                    active ? "bg-card text-foreground shadow-soft" : "text-muted-foreground hover:text-foreground"
                   )}
                 >
                   {rangeLabel(r)}
@@ -268,8 +266,8 @@ export default function MarketingDashboard() {
                 aria-pressed={!!custom || customOpen}
                 aria-expanded={customOpen}
                 className={cn(
-                  "rounded-lg px-3.5 py-2 text-sm font-semibold transition-all",
-                  custom || customOpen ? "bg-[#C2410C] text-white shadow-lg" : "text-slate-300 hover:bg-white/10 hover:text-white"
+                  "h-8 rounded-md px-3 text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+                  custom || customOpen ? "bg-card text-foreground shadow-soft" : "text-muted-foreground hover:text-foreground"
                 )}
               >
                 Custom
@@ -277,7 +275,7 @@ export default function MarketingDashboard() {
             </div>
             {customOpen && (
               <form
-                className="flex flex-wrap items-end gap-2 rounded-xl border border-white/15 bg-white/5 p-2 backdrop-blur"
+                className="flex flex-wrap items-end gap-2 rounded-lg border border-border bg-card p-3 shadow-card"
                 onSubmit={(e) => {
                   e.preventDefault();
                   if (!draft.from || !draft.to) return;
@@ -285,39 +283,39 @@ export default function MarketingDashboard() {
                   pickRange(null, { from, to });
                 }}
               >
-                <label className="flex flex-col text-xs text-slate-300">From
-                  <input type="date" required max={today} value={draft.from} onChange={(e) => setDraft((d) => ({ ...d, from: e.target.value }))} className="mt-1 h-9 rounded-md border border-white/20 bg-white/10 px-2 text-sm text-white [color-scheme:dark]" />
+                <label className="flex flex-col text-xs font-medium text-muted-foreground">From
+                  <Input type="date" required max={today} value={draft.from} onChange={(e) => setDraft((d) => ({ ...d, from: e.target.value }))} className="mt-1 h-9 w-auto text-foreground" />
                 </label>
-                <label className="flex flex-col text-xs text-slate-300">To
-                  <input type="date" required max={today} value={draft.to} onChange={(e) => setDraft((d) => ({ ...d, to: e.target.value }))} className="mt-1 h-9 rounded-md border border-white/20 bg-white/10 px-2 text-sm text-white [color-scheme:dark]" />
+                <label className="flex flex-col text-xs font-medium text-muted-foreground">To
+                  <Input type="date" required max={today} value={draft.to} onChange={(e) => setDraft((d) => ({ ...d, to: e.target.value }))} className="mt-1 h-9 w-auto text-foreground" />
                 </label>
-                <button type="submit" className="h-9 rounded-md bg-[#F05A0A] px-3 text-sm font-semibold text-white hover:bg-[#d94f08]">Apply</button>
+                <Button type="submit">Apply</Button>
               </form>
             )}
             </div>
           </div>
-          <div className="grid gap-px overflow-hidden rounded-2xl border border-white/10 bg-white/10 sm:grid-cols-2 lg:grid-cols-4">
-            {[
-              ["Unique visitors", fmt(t.visitors), "people reached"],
-              ["Demo requests", fmt(t.demoRequests), demoTrend ? `${demoTrend.value >= 0 ? "+" : ""}${demoTrend.value}% vs prior` : "new opportunities"],
-              ["Visitor → demo", `${t.conversionRate ?? 0}%`, "acquisition conversion"],
-              ["Demo → won", `${t.demoPipelineConversionRate ?? 0}%`, "pipeline conversion"],
-            ].map(([label, value, detail]) => <div key={label} role={label === "Demo requests" ? "button" : undefined} tabIndex={label === "Demo requests" ? 0 : undefined} onClick={label === "Demo requests" ? () => navigate("/marketing/demo-requests") : undefined} onKeyDown={label === "Demo requests" ? (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); navigate("/marketing/demo-requests"); } } : undefined} className={cn("bg-[#0B132B]/80 p-5 backdrop-blur", label === "Demo requests" && "cursor-pointer transition hover:bg-white/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-orange-300")}><p className="text-xs font-medium text-slate-400">{label}</p><p className="mt-2 text-3xl font-bold tabular-nums">{value}</p><p className="mt-1 text-xs text-slate-400">{detail}</p></div>)}
-          </div>
-        </div>
+          <StatStrip
+            loading={loading}
+            items={[
+              { label: "Unique visitors", value: fmt(t.visitors), detail: "people reached" },
+              { label: "Demo requests", value: fmt(t.demoRequests), detail: demoTrend ? `${demoTrend.value >= 0 ? "+" : ""}${demoTrend.value}% vs prior` : "new opportunities", onClick: () => navigate("/marketing/demo-requests") },
+              { label: "Visitor to demo", value: `${t.conversionRate ?? 0}%`, detail: "acquisition conversion" },
+              { label: "Demo to won", value: `${t.demoPipelineConversionRate ?? 0}%`, detail: "pipeline conversion" },
+            ]}
+          />
       </section>
 
-      <div className="mb-3 flex items-end justify-between"><div><p className="text-xs font-semibold uppercase tracking-[0.14em] text-primary">Engagement</p><h2 className="mt-1 text-xl font-bold">How visitors interact</h2></div><p className="hidden text-sm text-muted-foreground sm:block">Supporting signals behind conversion</p></div>
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+      <SectionHeader title="How visitors interact" />
+      <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
         {supportingKpis.map((k) => (
           <KpiCard key={k.label} label={k.label} value={k.value} detail={k.detail} icon={k.icon} tone={k.tone} trend={k.trend} loading={loading} error={error} onClick={k.label === "Saved chats" ? () => navigate("/marketing/chats") : undefined} />
         ))}
       </div>
 
-      <Card className={cn("mt-6 shadow-sm", trackingHealth.tone === "warning" && "border-amber-300/70 bg-amber-50/40 dark:bg-amber-950/10", trackingHealth.tone === "success" && "border-emerald-300/70 bg-emerald-50/40 dark:bg-emerald-950/10")}>
+      <Card className={cn("mt-6 shadow-soft", trackingHealth.tone === "warning" && "border-warning/40 bg-warning/10", trackingHealth.tone === "success" && "border-success/30 bg-success/10")}>
         <CardContent className="flex flex-col gap-4 p-5 lg:flex-row lg:items-center lg:justify-between">
           <div className="flex min-w-0 items-start gap-3">
-            <span className={cn("mt-0.5 rounded-full bg-muted p-2", trackingHealth.tone === "warning" && "bg-amber-100 text-amber-700 dark:bg-amber-950 dark:text-amber-300", trackingHealth.tone === "success" && "bg-emerald-100 text-emerald-700 dark:bg-emerald-950 dark:text-emerald-300")}><TrackingIcon className="h-4 w-4" aria-hidden="true" /></span>
+            <span className={cn("mt-0.5 rounded-full bg-muted p-2", trackingHealth.tone === "warning" && "bg-warning/15 text-warning-foreground", trackingHealth.tone === "success" && "bg-success/15 text-success")}><TrackingIcon className="h-4 w-4" aria-hidden="true" /></span>
             <div><p className="font-semibold">Tracking health · {trackingHealth.label}</p><p className="mt-1 text-sm text-muted-foreground">{trackingHealth.message}</p></div>
           </div>
           <dl className="grid shrink-0 grid-cols-2 gap-2 text-center text-sm sm:grid-cols-6">
@@ -326,7 +324,7 @@ export default function MarketingDashboard() {
         </CardContent>
       </Card>
 
-      <Card className="mt-6 overflow-hidden shadow-sm">
+      <Card className="mt-6 overflow-hidden shadow-soft">
         <CardHeader className="border-b bg-muted/20">
           <CardTitle className="text-base">Qualified traffic</CardTitle>
           <p className="text-sm text-muted-foreground">Acquisition and intent are measured separately. Known crawlers, monitors, headless browsers and signed-in staff are excluded.</p>
@@ -349,7 +347,7 @@ export default function MarketingDashboard() {
         </CardContent>
       </Card>
 
-      <Card className="mt-6 overflow-hidden shadow-sm">
+      <Card className="mt-6 overflow-hidden shadow-soft">
         <CardHeader className="border-b bg-muted/20">
           <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-end">
             <div><p className="text-xs font-semibold uppercase tracking-[0.14em] text-primary">Visitor → demo analysis</p><CardTitle className="mt-1 text-xl">Where prospective customers stop</CardTitle><p className="mt-1 text-sm text-muted-foreground">Unique visitors in {exactRange}; rates compare each stage with the stage immediately before it.</p></div>
@@ -360,7 +358,7 @@ export default function MarketingDashboard() {
           <div className="grid gap-3 lg:grid-cols-5">
             {conversionStages.map((stage, index) => (
               <div key={stage.label} className="relative rounded-xl border bg-card p-4">
-                <div className="flex items-start justify-between gap-2"><span className="flex h-7 w-7 items-center justify-center rounded-full bg-primary/10 text-xs font-bold text-primary">{index + 1}</span>{index > 0 && <span className={cn("rounded-full px-2 py-0.5 text-xs font-semibold", stage.rate >= 50 ? "bg-emerald-100 text-emerald-700" : stage.rate >= 20 ? "bg-amber-100 text-amber-700" : "bg-red-100 text-red-700")}>{stage.rate}%</span>}</div>
+                <div className="flex items-start justify-between gap-2"><span className="flex h-7 w-7 items-center justify-center rounded-full bg-primary/10 text-xs font-bold text-primary">{index + 1}</span>{index > 0 && <span className={cn("rounded-full px-2 py-0.5 text-xs font-semibold", stage.rate >= 50 ? "bg-success/15 text-success" : stage.rate >= 20 ? "bg-warning/15 text-warning-foreground" : "bg-destructive/15 text-destructive")}>{stage.rate}%</span>}</div>
                 <p className="mt-3 text-2xl font-bold tabular-nums">{fmt(stage.value)}</p><p className="mt-1 font-semibold">{stage.label}</p><p className="mt-1 text-xs text-muted-foreground">{stage.detail}</p>
                 {index > 0 && <p className="mt-3 border-t pt-2 text-xs text-muted-foreground">{fmt(stage.drop)} dropped before this stage</p>}
                 <div className="mt-3 h-1.5 overflow-hidden rounded-full bg-muted"><div className="h-full rounded-full bg-primary" style={{ width: `${conversion.visitors === 0 ? 0 : Math.min(100, stage.value * 100 / conversion.visitors)}%` }} /></div>
@@ -374,7 +372,7 @@ export default function MarketingDashboard() {
                 {[["Pricing viewers", conversion.pricingVisitors], ["Demo-page viewers", conversion.demoPageVisitors], ["Form visible", conversion.formVisibleVisitors], ["Validation failures", conversion.validationFailedVisitors], ["Abandoned forms", conversion.abandonedVisitors], ["API failures", conversion.apiFailedVisitors], ["WhatsApp opens", conversion.whatsAppVisitors], ["Chat bookings", conversion.chatBookedVisitors], ["All saved leads", conversion.totalSavedLeadVisitors]].map(([label, value]) => <div key={String(label)}><dt className="text-xs text-muted-foreground">{label}</dt><dd className="mt-0.5 text-lg font-bold tabular-nums">{fmt(Number(value))}</dd></div>)}
               </dl>
             </div>
-            <div className={cn("rounded-xl border p-4", biggestLeak && biggestLeak.rate < 30 ? "border-amber-300 bg-amber-50/60 dark:bg-amber-950/10" : "bg-emerald-50/50 dark:bg-emerald-950/10")}>
+            <div className={cn("rounded-xl border p-4", biggestLeak && biggestLeak.rate < 30 ? "border-warning/40 bg-warning/10" : "bg-success/10")}>
               <p className="font-semibold">Recommended focus</p>
               {biggestLeak ? <><p className="mt-2 text-sm">The largest proportional leak is before <strong>{biggestLeak.label}</strong>: only {biggestLeak.rate}% continued and {fmt(biggestLeak.drop)} stopped.</p><p className="mt-2 text-xs text-muted-foreground">Review the message, required effort and technical health at that exact transition before adding more traffic.</p></> : <p className="mt-2 text-sm text-muted-foreground">More visitor activity is needed before a reliable funnel leak can be identified.</p>}
             </div>
@@ -382,7 +380,7 @@ export default function MarketingDashboard() {
         </CardContent>
       </Card>
 
-      <Card className="mt-6 overflow-hidden border-primary/20 bg-gradient-to-br from-primary/[0.06] via-card to-card shadow-sm">
+      <Card className="mt-6 overflow-hidden border-primary/20 bg-gradient-to-br from-primary/[0.06] via-card to-card shadow-soft">
         <CardHeader className="flex-row items-start justify-between gap-4 space-y-0">
           <div><CardTitle className="flex items-center gap-2 text-base"><Sparkles aria-hidden="true" className="h-4 w-4 text-primary" />Next moves</CardTitle><p className="mt-1 text-sm text-muted-foreground">The private AI assistant analyzes the selected period using only the aggregate figures shown here.</p></div>
           <Button size="sm" onClick={() => void analyze()} disabled={loading || insightsLoading}>
@@ -404,7 +402,7 @@ export default function MarketingDashboard() {
 
       <div className="mb-3 mt-8"><p className="text-xs font-semibold uppercase tracking-[0.14em] text-primary">Trend</p><h2 className="mt-1 text-xl font-bold">Performance over time</h2></div>
       <ChartCard
-        className="shadow-sm"
+        className="shadow-soft"
         title="Visitors & page views"
         description={`Per local calendar day · ${exactRange} · ${timeZone}`}
         height={300}

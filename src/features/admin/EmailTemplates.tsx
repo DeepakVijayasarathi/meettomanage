@@ -185,7 +185,7 @@ export default function EmailTemplates() {
   if (!apiEnabled()) {
     return (
       <div>
-        <PageHeader eyebrow="Communication" title="Email Templates" description="The Email Template Master for every automated system email." />
+        <PageHeader title="Email Templates" description="The Email Template Master for every automated system email." />
         <EmptyState
           icon={Mail}
           title="Demo mode"
@@ -198,7 +198,6 @@ export default function EmailTemplates() {
   return (
     <div>
       <PageHeader
-        eyebrow="Communication"
         title="Email Templates"
         description="Design the Subject and HTML body every automated system email sends from — changes apply the next time that email fires."
       />
@@ -217,7 +216,7 @@ export default function EmailTemplates() {
             <CardContent className="flex max-h-[70vh] flex-col gap-4 overflow-y-auto pr-1">
               {grouped.map((group) => (
                 <div key={group.category}>
-                  <p className="mb-1.5 px-1 text-[11px] font-bold uppercase tracking-wide text-muted-foreground">
+                  <p className="mb-1.5 px-1 text-2xs font-bold uppercase tracking-wide text-muted-foreground">
                     {CATEGORY_LABEL[group.category]}
                   </p>
                   <div className="flex flex-col gap-1">
@@ -246,7 +245,7 @@ export default function EmailTemplates() {
                 <div>
                   <CardTitle className="flex items-center gap-2">
                     {selected.name}
-                    <Badge variant="outline" className="font-mono text-[10px]">
+                    <Badge variant="outline" className="font-mono text-2xs">
                       {selected.key}
                     </Badge>
                   </CardTitle>
@@ -270,7 +269,7 @@ export default function EmailTemplates() {
                         key={p}
                         type="button"
                         onClick={() => insertPlaceholder(p)}
-                        className="rounded-full border border-border bg-card px-2 py-0.5 font-mono text-[11px] text-foreground hover:border-primary hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                        className="rounded-full border border-border bg-card px-2 py-0.5 font-mono text-2xs text-foreground hover:border-primary hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                       >
                         {`{{${p}}}`}
                       </button>
@@ -340,7 +339,7 @@ export default function EmailTemplates() {
                     <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                       {selected.placeholders.map((p) => (
                         <div key={p} className="grid gap-1">
-                          <Label htmlFor={`sample-token-${p}`} className="font-mono text-[11px]">{p}</Label>
+                          <Label htmlFor={`sample-token-${p}`} className="font-mono text-2xs">{p}</Label>
                           <Input
                             id={`sample-token-${p}`}
                             value={sampleTokens[p] ?? ""}

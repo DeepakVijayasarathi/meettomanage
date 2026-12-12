@@ -333,7 +333,6 @@ export default function SubAdminPayouts() {
   return (
     <div>
       <PageHeader
-        eyebrow="Payroll"
         title="Teacher Payouts"
         description="Monthly payout calculation from each teacher's rate card, and payment history."
         actions={

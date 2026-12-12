@@ -1,9 +1,10 @@
 import { useState, type FormEvent } from "react";
 import { Link, useHref } from "react-router-dom";
-import { BarChart3, CalendarDays, CalendarPlus, CheckCircle2, Clock3, Copy, Download, ExternalLink, ImagePlus, MonitorPlay, Radio, Search, Sparkles, Trash2, UserRound, UsersRound } from "lucide-react";
+import { BarChart3, CalendarDays, CalendarPlus, CheckCircle2, Clock3, Copy, Download, ExternalLink, ImagePlus, MonitorPlay, Radio, Search, Trash2, UserRound, UsersRound } from "lucide-react";
 import { Bar, BarChart, CartesianGrid, Cell, Line, LineChart, Pie, PieChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import { createWebinarAttendeeLink, exportWebinarRegistrations, getWebinarAnalytics, getWebinarSmtp, listManagedWebinars, listWebinarRegistrations, saveWebinar, saveWebinarSmtp, startWebinar, testWebinarSmtp, type Webinar, type WebinarAnalytics } from "@/api/webinars";
 import { useApiData } from "@/api/hooks";
+import { StatStrip } from "@/components/StatStrip";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
@@ -154,7 +155,7 @@ export default function WebinarCatalog() {
   return (
     <div className="space-y-5">
       {!loading && !error && <WebinarOverview webinars={data} counts={registrationCounts.data} countsLoading={registrationCounts.loading} />}
-    <Card className="overflow-hidden border-border/70 shadow-sm">
+    <Card className="overflow-hidden border-border/70 shadow-soft">
       <CardHeader className="flex flex-row flex-wrap items-center justify-between gap-3 space-y-0">
         <div><CardTitle className="text-lg">Webinar catalog</CardTitle><p className="mt-1 text-sm text-muted-foreground">Manage upcoming, draft, and completed events.</p></div>
         {editing === undefined && <Button onClick={() => openEditor(null)}><CalendarPlus className="h-4 w-4" /> Create webinar</Button>}
@@ -359,26 +360,15 @@ function WebinarOverview({ webinars, counts, countsLoading }: { webinars: Webina
 
   return (
     <>
-      <section className="relative overflow-hidden rounded-2xl bg-gradient-to-br from-slate-950 via-violet-950 to-fuchsia-950 p-6 text-white shadow-xl shadow-violet-950/10 sm:p-8">
-        <div className="pointer-events-none absolute -right-20 -top-24 h-72 w-72 rounded-full bg-fuchsia-500/25 blur-3xl" />
-        <div className="pointer-events-none absolute -bottom-32 left-1/4 h-72 w-72 rounded-full bg-cyan-400/15 blur-3xl" />
-        <div className="relative grid gap-6 lg:grid-cols-[1.2fr_1fr] lg:items-end">
-          <div>
-            <div className="mb-3 flex items-center gap-2 text-xs font-bold uppercase tracking-[0.18em] text-violet-200"><Sparkles className="h-4 w-4" /> Event performance</div>
-            <h2 className="max-w-xl text-2xl font-bold tracking-tight sm:text-3xl">Turn every webinar into a measurable growth channel.</h2>
-            <p className="mt-3 max-w-2xl text-sm leading-6 text-slate-300">Track your event pipeline, registration interest, publishing readiness, and upcoming sessions at a glance.</p>
-            {nextWebinar && <p className="mt-4 inline-flex max-w-full items-center gap-2 rounded-full border border-white/10 bg-white/[0.08] px-3 py-1.5 text-xs text-violet-100"><Radio className="h-3.5 w-3.5 shrink-0 text-pink-300" /><span className="truncate"><b>Next:</b> {nextWebinar.title}</span><span className="hidden text-slate-300 sm:inline">· {localWebinarTime(new Date(nextWebinar.details.start))}</span></p>}
-          </div>
-          <div className="grid grid-cols-2 gap-2 sm:grid-cols-4 lg:grid-cols-2">
-            {[
-              { label: "All webinars", value: webinars.length, icon: MonitorPlay },
-              { label: "Upcoming", value: upcoming, icon: CalendarDays },
-              { label: "Published", value: published, icon: Radio },
-              { label: "Registrations", value: countsLoading ? "…" : totalRegistrations, icon: UsersRound },
-            ].map((item) => <div key={item.label} className="rounded-xl border border-white/10 bg-white/[0.07] p-3 backdrop-blur-sm"><div className="flex items-center justify-between text-xs text-slate-300">{item.label}<item.icon className="h-4 w-4" /></div><p className="mt-1 text-2xl font-bold">{item.value}</p></div>)}
-          </div>
-        </div>
-      </section>
+      {nextWebinar && <p className="flex min-w-0 items-center gap-2 text-sm text-muted-foreground"><Radio className="h-4 w-4 shrink-0 text-primary" /><span className="truncate"><b className="font-medium text-foreground">Next:</b> {nextWebinar.title}</span><span className="hidden shrink-0 sm:inline">· {localWebinarTime(new Date(nextWebinar.details.start))}</span></p>}
+      <StatStrip
+        items={[
+          { label: "All webinars", value: webinars.length, icon: MonitorPlay },
+          { label: "Upcoming", value: upcoming, icon: CalendarDays },
+          { label: "Published", value: published, icon: Radio },
+          { label: "Registrations", value: countsLoading ? "…" : totalRegistrations, icon: UsersRound },
+        ]}
+      />
 
       <div className="grid gap-4 lg:grid-cols-[1.5fr_1fr]">
         <Card>
@@ -390,7 +380,7 @@ function WebinarOverview({ webinars, counts, countsLoading }: { webinars: Webina
         <Card>
           <CardHeader className="pb-2"><CardTitle className="text-base">Webinar pipeline</CardTitle><p className="text-xs text-muted-foreground">Current event status distribution.</p></CardHeader>
           <CardContent>
-            {statusData.length ? <div className="grid h-56 grid-cols-[9rem_1fr] items-center"><div className="relative h-40"><ResponsiveContainer width="100%" height="100%"><PieChart><Pie data={statusData} dataKey="value" nameKey="name" innerRadius={45} outerRadius={68} paddingAngle={4} stroke="none">{statusData.map((item, index) => <Cell key={item.name} fill={WEBINAR_COLORS[index]} />)}</Pie><Tooltip /></PieChart></ResponsiveContainer><div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center"><span className="text-2xl font-bold">{webinars.length}</span><span className="text-[10px] text-muted-foreground">events</span></div></div><div className="space-y-3">{statusData.map((item, index) => <div key={item.name} className="flex items-center gap-2 text-sm"><span className="h-2.5 w-2.5 rounded-full" style={{ backgroundColor: WEBINAR_COLORS[index] }} /><span className="flex-1 text-muted-foreground">{item.name}</span><b>{item.value}</b></div>)}</div></div> : <p className="flex h-56 items-center justify-center text-sm text-muted-foreground">No webinar pipeline yet.</p>}
+            {statusData.length ? <div className="grid h-56 grid-cols-[9rem_1fr] items-center"><div className="relative h-40"><ResponsiveContainer width="100%" height="100%"><PieChart><Pie data={statusData} dataKey="value" nameKey="name" innerRadius={45} outerRadius={68} paddingAngle={4} stroke="none">{statusData.map((item, index) => <Cell key={item.name} fill={WEBINAR_COLORS[index]} />)}</Pie><Tooltip /></PieChart></ResponsiveContainer><div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center"><span className="text-2xl font-bold">{webinars.length}</span><span className="text-2xs text-muted-foreground">events</span></div></div><div className="space-y-3">{statusData.map((item, index) => <div key={item.name} className="flex items-center gap-2 text-sm"><span className="h-2.5 w-2.5 rounded-full" style={{ backgroundColor: WEBINAR_COLORS[index] }} /><span className="flex-1 text-muted-foreground">{item.name}</span><b>{item.value}</b></div>)}</div></div> : <p className="flex h-56 items-center justify-center text-sm text-muted-foreground">No webinar pipeline yet.</p>}
           </CardContent>
         </Card>
       </div>
@@ -398,7 +388,7 @@ function WebinarOverview({ webinars, counts, countsLoading }: { webinars: Webina
         <CardHeader className="pb-2"><CardTitle className="text-base">Webinar conversion journey</CardTitle><p className="text-xs text-muted-foreground">First-party landing, form, registration, joining and customer signals. New tracking appears from this release onward.</p></CardHeader>
         <CardContent>
           <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-7">
-            {funnel.map((step, index) => <div key={step.name} className="rounded-xl border bg-muted/20 p-3"><div className="flex items-center justify-between gap-2"><span className="text-xs text-muted-foreground">{step.name}</span><span className="text-[10px] font-semibold text-muted-foreground">{index === 0 ? "BASE" : step.value > funnelTop ? "NEW BASELINE" : `${Math.round(step.value * 100 / funnelTop)}%`}</span></div><p className="mt-1 text-2xl font-bold">{countsLoading ? "…" : step.value}</p><div className="mt-2 h-1.5 overflow-hidden rounded-full bg-muted"><div className="h-full rounded-full bg-gradient-to-r from-violet-600 to-fuchsia-500" style={{ width: `${Math.min(100, step.value * 100 / funnelTop)}%` }} /></div></div>)}
+            {funnel.map((step, index) => <div key={step.name} className="rounded-xl border bg-muted/20 p-3"><div className="flex items-center justify-between gap-2"><span className="text-xs text-muted-foreground">{step.name}</span><span className="text-2xs font-semibold text-muted-foreground">{index === 0 ? "BASE" : step.value > funnelTop ? "NEW BASELINE" : `${Math.round(step.value * 100 / funnelTop)}%`}</span></div><p className="mt-1 text-2xl font-bold">{countsLoading ? "…" : step.value}</p><div className="mt-2 h-1.5 overflow-hidden rounded-full bg-muted"><div className="h-full rounded-full bg-gradient-to-r from-violet-600 to-fuchsia-500" style={{ width: `${Math.min(100, step.value * 100 / funnelTop)}%` }} /></div></div>)}
           </div>
         </CardContent>
       </Card>
@@ -461,7 +451,7 @@ function WebinarRow({ webinar, analytics, countsLoading, disabled, onEdit }: { w
   }
 
   return (
-    <article className="overflow-hidden rounded-2xl border bg-card shadow-sm transition-shadow hover:shadow-md">
+    <article className="overflow-hidden rounded-xl border bg-card shadow-soft transition-shadow hover:shadow-raised">
       <div className="grid md:grid-cols-[15rem_1fr]">
         <div className="relative min-h-44 overflow-hidden bg-gradient-to-br from-violet-700 via-fuchsia-700 to-orange-500">
           {webinar.details.bannerImage ? <img src={webinar.details.bannerImage} alt="" className="absolute inset-0 h-full w-full object-cover" /> : <div className="absolute inset-0 flex flex-col items-center justify-center p-5 text-center text-white"><MonitorPlay className="mb-3 h-10 w-10 opacity-90" /><span className="text-xs font-bold uppercase tracking-[0.18em] opacity-80">Meet to Manage</span><span className="mt-1 text-lg font-bold">Live webinar</span></div>}
@@ -471,10 +461,10 @@ function WebinarRow({ webinar, analytics, countsLoading, disabled, onEdit }: { w
         </div>
         <div className="space-y-4 p-5">
           <div>
-            <div className="mb-2 flex flex-wrap items-center gap-2 text-xs text-muted-foreground"><span className="flex items-center gap-1.5"><CalendarDays className="h-3.5 w-3.5 text-primary" />{localWebinarTime(schedule.startsAt)}</span>{hosts.hostName && <span className="flex items-center gap-1.5"><UserRound className="h-3.5 w-3.5 text-primary" />{hosts.hostName}</span>}<span className="flex items-center gap-1.5" title="Title, summary, description, banner, host and benefits completed"><CheckCircle2 className="h-3.5 w-3.5 text-emerald-500" />{readiness}% page ready</span></div>
+            <div className="mb-2 flex flex-wrap items-center gap-2 text-xs text-muted-foreground"><span className="flex items-center gap-1.5"><CalendarDays className="h-3.5 w-3.5 text-primary" />{localWebinarTime(schedule.startsAt)}</span>{hosts.hostName && <span className="flex items-center gap-1.5"><UserRound className="h-3.5 w-3.5 text-primary" />{hosts.hostName}</span>}<span className="flex items-center gap-1.5" title="Title, summary, description, banner, host and benefits completed"><CheckCircle2 className="h-3.5 w-3.5 text-success" />{readiness}% page ready</span></div>
             <h3 className="text-lg font-bold tracking-tight">{webinar.title}</h3>
             <p className="mt-1 line-clamp-2 text-sm leading-6 text-muted-foreground">{webinar.excerpt}</p>
-            {!countsLoading && analytics && <div className="mt-3 flex flex-wrap gap-2 text-xs"><span className="rounded-full bg-violet-500/10 px-2.5 py-1 text-violet-700 dark:text-violet-300">{analytics.visitors} landing visitors</span><span className="rounded-full bg-fuchsia-500/10 px-2.5 py-1 text-fuchsia-700 dark:text-fuchsia-300">{analytics.visitors >= analytics.registrations && analytics.visitors ? `${Math.round(analytics.registrations * 100 / analytics.visitors)}% registration rate` : "Conversion baseline starts now"}</span><span className="rounded-full bg-emerald-500/10 px-2.5 py-1 text-emerald-700 dark:text-emerald-300">{analytics.joinClicks} join clicks</span></div>}
+            {!countsLoading && analytics && <div className="mt-3 flex flex-wrap gap-2 text-xs"><span className="rounded-full bg-violet-500/10 px-2.5 py-1 text-violet-700 dark:text-violet-300">{analytics.visitors} landing visitors</span><span className="rounded-full bg-fuchsia-500/10 px-2.5 py-1 text-fuchsia-700 dark:text-fuchsia-300">{analytics.visitors >= analytics.registrations && analytics.visitors ? `${Math.round(analytics.registrations * 100 / analytics.visitors)}% registration rate` : "Conversion baseline starts now"}</span><span className="rounded-full bg-success/10 px-2.5 py-1 text-success">{analytics.joinClicks} join clicks</span></div>}
           </div>
           <div className="flex flex-wrap gap-2">
             <Button variant="outline" size="sm" disabled={disabled} onClick={onEdit}>Edit details</Button>

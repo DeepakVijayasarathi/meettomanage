@@ -37,19 +37,19 @@ function RevenueDashboard() {
       {settings.data && <p className="text-xs text-muted-foreground">Gateway: <b>{settings.data.gateway}</b> · Reminder e-mail: {(() => {
         // Older APIs only report SMTP; newer ones say which channel actually delivers (SMTP, Resend or none).
         const via = settings.data.emailDelivery ?? (settings.data.smtpConfigured ? "SMTP" : "None");
-        return <b className={via === "None" ? "text-amber-700" : "text-emerald-700"}>{via === "None" ? "not configured, reminders are logged but not delivered" : `delivered via ${via}`}</b>;
+        return <b className={via === "None" ? "text-warning-foreground" : "text-success"}>{via === "None" ? "not configured, reminders are logged but not delivered" : `delivered via ${via}`}</b>;
       })()} · Grace: {settings.data.graceDays} days · GST {settings.data.taxRatePercent}% · Self-signup: {settings.data.signupEnabled ? "on" : "off"}</p>}
     </div>
     {s && <>
       <div className="grid grid-cols-2 gap-4 xl:grid-cols-4">
         <StatCard label="MRR" value={formatMoney(s.mrr)} hint={`ARR ${formatMoney(s.arr)}`} />
         <StatCard label="Paying tenants" value={s.payingTenants} hint={`ARPA ${formatMoney(s.arpa)}`} />
-        <StatCard label="Collected (30 days)" value={formatMoney(s.collected30d)} tone="text-emerald-700" />
-        <StatCard label="Overdue invoices" value={formatMoney(s.overdueAmount)} tone={s.overdueAmount > 0 ? "text-amber-700" : undefined} />
+        <StatCard label="Collected (30 days)" value={formatMoney(s.collected30d)} tone="text-success" />
+        <StatCard label="Overdue invoices" value={formatMoney(s.overdueAmount)} tone={s.overdueAmount > 0 ? "text-warning-foreground" : undefined} />
         <StatCard label="Trialing" value={s.trialing} hint={`Trial → paid: ${s.trialConversionPercent}% (90 days)`} />
         <StatCard label="New paid (30 days)" value={s.newPaid30d} />
-        <StatCard label="Churn (30 days)" value={`${s.churnRatePercent}%`} hint={`${s.churned30d} cancelled`} tone={s.churned30d > 0 ? "text-amber-700" : undefined} />
-        <StatCard label="Failed payments (30 days)" value={s.failedPayments30d} tone={s.failedPayments30d > 0 ? "text-red-700" : undefined} />
+        <StatCard label="Churn (30 days)" value={`${s.churnRatePercent}%`} hint={`${s.churned30d} cancelled`} tone={s.churned30d > 0 ? "text-warning-foreground" : undefined} />
+        <StatCard label="Failed payments (30 days)" value={s.failedPayments30d} tone={s.failedPayments30d > 0 ? "text-destructive" : undefined} />
       </div>
       <div className="grid gap-6 lg:grid-cols-2">
         <section className={`${panel} p-6`}><h2 className="console-heading text-xl font-semibold">Plan distribution</h2>

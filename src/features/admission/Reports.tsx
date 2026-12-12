@@ -203,7 +203,6 @@ export default function AdmissionReports() {
   return (
     <div>
       <PageHeader
-        eyebrow="Analytics"
         title="Reports & Analytics"
         description="Demo feedback, payment collection and conversion performance — all in one place, exportable as CSV."
       />

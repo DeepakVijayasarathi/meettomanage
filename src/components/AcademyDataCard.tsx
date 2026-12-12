@@ -63,10 +63,10 @@ export function AcademyDataCard() {
         </div>
         <div className="flex flex-wrap gap-2">
           <Button variant="outline" disabled={exporting} onClick={() => { void exportData(); }}>
-            {exporting ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Download className="mr-2 h-4 w-4" />}Export all data
+            {exporting ? <Loader2 className="h-4 w-4 animate-spin" /> : <Download className="h-4 w-4" />}Export all data
           </Button>
           <Button variant="outline" className="border-destructive/40 text-destructive hover:bg-destructive/10" onClick={() => setCloseOpen(true)}>
-            <ShieldAlert className="mr-2 h-4 w-4" />Close academy
+            <ShieldAlert className="h-4 w-4" />Close academy
           </Button>
         </div>
       </CardContent>
@@ -82,7 +82,7 @@ export function AcademyDataCard() {
           </DialogHeader>
           <div className="space-y-4">
             <Button variant="outline" size="sm" disabled={exporting} onClick={() => { void exportData(); }}>
-              {exporting ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Download className="mr-2 h-4 w-4" />}Export all data first
+              {exporting ? <Loader2 className="h-4 w-4 animate-spin" /> : <Download className="h-4 w-4" />}Export all data first
             </Button>
             <div className="space-y-1.5">
               <Label htmlFor="close-reason">Why are you leaving? (optional)</Label>
@@ -96,7 +96,7 @@ export function AcademyDataCard() {
           <DialogFooter>
             <Button variant="outline" disabled={closing} onClick={() => setCloseOpen(false)}>Keep my academy</Button>
             <Button variant="destructive" disabled={closing || !code || confirm.trim().toLowerCase() !== code.toLowerCase()} onClick={() => { void closeAcademy(); }}>
-              {closing && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}Close academy
+              {closing && <Loader2 className="h-4 w-4 animate-spin" />}Close academy
             </Button>
           </DialogFooter>
         </DialogContent>

@@ -133,7 +133,6 @@ export default function TeacherDoubts() {
   return (
     <div>
       <PageHeader
-        eyebrow="Teaching"
         title="Student Doubts"
         description="Doubts the 'Ask a Doubt' chatbot couldn't match to an FAQ, forwarded here for a teacher to answer directly."
       />

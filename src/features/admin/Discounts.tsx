@@ -121,10 +121,9 @@ export default function Discounts() {
   return (
     <div>
       <PageHeader
-        eyebrow="Finance"
         title="Discounts"
         description="Promo codes families can enter before paying, and an automatic discount for siblings."
-        actions={<Button onClick={() => setForm({ ...empty })}><Plus className="mr-1.5 h-4 w-4" />New code</Button>}
+        actions={<Button onClick={() => setForm({ ...empty })}><Plus className="h-4 w-4" />New code</Button>}
       />
 
       <div className="mb-6 grid grid-cols-1 gap-4 sm:grid-cols-3">

@@ -145,7 +145,7 @@ export function WhatsAppDialog({ lead, onOpenChange, onTracked }: { lead: ApiPla
     <Dialog open={lead !== null} onOpenChange={onOpenChange}>
       <DialogContent className="max-w-xl">
         <DialogHeader>
-          <DialogTitle className="flex items-center gap-2"><MessageCircle className="h-5 w-5 text-emerald-600" />WhatsApp follow-up</DialogTitle>
+          <DialogTitle className="flex items-center gap-2"><MessageCircle className="h-5 w-5 text-success" />WhatsApp follow-up</DialogTitle>
           <DialogDescription>{lead ? `${lead.fullName} · ${lead.phone} · ${lead.academyName}` : ""}</DialogDescription>
         </DialogHeader>
         {doNotContact ? (
@@ -168,7 +168,7 @@ export function WhatsAppDialog({ lead, onOpenChange, onTracked }: { lead: ApiPla
           <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
             <Button variant="ghost" className="text-destructive hover:text-destructive" onClick={() => setConfirmOptOut(true)}><Ban className="h-4 w-4" />Do not contact</Button>
             <Button variant="outline" onClick={() => { void navigator.clipboard.writeText(withMarketingFooter(message)); toast({ variant: "success", title: "Message copied" }); }}><Copy className="h-4 w-4" />Copy</Button>
-            {opened ? <Button className="bg-emerald-600 text-white hover:bg-emerald-700" onClick={() => void confirmSent()}><MessageCircle className="h-4 w-4" />I sent it — record</Button> : <Button className="bg-emerald-600 text-white hover:bg-emerald-700" disabled={!message.trim() || (contactedRecently && !repeatConfirmed)} onClick={() => void openDraft()}><MessageCircle className="h-4 w-4" />Open WhatsApp</Button>}
+            {opened ? <Button className="bg-success text-white hover:bg-success/90" onClick={() => void confirmSent()}><MessageCircle className="h-4 w-4" />I sent it — record</Button> : <Button className="bg-success text-white hover:bg-success/90" disabled={!message.trim() || (contactedRecently && !repeatConfirmed)} onClick={() => void openDraft()}><MessageCircle className="h-4 w-4" />Open WhatsApp</Button>}
           </div>
         </div>}
       </DialogContent>

@@ -123,7 +123,7 @@ export default function SubAdminPermissions() {
                       </span>
                       <div className="min-w-0 flex-1">
                         <p className={cn("font-semibold", locked ? "text-muted-foreground" : "text-foreground")}>{mod.label}</p>
-                        <p className="text-[11px] text-muted-foreground" title={menus.length > 0 ? summarizeMenus(menus).full : undefined}>
+                        <p className="text-2xs text-muted-foreground" title={menus.length > 0 ? summarizeMenus(menus).full : undefined}>
                           {menus.length > 0 ? summarizeMenus(menus).text : "No menu currently depends on this module"}
                         </p>
                       </div>
@@ -186,7 +186,7 @@ export default function SubAdminPermissions() {
                             </span>
                             <div>
                               <p className={cn("font-semibold", locked ? "text-muted-foreground" : "text-foreground")}>{mod.label}</p>
-                              <p className="text-[11px] text-muted-foreground">
+                              <p className="text-2xs text-muted-foreground">
                                 {menus.length > 0 ? summarizeMenus(menus).text : "No menu currently depends on this module"}
                               </p>
                             </div>
@@ -314,7 +314,7 @@ export default function SubAdminPermissions() {
                     </span>
                     <div className="min-w-0 flex-1">
                       <p className={cn("font-semibold", locked ? "text-muted-foreground" : "text-foreground")}>{mod}</p>
-                      <p className="text-[11px] text-muted-foreground">{meta.blurb}</p>
+                      <p className="text-2xs text-muted-foreground">{meta.blurb}</p>
                     </div>
                   </div>
                   {locked ? (
@@ -376,7 +376,7 @@ export default function SubAdminPermissions() {
                           </span>
                           <div>
                             <p className={cn("font-semibold", locked ? "text-muted-foreground" : "text-foreground")}>{mod}</p>
-                            <p className="text-[11px] text-muted-foreground">{meta.blurb}</p>
+                            <p className="text-2xs text-muted-foreground">{meta.blurb}</p>
                           </div>
                         </div>
                       </td>

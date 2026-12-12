@@ -215,7 +215,6 @@ export default function DemoTeacherAssignment() {
         />
       )}
       <PageHeader
-        eyebrow="Pipeline"
         title="Teacher Assignment"
         description="Override the teacher assigned to a demo — see who's free before you move it, and keep a record of why."
         actions={

@@ -167,7 +167,7 @@ export function ImportLeadsDialog({ open, onOpenChange, onImported }: { open: bo
 
   const preview = parsed?.rows.slice(0, 5) ?? [];
   const tab = (m: typeof mode, icon: React.ReactNode, label: string) => (
-    <button type="button" onClick={() => { setMode(m); reset(); }} className={cn("inline-flex items-center gap-2 rounded-md px-3 py-1.5 text-sm font-medium", mode === m ? "bg-background shadow-sm" : "text-muted-foreground")}>{icon}{label}</button>
+    <button type="button" onClick={() => { setMode(m); reset(); }} className={cn("inline-flex items-center gap-2 rounded-md px-3 py-1.5 text-sm font-medium", mode === m ? "bg-background shadow-soft" : "text-muted-foreground")}>{icon}{label}</button>
   );
 
   return (

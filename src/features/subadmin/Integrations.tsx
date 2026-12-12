@@ -16,7 +16,6 @@ export default function SubAdminIntegrations() {
   return (
     <div>
       <PageHeader
-        eyebrow="Access Control"
         title="Integrations"
         description="Third-party services — Email, WhatsApp, payment gateways, video conferencing — configured for the whole platform."
       />

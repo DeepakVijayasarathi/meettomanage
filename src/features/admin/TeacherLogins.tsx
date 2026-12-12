@@ -26,13 +26,13 @@ export default function TeacherLogins() {
   const active = data.filter((t) => t.loginCount > 0).length;
 
   return <div>
-    <PageHeader eyebrow="Directory" title="Teacher login timings"
+    <PageHeader title="Teacher login timings"
       description="When each teacher signed in: first and last sign-in of the day and how many times. Times are shown in your time zone."
       actions={<Link to="../users" relative="path" className="inline-flex items-center gap-2 rounded-lg border border-border px-4 py-2 text-sm font-semibold hover:bg-muted"><Users className="h-4 w-4" />All users</Link>} />
     <div className="mb-4 flex flex-wrap items-center gap-3">
       <div role="tablist" aria-label="Period" className="inline-flex rounded-full bg-muted p-1">
         {RANGES.map((r) => <button key={r.days} role="tab" aria-selected={days === r.days} onClick={() => setDays(r.days)}
-          className={`rounded-full px-4 py-1.5 text-xs font-semibold ${days === r.days ? "bg-card text-primary shadow-sm" : "text-muted-foreground"}`}>{r.label}</button>)}
+          className={`rounded-full px-4 py-1.5 text-xs font-semibold ${days === r.days ? "bg-card text-primary shadow-soft" : "text-muted-foreground"}`}>{r.label}</button>)}
       </div>
       <label className="relative min-w-[14rem] flex-1 sm:max-w-xs">
         <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
@@ -42,7 +42,7 @@ export default function TeacherLogins() {
       <p className="text-sm text-muted-foreground">{active} of {data.length} teachers signed in</p>
     </div>
     {error && <p role="alert" className="mb-4 rounded-xl border border-destructive/30 bg-destructive/5 p-4 text-sm text-destructive">Login timings could not be loaded. Try again in a moment.</p>}
-    <ul className="divide-y divide-border overflow-hidden rounded-2xl border border-border bg-card">
+    <ul className="divide-y divide-border overflow-hidden rounded-xl border border-border bg-card">
       {loading && data.length === 0 && <li className="p-6 text-sm text-muted-foreground">Loading…</li>}
       {!loading && shown.length === 0 && <li className="p-6 text-center text-sm text-muted-foreground">No teachers match.</li>}
       {shown.map((t) => {
@@ -58,7 +58,7 @@ export default function TeacherLogins() {
             <span className="hidden text-right text-xs text-muted-foreground sm:block">
               Last sign-in<br /><span className="font-semibold text-foreground">{t.lastLoginAtUtc ? new Date(t.lastLoginAtUtc).toLocaleString([], { dateStyle: "medium", timeStyle: "short" }) : "Never"}</span>
             </span>
-            <span className="w-16 text-right text-sm font-bold tabular-nums">{t.loginCount}<span className="block text-[10px] font-medium text-muted-foreground">sign-ins</span></span>
+            <span className="w-16 text-right text-sm font-bold tabular-nums">{t.loginCount}<span className="block text-2xs font-medium text-muted-foreground">sign-ins</span></span>
           </button>
           {isOpen && <div className="border-t border-border bg-muted/30 px-4 py-3">
             {perDay.length === 0 ? <p className="text-sm text-muted-foreground">No sign-ins in this period.</p> : <table className="w-full text-sm">

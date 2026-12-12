@@ -112,7 +112,7 @@ export function NotificationPanel() {
         >
           <Bell className="h-[18px] w-[18px]" />
           {unreadCount > 0 && (
-            <span className="absolute -right-0.5 -top-0.5 flex h-[18px] min-w-[18px] items-center justify-center rounded-full bg-destructive px-1 text-[10px] font-bold text-destructive-foreground">
+            <span className="absolute -right-0.5 -top-0.5 flex h-[18px] min-w-[18px] items-center justify-center rounded-full bg-destructive px-1 text-2xs font-bold text-destructive-foreground">
               {unreadCount > 99 ? "99+" : unreadCount}
             </span>
           )}
@@ -149,7 +149,7 @@ export function NotificationPanel() {
                   <div className="min-w-0 flex-1">
                     <p className="text-sm font-semibold leading-snug">{item.title}</p>
                     <p className="mt-0.5 text-xs leading-snug text-muted-foreground">{item.description}</p>
-                    <p className="mt-1 text-[11px] text-muted-foreground">{item.time}</p>
+                    <p className="mt-1 text-2xs text-muted-foreground">{item.time}</p>
                   </div>
                   {!item.read && <span className="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-primary" />}
                 </button>

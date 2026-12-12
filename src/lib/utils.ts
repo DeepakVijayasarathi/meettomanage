@@ -1,6 +1,17 @@
 import { clsx, type ClassValue } from "clsx";
-import { twMerge } from "tailwind-merge";
+import { extendTailwindMerge } from "tailwind-merge";
 import { getUserTimeZone } from "@/lib/datetime";
+
+// Teach tailwind-merge the tokens tailwind.config.ts adds. Without this, `text-2xs` reads as a text
+// colour (and is dropped next to `text-muted-foreground`), and custom shadows never override each other.
+const twMerge = extendTailwindMerge({
+  extend: {
+    classGroups: {
+      "font-size": [{ text: ["2xs"] }],
+      shadow: [{ shadow: ["soft", "card", "raised", "pop"] }],
+    },
+  },
+});
 
 export function cn(...inputs: ClassValue[]) {
   return twMerge(clsx(inputs));

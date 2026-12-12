@@ -32,7 +32,6 @@ export default function AdmissionDemoFeedback() {
   return (
     <div>
       <PageHeader
-        eyebrow="Pipeline"
         title="Demo Feedback"
         description="Review teacher-submitted demo feedback to guide follow-up and batch placement. Feedback is submitted by teachers only — this is a read-only view for the admission team."
       />

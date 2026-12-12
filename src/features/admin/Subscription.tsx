@@ -91,7 +91,7 @@ export default function AdminSubscription() {
   const reachedUsage = highUsage.filter(l => l.percent >= 100);
 
   return <div className="space-y-6">
-    <PageHeader title="My Subscription" description="Your plan, usage against your limits, plan changes and invoices." eyebrow="Billing" />
+    <PageHeader title="My Subscription" description="Your plan, usage against your limits, plan changes and invoices." />
     {s.banner && <div role="status" className={`flex items-start gap-3 rounded-xl border p-4 text-sm ${bannerTone}`}><BannerIcon className="mt-0.5 h-4 w-4 shrink-0" />{s.banner.message}</div>}
 
     <div className="grid gap-4 lg:grid-cols-3">
@@ -136,7 +136,7 @@ export default function AdminSubscription() {
       <p className="text-xs font-medium text-muted-foreground">Payment due</p>
       {s.openInvoices!.map(i => <div key={i.id} className="flex flex-wrap items-center justify-between gap-3">
         <div><p className="font-medium">{i.invoiceNumber} · {formatMoney(i.total, i.currency)}</p><p className="text-xs text-muted-foreground">Due {formatDay(i.dueAtUtc)} (incl. GST)</p></div>
-        <Button size="sm" disabled={busy} onClick={() => { void pay(i); }}><ExternalLink className="mr-1.5 h-3.5 w-3.5" />Pay now</Button></div>)}
+        <Button size="sm" disabled={busy} onClick={() => { void pay(i); }}><ExternalLink className="h-3.5 w-3.5" />Pay now</Button></div>)}
     </CardContent></Card>}
 
     <section aria-label="Plans" className="space-y-4">
@@ -174,7 +174,7 @@ export default function AdminSubscription() {
             <td className="py-2 pr-4 font-mono text-xs">{i.invoiceNumber}</td><td className="py-2 pr-4">{formatDay(i.periodStartUtc)} – {formatDay(i.periodEndUtc)}</td>
             <td className="py-2 pr-4">{formatMoney(i.total, i.currency)}</td>
             <td className="py-2 pr-4"><Badge variant={i.status === "Paid" ? "success" : i.status === "Open" ? "warning" : "muted"}>{i.status}</Badge></td>
-            <td className="py-2 text-right"><Button size="sm" variant="ghost" onClick={() => { void saasTenant.downloadInvoice(i.id, i.invoiceNumber).catch(err => toast({ title: "Download failed", description: userMessage(err), variant: "error" })); }}><Download className="mr-1 h-3.5 w-3.5" />PDF</Button></td></tr>)}</tbody></table></div>}
+            <td className="py-2 text-right"><Button size="sm" variant="ghost" onClick={() => { void saasTenant.downloadInvoice(i.id, i.invoiceNumber).catch(err => toast({ title: "Download failed", description: userMessage(err), variant: "error" })); }}><Download className="h-3.5 w-3.5" />PDF</Button></td></tr>)}</tbody></table></div>}
     </CardContent></Card>
 
     <Card><CardContent className="p-6">
@@ -187,7 +187,7 @@ export default function AdminSubscription() {
         <div className="space-y-1.5"><Label htmlFor="bp-gstin">GSTIN</Label><Input id="bp-gstin" maxLength={20} value={profile.gstin ?? ""} onChange={e => setProfile({ ...profile, gstin: e.target.value })} /></div>
         <div className="space-y-1.5 sm:col-span-2"><Label htmlFor="bp-address">Address</Label><Input id="bp-address" maxLength={500} value={profile.address ?? ""} onChange={e => setProfile({ ...profile, address: e.target.value })} /></div>
         <div className="space-y-1.5"><Label htmlFor="bp-state">State</Label><Input id="bp-state" maxLength={60} value={profile.state ?? ""} onChange={e => setProfile({ ...profile, state: e.target.value })} /></div>
-        <div className="flex items-end"><Button disabled={busy}>{busy && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}Save details</Button></div>
+        <div className="flex items-end"><Button disabled={busy}>{busy && <Loader2 className="h-4 w-4 animate-spin" />}Save details</Button></div>
       </form>
     </CardContent></Card>
 

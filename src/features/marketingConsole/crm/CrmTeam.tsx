@@ -32,9 +32,9 @@ const PERMISSIONS: { label: string; Manager: boolean | string; Sales: boolean | 
 ];
 
 function Access({ value }: { value: boolean | string }) {
-  if (value === true) return <Check className="mx-auto h-4 w-4 text-emerald-600" aria-label="Yes" />;
+  if (value === true) return <Check className="mx-auto h-4 w-4 text-success" aria-label="Yes" />;
   if (value === false) return <Minus className="mx-auto h-4 w-4 text-muted-foreground/60" aria-label="No" />;
-  return <span className="text-xs font-medium text-amber-700 dark:text-amber-400">{value}</span>;
+  return <span className="text-xs font-medium text-warning-foreground">{value}</span>;
 }
 
 const hours = (v: number | null | undefined) => (v == null ? "–" : v < 1 ? `${Math.round(v * 60)} min` : v < 48 ? `${Math.round(v)} h` : `${Math.round(v / 24)} d`);
@@ -59,7 +59,7 @@ export default function CrmTeam() {
   const { data: report } = useApiData(() => getCrmReport(days), EMPTY_REPORT, EMPTY_REPORT, { cacheKey: `crm-report-${days}`, ttlMs: 30_000 });
   const stats = useMemo(() => new Map<string, CrmOwnerRow>(report.owners.filter((o) => o.ownerId).map((o) => [o.ownerId as string, o])), [report]);
 
-  if (!me.isManager) return <div><PageHeader eyebrow="CRM" title="Team" /><InlineAlert variant="info">Only a CRM manager can manage the team. You are signed in as {ROLE_LABEL[me.role]}.</InlineAlert></div>;
+  if (!me.isManager) return <div><PageHeader title="Team" /><InlineAlert variant="info">Only a CRM manager can manage the team. You are signed in as {ROLE_LABEL[me.role]}.</InlineAlert></div>;
 
   const unassigned = report.owners.find((o) => !o.ownerId);
   const activeMembers = team.filter((m) => m.active);
@@ -81,7 +81,7 @@ export default function CrmTeam() {
 
   return (
     <div>
-      <PageHeader eyebrow="CRM" title="Team" description="Everyone who signs in to the marketing console, what their role lets them do, and how each person is doing."
+      <PageHeader title="Team" description="Everyone who signs in to the marketing console, what their role lets them do, and how each person is doing."
         actions={<Button onClick={() => setAdding(true)}><UserPlus className="h-4 w-4" />Add person</Button>} />
 
       <div className="mb-6 grid grid-cols-2 gap-3 lg:grid-cols-5">

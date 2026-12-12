@@ -74,7 +74,7 @@ export function TaskList({ tasks, onChanged, showContext = true, empty = "No tas
                 {/* One tap to reach the lead: the phone dialler on mobile, WhatsApp anywhere. */}
                 {!t.completedAtUtc && t.leadPhone && <>
                   <Button size="sm" variant="ghost" asChild title={`Call ${t.leadPhone}`}><a href={`tel:${t.leadPhone.replace(/[^\d+]/g, "")}`}><Phone className="h-4 w-4" /><span className="sr-only">Call</span></a></Button>
-                  <Button size="sm" variant="ghost" asChild title="WhatsApp" className="text-emerald-700"><a href={whatsAppUrl(t.leadPhone)} target="_blank" rel="noopener noreferrer"><MessageCircle className="h-4 w-4" /><span className="sr-only">WhatsApp</span></a></Button>
+                  <Button size="sm" variant="ghost" asChild title="WhatsApp" className="text-success"><a href={whatsAppUrl(t.leadPhone)} target="_blank" rel="noopener noreferrer"><MessageCircle className="h-4 w-4" /><span className="sr-only">WhatsApp</span></a></Button>
                 </>}
                 {me.canWrite && !t.completedAtUtc && <Button size="sm" variant="ghost" title="Move to tomorrow" onClick={() => void run(() => updateCrmTask(t.id, {
                   title: t.title, type: t.type, dueAtUtc: new Date(localInput(1, new Date(t.dueAtUtc).getHours() || 10)).toISOString(),

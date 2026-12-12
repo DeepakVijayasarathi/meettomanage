@@ -163,7 +163,6 @@ export default function SubAdminReports() {
     return (
       <div>
         <PageHeader
-          eyebrow="Delegated Work"
           title="Assigned Reports"
           description="Reports are scoped to the modules you have view access to."
         />
@@ -179,7 +178,6 @@ export default function SubAdminReports() {
   return (
     <div>
       <PageHeader
-        eyebrow="Delegated Work"
         title="Assigned Reports"
         description="Reports are scoped to the modules you have view access to. Financial and enrollment-revenue reports are not part of your permissions."
       />

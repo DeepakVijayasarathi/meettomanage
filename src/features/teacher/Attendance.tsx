@@ -194,14 +194,14 @@ export default function TeacherAttendance() {
             const child = getChildById(id);
             return (
               <Avatar key={id} className="h-7 w-7 border-2 border-card">
-                <AvatarFallback style={initialsStyle(child?.avatarColor, "26")} className={cn(INITIALS_TEXT, "text-[10px]")}>
+                <AvatarFallback style={initialsStyle(child?.avatarColor, "26")} className={cn(INITIALS_TEXT, "text-2xs")}>
                   {child ? getInitials(child.name) : "?"}
                 </AvatarFallback>
               </Avatar>
             );
           })}
           {row.childIds.length > 3 && (
-            <span className="flex h-7 w-7 items-center justify-center rounded-full border-2 border-card bg-muted text-[10px] font-semibold text-muted-foreground">
+            <span className="flex h-7 w-7 items-center justify-center rounded-full border-2 border-card bg-muted text-2xs font-semibold text-muted-foreground">
               +{row.childIds.length - 3}
             </span>
           )}
@@ -306,7 +306,6 @@ export default function TeacherAttendance() {
       <PageHeader
         title="Attendance & Session Records"
         description="Per-session attendance breakdown, class notes and recording availability for your completed classes."
-        eyebrow="Teaching"
       />
 
       {apiEnabled() && apiError && (

@@ -17,7 +17,7 @@ function UsersPage() {
   return <div className="space-y-6">
     <PageHeader title="Tenant users" description="Every login user of a tenant with their email and role. Filter by role to see who holds which access." className="mb-0" />
     <TenantSelector {...selection} onChange={selection.select} />
-    {selection.error && <p role="alert" className="rounded-xl bg-red-50 p-4 text-sm text-red-800">{selection.error}</p>}
+    {selection.error && <p role="alert" className="rounded-xl bg-destructive/10 p-4 text-sm text-destructive">{selection.error}</p>}
     {!selection.loading && selection.tenants.length === 0 && !selection.error && <p className={`${panel} p-8 text-muted-foreground`}>Create and provision a tenant before listing its users.</p>}
     {selection.tenant && <UserDirectory key={selection.tenant.id} tenantId={selection.tenant.id} token={selection.token} />}
   </div>;
@@ -41,7 +41,7 @@ function UserDirectory({ tenantId, token }: { tenantId: string; token: string })
       && (!term || u.username.toLowerCase().includes(term) || u.email.toLowerCase().includes(term)));
   }, [data, role, search]);
 
-  if (error) return <p role="alert" className="rounded-xl bg-red-50 p-4 text-sm text-red-800">{error}</p>;
+  if (error) return <p role="alert" className="rounded-xl bg-destructive/10 p-4 text-sm text-destructive">{error}</p>;
   if (!data) return <p className="flex items-center gap-2 text-sm text-muted-foreground"><Loader2 className="h-4 w-4 animate-spin" />Loading users…</p>;
 
   const total = data.total ?? data.users.length;

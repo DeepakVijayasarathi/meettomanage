@@ -15,7 +15,8 @@ interface KpiCardProps {
    *  with cards that don't wrap. */
   detail?: string;
   icon?: LucideIcon;
-  trend?: { value: number; label?: string };
+  /** `lowerIsBetter` (refunds, no-shows) colours a rise red and a fall green; the arrow still shows the direction. */
+  trend?: { value: number; label?: string; lowerIsBetter?: boolean };
   tone?: "primary" | "success" | "warning" | "destructive" | "neutral";
   className?: string;
   /** Shows skeleton placeholders instead of the (possibly still-zeroed) value while a fetch is in flight. */
@@ -32,14 +33,15 @@ interface KpiCardProps {
 
 const TONE_STYLES: Record<NonNullable<KpiCardProps["tone"]>, string> = {
   primary: "bg-primary/10 text-primary",
-  success: "bg-success/15 text-success",
-  warning: "bg-warning/20 text-warning-foreground",
+  success: "bg-success/10 text-success",
+  warning: "bg-warning/15 text-warning-foreground",
   destructive: "bg-destructive/10 text-destructive",
   neutral: "bg-muted text-muted-foreground",
 };
 
 export function KpiCard({ label, value, detail, icon: Icon, trend, tone = "primary", className, loading, error, size = "default", onClick }: KpiCardProps) {
   const positive = trend ? trend.value >= 0 : true;
+  const good = trend?.lowerIsBetter ? !positive || trend.value === 0 : positive;
   const isLg = size === "lg";
 
   // Fit the figure to the card instead of guessing a size from its length: the same number needs
@@ -73,13 +75,13 @@ export function KpiCard({ label, value, detail, icon: Icon, trend, tone = "prima
 
   if (loading) {
     return (
-      <Card className={cn("p-5", className)}>
+      <Card className={cn("p-4 sm:p-5", className)}>
         <div className="flex items-start justify-between gap-3">
           <div className="min-w-0 flex-1 space-y-2.5">
             <Skeleton className="h-3.5 w-20" />
             <Skeleton className={cn("h-6 w-16", isLg && "h-7 w-24")} />
           </div>
-          {Icon && <Skeleton className={cn("h-10 w-10 shrink-0 rounded-xl", isLg && "h-12 w-12")} />}
+          {Icon && <Skeleton className={"hidden h-9 w-9 shrink-0 rounded-lg min-[480px]:block"} />}
         </div>
       </Card>
     );
@@ -87,18 +89,18 @@ export function KpiCard({ label, value, detail, icon: Icon, trend, tone = "prima
 
   if (error) {
     return (
-      <Card className={cn("p-5", className)}>
+      <Card className={cn("p-4 sm:p-5", className)}>
         <div className="flex items-start justify-between gap-3">
           <div className="min-w-0">
-            <p className="line-clamp-2 text-xs font-medium text-muted-foreground sm:text-sm">{label}</p>
+            <p className="line-clamp-2 text-sm font-medium text-muted-foreground">{label}</p>
             <p className="mt-1.5 flex items-center gap-1.5 text-sm font-semibold text-destructive">
               <AlertCircle className="h-4 w-4 shrink-0" />
               Couldn&apos;t load
             </p>
           </div>
           {Icon && (
-            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-destructive/10 text-destructive">
-              <Icon className="h-5 w-5" />
+            <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-destructive/10 text-destructive">
+              <Icon className="h-4 w-4" />
             </span>
           )}
         </div>
@@ -109,8 +111,8 @@ export function KpiCard({ label, value, detail, icon: Icon, trend, tone = "prima
   return (
     <Card
       className={cn(
-        "group overflow-hidden rounded-2xl border-border/70 bg-card/95 p-4 shadow-[0_10px_30px_-26px_hsl(var(--foreground)/0.45)] transition-all duration-200 hover:-translate-y-0.5 hover:border-primary/20 hover:shadow-[0_18px_40px_-28px_hsl(var(--primary)/0.55)]",
-        onClick && "cursor-pointer hover:ring-2 hover:ring-primary/20 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+        "overflow-hidden p-4 sm:p-5",
+        onClick && "cursor-pointer transition-[border-color,box-shadow] hover:border-primary/40 hover:shadow-raised focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
         className
       )}
       {...(onClick ? { role: "button", tabIndex: 0, onClick, onKeyDown: (e: KeyboardEvent) => (e.key === "Enter" || e.key === " ") && onClick() } : {})}
@@ -120,7 +122,7 @@ export function KpiCard({ label, value, detail, icon: Icon, trend, tone = "prima
           {/* line-clamp-2, not truncate: a one-line ellipsis clips these titles mid-word
               ("Demo → Enrollment Co..."). Two lines fits every title in this app without
               growing the card for the common one-line case. */}
-          <p className="line-clamp-2 text-[13px] font-medium text-muted-foreground">{label}</p>
+          <p className="line-clamp-2 text-sm font-medium text-muted-foreground">{label}</p>
           {/* break-words (not truncate): this is the one number the card exists to show —
               clipping it with an ellipsis on narrow grid columns (5-up KPI rows at typical
               desktop widths) hides the actual figure behind "₹4,86,2…". Wrapping to a
@@ -147,18 +149,17 @@ export function KpiCard({ label, value, detail, icon: Icon, trend, tone = "prima
         {Icon && (
           <span
             className={cn(
-              "flex shrink-0 items-center justify-center rounded-xl ring-1 ring-current/10",
-              isLg ? "h-11 w-11" : "h-9 w-9",
+              "hidden h-9 w-9 shrink-0 items-center justify-center rounded-lg min-[480px]:flex",
               TONE_STYLES[tone]
             )}
           >
-            <Icon className={isLg ? "h-5 w-5" : "h-4 w-4"} />
+            <Icon className="h-4 w-4" />
           </span>
         )}
       </div>
       {trend && (
-        <div className="mt-3 flex items-center gap-1 text-xs font-semibold">
-          <span className={cn("flex items-center gap-0.5 rounded-full px-1.5 py-0.5", positive ? "bg-success/15 text-success" : "bg-destructive/10 text-destructive")}>
+        <div className="mt-2 flex flex-wrap items-center gap-x-1.5 gap-y-1 text-xs font-medium">
+          <span className={cn("flex items-center gap-0.5 rounded-full px-1.5 py-0.5", good ? "bg-success/10 text-success" : "bg-destructive/10 text-destructive")}>
             {positive ? <ArrowUpRight className="h-3.5 w-3.5" /> : <ArrowDownRight className="h-3.5 w-3.5" />}
             {Math.abs(trend.value)}%
           </span>

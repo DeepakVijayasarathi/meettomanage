@@ -48,11 +48,11 @@ export default function AdminCertificates() {
         <div className="flex justify-end gap-1">
           <Button size="sm" variant="ghost" aria-label="Download PDF" onClick={() => void downloadCertificate(c)}><Download className="h-4 w-4" /></Button>
           {c.revokedAtUtc
-            ? <Button size="sm" variant="ghost" disabled={busy} onClick={() => void run(() => reissueCertificate(c), "Certificate restored")}><RotateCcw className="mr-1 h-4 w-4" />Restore</Button>
+            ? <Button size="sm" variant="ghost" disabled={busy} onClick={() => void run(() => reissueCertificate(c), "Certificate restored")}><RotateCcw className="h-4 w-4" />Restore</Button>
             : <Button size="sm" variant="ghost" className="text-destructive" disabled={busy} onClick={() => {
                 const reason = window.prompt(`Revoke ${c.studentName}'s certificate? The QR check will show it as revoked. Reason (optional):`);
                 if (reason !== null) void run(() => revokeCertificate(c.id, reason), "Certificate revoked");
-              }}><Ban className="mr-1 h-4 w-4" />Revoke</Button>}
+              }}><Ban className="h-4 w-4" />Revoke</Button>}
         </div>
       ),
     },
@@ -61,10 +61,9 @@ export default function AdminCertificates() {
   return (
     <div>
       <PageHeader
-        eyebrow="Academics"
         title="Certificates"
         description="Issued automatically to every student when their batch completes. Families download and share them; anyone can check one with its QR code."
-        actions={<Button variant="outline" onClick={() => void issueDue()} disabled={busy}><RefreshCw className="mr-1.5 h-4 w-4" />Issue for completed batches</Button>}
+        actions={<Button variant="outline" onClick={() => void issueDue()} disabled={busy}><RefreshCw className="h-4 w-4" />Issue for completed batches</Button>}
       />
       <div className="mb-6 grid grid-cols-1 gap-4 sm:grid-cols-3">
         <KpiCard label="Certificates issued" value={String(active.length)} icon={Award} tone="primary" />

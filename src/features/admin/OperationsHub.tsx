@@ -1,11 +1,11 @@
 import { useMemo, useState } from "react";
 import { Link } from "react-router-dom";
-import { AlarmClockCheck, ArrowRight, BarChart3, CalendarClock, CheckCircle2, CircleDollarSign, HeartHandshake, LayoutDashboard, ListChecks, MessageSquareText, RefreshCw, Settings2, Sparkles, Star, TrendingUp, UserRoundSearch, UsersRound } from "lucide-react";
+import { AlarmClockCheck, ArrowRight, BarChart3, CalendarClock, CircleDollarSign, HeartHandshake, LayoutDashboard, ListChecks, MessageSquareText, RefreshCw, Settings2, Sparkles, Star, TrendingUp, UserRoundSearch, UsersRound } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
 import { PageHeader } from "@/components/PageHeader";
-import { Button } from "@/components/ui/button";
+import { StatStrip } from "@/components/StatStrip";
+import { Button, buttonVariants } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
-import { Skeleton } from "@/components/ui/skeleton";
 import { useApiData } from "@/api/hooks";
 import { getDashboardSummary } from "@/api/reports";
 import { listSessions, todayWindow, toFrontendSession } from "@/api/sessions";
@@ -54,14 +54,20 @@ export default function OperationsHub() {
   ];
 
   return <div>
-    <PageHeader eyebrow="Admin workspace" title="Operations Hub" description="One focused place for daily delivery, student risk, admissions, collections, parent experience, reporting, and team priorities." actions={<Button asChild variant="outline"><Link to="/admin"><LayoutDashboard className="mr-2 h-4 w-4" />Dashboard</Link></Button>} />
-    <section className="relative overflow-hidden rounded-[1.75rem] border border-primary/15 bg-[linear-gradient(125deg,hsl(var(--card)),hsl(var(--primary)/0.09))] p-5 shadow-[0_24px_70px_-45px_hsl(var(--primary)/0.7)] sm:p-7">
-      <div className="relative flex flex-col justify-between gap-5 lg:flex-row lg:items-end"><div><span className="inline-flex items-center gap-1.5 rounded-full bg-success/10 px-2.5 py-1 text-[10px] font-bold uppercase tracking-wide text-success"><CheckCircle2 className="h-3.5 w-3.5" />Connected workspace</span><h2 className="mt-3 font-display text-2xl font-extrabold tracking-[-0.035em] sm:text-3xl">Operate the academy without hunting through menus.</h2><p className="mt-2 max-w-2xl text-sm leading-6 text-muted-foreground">Pin your most-used tools, review live operational context, and move directly into the workflow that owns each action.</p></div>{aiEnabled && <Button asChild className="rounded-xl"><Link to="/admin/ai-insights"><Sparkles className="mr-2 h-4 w-4" />Generate today’s brief</Link></Button>}</div>
-      <div className="relative mt-6 grid gap-2 sm:grid-cols-2 lg:grid-cols-4">{metrics.map((metric) => <div key={metric.label} className="rounded-2xl border border-border/60 bg-background/75 p-4 backdrop-blur"><div className="flex items-center gap-2 text-xs font-medium text-muted-foreground"><metric.icon className="h-4 w-4 text-primary" />{metric.label}</div>{loading || sessionsLoading ? <Skeleton className="mt-2 h-7 w-20" /> : <p className="mt-1 text-2xl font-bold tracking-tight">{metric.value}</p>}</div>)}</div>
-    </section>
+    <PageHeader title="Operations Hub" description="Every daily workflow in one place. Pin the ones you use most." actions={aiEnabled ? <Button asChild><Link to="/admin/ai-insights"><Sparkles className="h-4 w-4" />Generate today’s brief</Link></Button> : undefined} />
+    <StatStrip items={metrics} loading={loading || sessionsLoading} />
 
-    <div className="mt-7 flex flex-wrap items-center justify-between gap-3"><div className="flex flex-wrap gap-2">{categories.map((item) => <button key={item} type="button" onClick={() => setCategory(item)} className={`rounded-full px-3.5 py-2 text-xs font-semibold transition-colors ${category === item ? "bg-primary text-primary-foreground shadow-sm" : "border bg-card text-muted-foreground hover:text-foreground"}`}>{item}</button>)}</div><span className="flex items-center gap-1.5 text-xs text-muted-foreground"><Settings2 className="h-3.5 w-3.5" />Select the star to pin a tool</span></div>
+    <div className="mt-6 flex flex-wrap items-center justify-between gap-3"><div className="flex flex-wrap gap-2">{categories.map((item) => <button key={item} type="button" onClick={() => setCategory(item)} aria-pressed={category === item} className={buttonVariants({ variant: "pill", size: "pill" })}>{item}</button>)}</div><span className="flex items-center gap-1.5 text-xs text-muted-foreground"><Settings2 className="h-3.5 w-3.5" />Select the star to pin a tool</span></div>
 
-    <div className="mt-4 grid gap-4 md:grid-cols-2 xl:grid-cols-3">{visible.map((tool) => <Card key={tool.id} className="group relative flex min-h-56 flex-col overflow-hidden rounded-2xl border-border/70 p-5 transition-all hover:-translate-y-0.5 hover:border-primary/25 hover:shadow-xl hover:shadow-primary/5"><button type="button" onClick={() => togglePin(tool.id)} className="absolute right-4 top-4 grid h-8 w-8 place-items-center rounded-full text-muted-foreground transition-colors hover:bg-primary/10 hover:text-primary" aria-label={`${pins.includes(tool.id) ? "Unpin" : "Pin"} ${tool.title}`}><Star className={`h-4 w-4 ${pins.includes(tool.id) ? "fill-primary text-primary" : ""}`} /></button><span className="grid h-11 w-11 place-items-center rounded-xl bg-primary/10 text-primary"><tool.icon className="h-5 w-5" /></span><span className="mt-4 w-fit rounded-full bg-muted px-2 py-1 text-[10px] font-bold uppercase tracking-wide text-muted-foreground">{tool.badge}</span><h3 className="mt-3 font-display text-lg font-bold tracking-tight">{tool.title}</h3><p className="mt-2 flex-1 text-sm leading-6 text-muted-foreground">{tool.description}</p><Link to={tool.to} className="mt-4 inline-flex items-center gap-1.5 text-sm font-bold text-primary">{tool.action}<ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-0.5" /></Link></Card>)}</div>
+    <div className="mt-4 grid gap-4 md:grid-cols-2 xl:grid-cols-3">{visible.map((tool) => {
+      const pinned = pins.includes(tool.id);
+      return <Card key={tool.id} className="group relative flex flex-col p-5 transition-[border-color,box-shadow] focus-within:border-primary/40 hover:border-primary/40 hover:shadow-raised">
+        <div className="flex items-center gap-3 pr-9"><span className="grid h-9 w-9 shrink-0 place-items-center rounded-lg bg-primary/10 text-primary"><tool.icon className="h-4 w-4" /></span><h2 className="font-display text-base font-semibold leading-tight tracking-[-0.01em]">{tool.title}</h2></div>
+        <p className="mt-3 flex-1 text-sm leading-relaxed text-muted-foreground">{tool.description}</p>
+        {/* The link covers the card, so the whole tile opens the tool; the pin button sits above it. */}
+        <Link to={tool.to} className="mt-4 inline-flex items-center gap-1.5 text-sm font-medium text-primary after:absolute after:inset-0 after:rounded-xl focus-visible:outline-none focus-visible:after:ring-2 focus-visible:after:ring-ring">{tool.action}<ArrowRight className="h-4 w-4" /></Link>
+        <button type="button" onClick={() => togglePin(tool.id)} aria-pressed={pinned} className="absolute right-4 top-5 z-10 grid h-9 w-9 place-items-center rounded-md text-muted-foreground transition-colors hover:bg-accent hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring" aria-label={`${pinned ? "Unpin" : "Pin"} ${tool.title}`}><Star className={`h-4 w-4 ${pinned ? "fill-primary text-primary" : ""}`} /></button>
+      </Card>;
+    })}</div>
   </div>;
 }

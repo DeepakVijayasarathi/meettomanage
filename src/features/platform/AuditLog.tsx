@@ -36,7 +36,7 @@ function AuditLogPage() {
         <tbody className="divide-y divide-border">{log.data.items.map(r => <tr key={r.id}>
           <td className={`${td} whitespace-nowrap text-xs text-muted-foreground`}>{new Date(r.occurredAtUtc).toLocaleString("en-IN")}</td>
           <td className={`${td} text-xs`}>{r.actor}</td>
-          <td className={td}><span className="font-medium">{actionLabel(r.action)}</span><div className="max-w-xs truncate font-mono text-[11px] text-muted-foreground" title={r.path}>{r.httpMethod} {r.path}</div></td>
+          <td className={td}><span className="font-medium">{actionLabel(r.action)}</span><div className="max-w-xs truncate font-mono text-2xs text-muted-foreground" title={r.path}>{r.httpMethod} {r.path}</div></td>
           <td className={td}>{r.tenantName ?? "-"}</td>
           <td className={td}><Pill value={r.statusCode < 400 ? "Active" : "Failed"} label={String(r.statusCode)} />{r.detail && <div className="mt-1 max-w-xs text-xs text-muted-foreground">{r.detail}</div>}</td>
           <td className={`${td} font-mono text-xs`}>{r.ipAddress ?? "-"}</td></tr>)}</tbody></table></div>

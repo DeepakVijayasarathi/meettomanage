@@ -77,7 +77,7 @@ export function GettingStarted({ onVisibility }: { onVisibility?: (visible: bool
           const done = step.done(data);
           const isNext = step.id === next?.id;
           return (
-            <li key={step.id} className={cn("flex items-start gap-3 rounded-lg border bg-card p-3", isNext ? "border-primary/40 shadow-sm" : "border-border")}>
+            <li key={step.id} className={cn("flex items-start gap-3 rounded-lg border bg-card p-3", isNext ? "border-primary/40 shadow-soft" : "border-border")}>
               {done ? <CheckCircle2 className="mt-0.5 h-5 w-5 shrink-0 text-success" /> : <Circle className="mt-0.5 h-5 w-5 shrink-0 text-muted-foreground" />}
               <div className="min-w-0 flex-1">
                 <p className={cn("text-sm font-semibold", done ? "text-muted-foreground line-through" : "text-foreground")}>{step.title}</p>

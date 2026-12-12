@@ -72,12 +72,11 @@ export default function Waitlist() {
   return (
     <div>
       <PageHeader
-        eyebrow="Admissions"
         title="Batch Waitlist"
         description="When a batch is full, queue students here. As seats open, the next family in line is told automatically and you confirm the place."
         actions={<>
-          <Button variant="outline" disabled={busy} onClick={() => void act(() => apiFetch("/api/waitlist/offer-open-seats", { method: "POST" }), "Checked for open seats")}><Sparkles className="mr-1.5 h-4 w-4" />Offer open seats</Button>
-          <Button onClick={() => setAdding(true)}><Plus className="mr-1.5 h-4 w-4" />Add to waitlist</Button>
+          <Button variant="outline" disabled={busy} onClick={() => void act(() => apiFetch("/api/waitlist/offer-open-seats", { method: "POST" }), "Checked for open seats")}><Sparkles className="h-4 w-4" />Offer open seats</Button>
+          <Button onClick={() => setAdding(true)}><Plus className="h-4 w-4" />Add to waitlist</Button>
         </>}
       />
 

@@ -94,7 +94,6 @@ export default function ManagementDashboard() {
   return (
     <div>
       <PageHeader
-        eyebrow="Executive Overview"
         title={`Good to see you, ${userName.split(" ")[0]}`}
         description={`A curated view of enrollment, revenue and retention health across ${brand.name} — as of ${formatDate(TODAY, "long")}.`}
         actions={<PersonalMeetingButton />}

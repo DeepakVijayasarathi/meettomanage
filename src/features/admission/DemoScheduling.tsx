@@ -626,7 +626,6 @@ export default function AdmissionDemoScheduling() {
   return (
     <div>
       <PageHeader
-        eyebrow="Pipeline"
         title="Demo Scheduling"
         description="Book flexible, one-time demo classes — invite more than one parent or guardian to join the same session."
       />

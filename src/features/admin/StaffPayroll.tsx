@@ -221,7 +221,6 @@ export default function StaffPayroll() {
   return (
     <div>
       <PageHeader
-        eyebrow="Payroll"
         title="Staff Payroll"
         description="Fixed monthly salary for Coordinators, Relationship Managers and Admin, and a collection percentage for Admission Counsellors. Teachers are paid per batch/class — see Teacher Payouts."
       />

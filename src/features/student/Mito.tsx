@@ -74,13 +74,13 @@ export default function Mito() {
     window.speechSynthesis.speak(new SpeechSynthesisUtterance(text));
   }
 
-  if (!child) return <div><PageHeader eyebrow="Student experience" title="Meet Mito" description="Add or select a student before opening Mito." /></div>;
-  if (configuration?.enabled === false) return <div><PageHeader eyebrow="AI learning companion" title="Mito is not enabled" description="Your academy has not enabled the AI learning companion." /><Card className="mt-5 p-6 text-sm text-muted-foreground">Contact your academy if you believe this should be available.</Card></div>;
+  if (!child) return <div><PageHeader title="Meet Mito" description="Add or select a student before opening Mito." /></div>;
+  if (configuration?.enabled === false) return <div><PageHeader title="Mito is not enabled" description="Your academy has not enabled the AI learning companion." /><Card className="mt-5 p-6 text-sm text-muted-foreground">Contact your academy if you believe this should be available.</Card></div>;
   const assistantName = configuration?.displayName?.trim() || "Mito";
 
   return (
     <div className="mx-auto flex h-[calc(100vh-8rem)] max-w-5xl flex-col">
-      <PageHeader eyebrow="AI learning companion" title={`Meet ${assistantName}`} description={`Personal learning support for ${child.name}.`} />
+      <PageHeader title={`Meet ${assistantName}`} description={`Personal learning support for ${child.name}.`} />
       <Card className="mt-5 flex min-h-0 flex-1 flex-col overflow-hidden">
         <div className="border-b border-border bg-gradient-to-r from-primary/10 via-primary/5 to-transparent p-4 sm:p-5">
           <div className="flex items-center gap-3">
@@ -99,7 +99,7 @@ export default function Mito() {
         </div>
 
         {quizOpen ? <QuizPanel key={child.id} childId={child.id} onClose={() => setQuizOpen(false)} /> : <div className="flex-1 space-y-3 overflow-y-auto bg-muted/20 p-4 sm:p-6" aria-live="polite">
-          {messages.map((message, index) => <div key={index} className={cn("flex", message.role === "user" ? "justify-end" : "justify-start")}><div className={cn("max-w-[88%] rounded-2xl px-4 py-3 text-sm leading-relaxed sm:max-w-[75%]", message.role === "user" ? "rounded-br-md bg-primary text-primary-foreground" : "rounded-bl-md border border-border bg-card text-foreground shadow-sm")}><p className="whitespace-pre-wrap">{message.text}</p>{message.role === "assistant" && configuration?.voiceEnabled !== false && <button type="button" className="mt-2 text-muted-foreground hover:text-primary" onClick={() => speak(message.text)} aria-label="Read reply aloud"><Volume2 className="h-4 w-4" /></button>}</div></div>)}
+          {messages.map((message, index) => <div key={index} className={cn("flex", message.role === "user" ? "justify-end" : "justify-start")}><div className={cn("max-w-[88%] rounded-xl px-4 py-3 text-sm leading-relaxed sm:max-w-[75%]", message.role === "user" ? "rounded-br-md bg-primary text-primary-foreground" : "rounded-bl-md border border-border bg-card text-foreground shadow-soft")}><p className="whitespace-pre-wrap">{message.text}</p>{message.role === "assistant" && configuration?.voiceEnabled !== false && <button type="button" className="mt-2 text-muted-foreground hover:text-primary" onClick={() => speak(message.text)} aria-label="Read reply aloud"><Volume2 className="h-4 w-4" /></button>}</div></div>)}
           {sending && <div className="flex items-center gap-2 text-sm text-muted-foreground"><Bot className="h-4 w-4 animate-pulse" />{assistantName} is thinking...</div>}
           {error && <div role="alert" className="flex items-start gap-2 rounded-xl border border-destructive/20 bg-destructive/5 p-3 text-sm text-destructive"><XCircle className="mt-0.5 h-4 w-4 shrink-0" /><span>{error}</span></div>}
           {suggestions.length > 0 && !sending && <div className="flex gap-2 overflow-x-auto pb-1">{suggestions.map((text) => <Button key={text} size="sm" variant="outline" className="h-auto max-w-xs shrink-0 whitespace-normal py-2 text-left" onClick={() => void submit(text)}>{text}</Button>)}</div>}
@@ -117,7 +117,7 @@ export default function Mito() {
   );
 }
 
-function MitoFace() { return <div className="relative flex h-12 w-14 shrink-0 items-center justify-center gap-3 rounded-2xl border-2 border-primary bg-primary/10"><span className="h-2.5 w-2 rounded-full bg-primary" /><span className="h-2.5 w-2 rounded-full bg-primary" /><span className="absolute bottom-1.5 h-2 w-5 rounded-b-full border-b-2 border-primary" /><Sparkles className="absolute -right-2 -top-2 h-4 w-4 text-primary" /></div>; }
+function MitoFace() { return <div className="relative flex h-12 w-14 shrink-0 items-center justify-center gap-3 rounded-xl border-2 border-primary bg-primary/10"><span className="h-2.5 w-2 rounded-full bg-primary" /><span className="h-2.5 w-2 rounded-full bg-primary" /><span className="absolute bottom-1.5 h-2 w-5 rounded-b-full border-b-2 border-primary" /><Sparkles className="absolute -right-2 -top-2 h-4 w-4 text-primary" /></div>; }
 function ContextStat({ icon: Icon, label }: { icon: typeof CalendarDays; label: string }) { return <div className="flex items-center justify-center gap-2 rounded-lg border border-border bg-card/80 px-3 py-2 text-xs font-medium text-foreground"><Icon className="h-3.5 w-3.5 text-primary" />{label}</div>; }
 
 function QuizPanel({ childId, onClose }: { childId: string; onClose: () => void }) {

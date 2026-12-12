@@ -92,7 +92,7 @@ function SessionMiniCard({ session, emphasizeCountdown }: { session: ApiClassSes
       <div className="min-w-0">
         <div className="flex items-center gap-1.5">
           <p className="truncate text-sm font-semibold text-foreground">{session.batchName ?? (session.type === "Demo" ? "Demo class" : "Class session")}</p>
-          {session.type === "Demo" && <Badge variant="muted" className="text-[10px]">Demo</Badge>}
+          {session.type === "Demo" && <Badge variant="muted" className="text-2xs">Demo</Badge>}
         </div>
         <p className="truncate text-xs text-muted-foreground">{session.teacherName}</p>
       </div>
@@ -157,7 +157,7 @@ function EventTimelineDialog({ sessionId, onClose }: { sessionId: string | null;
                     <div className="flex flex-wrap items-center gap-1.5">
                       <p className="text-sm font-medium text-foreground">{meta.label}</p>
                       {!e.isExpected && (
-                        <Badge variant="destructive" className="text-[10px]">
+                        <Badge variant="destructive" className="text-2xs">
                           Unexpected
                         </Badge>
                       )}
@@ -191,7 +191,7 @@ const COLUMNS: DataTableColumn<ApiClassSessionEventLog>[] = [
       <div className="min-w-0">
         <div className="flex items-center gap-1.5">
           <span className="truncate text-sm font-medium text-foreground">{r.batchName ?? (r.sessionType === "Demo" ? "Demo class" : "Class session")}</span>
-          {r.sessionType === "Demo" && <Badge variant="muted" className="text-[10px]">Demo</Badge>}
+          {r.sessionType === "Demo" && <Badge variant="muted" className="text-2xs">Demo</Badge>}
         </div>
         <p className="truncate text-xs text-muted-foreground">{r.teacherName}</p>
       </div>
@@ -226,9 +226,9 @@ const COLUMNS: DataTableColumn<ApiClassSessionEventLog>[] = [
     header: "Status",
     render: (r) =>
       r.isExpected ? (
-        <Badge variant="success" className="text-[10px]">Expected</Badge>
+        <Badge variant="success" className="text-2xs">Expected</Badge>
       ) : (
-        <Badge variant="destructive" className="text-[10px]">Unexpected</Badge>
+        <Badge variant="destructive" className="text-2xs">Unexpected</Badge>
       ),
   },
   {
@@ -362,7 +362,6 @@ export default function AdminClassSessionLogs() {
   return (
     <div>
       <PageHeader
-        eyebrow="Meetings · Activity Trail"
         title="Class Session Logs"
         description="Live/next class status and the full teacher & student join, leave, end and no-show trail — demo and live classes alike, expected and unexpected scenarios both."
         actions={

@@ -364,7 +364,6 @@ export default function TeacherLeave() {
       <PageHeader
         title="Leave Management"
         description="Apply for leave over any date range, whenever you need it."
-        eyebrow="My Account"
       />
 
       {confirmation && (

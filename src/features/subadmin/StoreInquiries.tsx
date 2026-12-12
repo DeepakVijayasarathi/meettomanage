@@ -171,7 +171,6 @@ export default function SubAdminStoreInquiries() {
   return (
     <div>
       <PageHeader
-        eyebrow="Admission"
         title="Store Inquiries"
         description="Enroll Now submissions from the public course catalog (/store) — follow up to complete enrollment and payment."
       />

@@ -188,10 +188,10 @@ function TenantManagement() {
               <span aria-hidden className="console-heading flex h-12 w-12 shrink-0 items-center justify-center rounded-full border border-border bg-secondary text-base font-semibold text-primary">{initials(t.name)}</span>
               <div className="min-w-0">
                 <div className="flex flex-wrap items-center gap-2">
-                  <h3 className="truncate text-[15px] font-semibold">{t.name}</h3>
+                  <h3 className="truncate text-sm font-semibold">{t.name}</h3>
                   <Pill value={t.status} />
                   <span title={t.appAccessGranted === false ? "Families cannot use the mobile app" : "Families can use the mobile app"}
-                    className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-medium ring-1 ring-inset ${t.appAccessGranted === false ? "bg-stone-100 text-stone-600 ring-stone-500/20" : "bg-secondary text-primary ring-primary/15"}`}>
+                    className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-2xs font-medium ring-1 ring-inset ${t.appAccessGranted === false ? "bg-muted text-muted-foreground ring-border" : "bg-secondary text-primary ring-primary/15"}`}>
                     <Smartphone className="h-3 w-3" />{t.appAccessGranted === false ? "App off" : "App on"}</span>
                 </div>
                 <div className="mt-1 flex items-center gap-1 text-xs text-muted-foreground">

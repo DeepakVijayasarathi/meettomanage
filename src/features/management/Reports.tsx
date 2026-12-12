@@ -183,7 +183,6 @@ export default function ManagementReports() {
   return (
     <div>
       <PageHeader
-        eyebrow="Executive Reports"
         title="Reports"
         description="A short set of curated, export-ready summaries for board packs and stakeholder updates — not a report builder."
       />

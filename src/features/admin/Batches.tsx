@@ -720,7 +720,6 @@ export default function AdminBatches() {
   return (
     <div>
       <PageHeader
-        eyebrow="Operations"
         title="Batches"
         description="View and manage active, dormant and upcoming batches — capacity, schedule and teacher assignment."
         actions={
@@ -787,7 +786,7 @@ export default function AdminBatches() {
           {(Object.keys(STATUS_META) as BatchStatus[]).map((status) => (
             <TabsTrigger key={status} value={status} className="gap-1.5">
               {STATUS_META[status].label}
-              <span className="rounded-full bg-background/60 px-1.5 text-[10px] font-bold">{grouped[status].length}</span>
+              <span className="rounded-full bg-background/60 px-1.5 text-2xs font-bold">{grouped[status].length}</span>
             </TabsTrigger>
           ))}
         </TabsList>
@@ -956,7 +955,7 @@ export default function AdminBatches() {
                   <div className="grid gap-1.5">
                     <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-0.5">
                       <Label htmlFor="batch-assign-student-select">Assign students</Label>
-                      <span className="shrink-0 text-[11px] text-muted-foreground">Saved immediately</span>
+                      <span className="shrink-0 text-2xs text-muted-foreground">Saved immediately</span>
                     </div>
                     <Select value="" onValueChange={handleAssignStudent} disabled={assigning || roster.length >= detail.capacity}>
                       <SelectTrigger id="batch-assign-student-select">
@@ -1049,7 +1048,7 @@ export default function AdminBatches() {
                     <p className="flex items-center gap-1.5 text-sm font-semibold text-foreground">
                       <CalendarPlus className="h-4 w-4" /> Adjust remaining schedule
                     </p>
-                    <span className="shrink-0 text-[11px] text-muted-foreground">Saved immediately</span>
+                    <span className="shrink-0 text-2xs text-muted-foreground">Saved immediately</span>
                   </div>
                   <p className="mt-0.5 text-xs text-muted-foreground">
                     Edits only the {futureBatchSessions.length} session{futureBatchSessions.length === 1 ? "" : "s"} still
@@ -1086,7 +1085,7 @@ export default function AdminBatches() {
                           />
                           <span className="text-xs text-muted-foreground">IST</span>
                           {familyZones.map((z) => istSlotInZone(d.value, adjTimeByDay[d.value], z)).filter(Boolean).map((t) => (
-                            <span key={t} className="text-xs font-medium text-amber-600 dark:text-amber-400">→ family: {t}</span>
+                            <span key={t} className="text-xs font-medium text-warning-foreground">→ family: {t}</span>
                           ))}
                         </div>
                       ))}
@@ -1136,7 +1135,7 @@ export default function AdminBatches() {
                     <p className="flex items-center gap-1.5 text-sm font-semibold text-foreground">
                       <CalendarPlus className="h-4 w-4" /> Generate class schedule
                     </p>
-                    <span className="shrink-0 text-[11px] text-muted-foreground">Saved immediately</span>
+                    <span className="shrink-0 text-2xs text-muted-foreground">Saved immediately</span>
                   </div>
                   {batchSessions.length > 0 && (
                     <p className="mt-0.5 text-xs font-medium text-foreground">
@@ -1201,7 +1200,7 @@ export default function AdminBatches() {
                           />
                           <span className="text-xs text-muted-foreground">IST</span>
                           {familyZones.map((z) => istSlotInZone(d.value, genTimeByDay[d.value], z)).filter(Boolean).map((t) => (
-                            <span key={t} className="text-xs font-medium text-amber-600 dark:text-amber-400">→ family: {t}</span>
+                            <span key={t} className="text-xs font-medium text-warning-foreground">→ family: {t}</span>
                           ))}
                         </div>
                       ))}

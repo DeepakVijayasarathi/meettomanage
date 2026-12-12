@@ -20,7 +20,7 @@ export default function CrmReports() {
 
   return (
     <div>
-      <PageHeader eyebrow="CRM" title="Reports" description={me.role === "Sales" ? "Your numbers and the value of your pipeline." : "Each person's leads, response time, demos and wins, and what the open pipeline is likely to bring in."}
+      <PageHeader title="Reports" description={me.role === "Sales" ? "Your numbers and the value of your pipeline." : "Each person's leads, response time, demos and wins, and what the open pipeline is likely to bring in."}
         actions={<select aria-label="Period" className="h-10 rounded-md border bg-background px-3 text-sm" value={days} onChange={(e) => setDays(Number(e.target.value))}><option value={7}>Last 7 days</option><option value={30}>Last 30 days</option><option value={90}>Last 90 days</option><option value={365}>Last 12 months</option></select>} />
       {error && <InlineAlert variant="warning" className="mb-4">Couldn't load reports ({error}). <button type="button" className="underline" onClick={() => reload()}>Retry</button></InlineAlert>}
       {loading && <div className="mb-4 flex justify-center"><Loader2 className="h-5 w-5 animate-spin text-muted-foreground" /></div>}

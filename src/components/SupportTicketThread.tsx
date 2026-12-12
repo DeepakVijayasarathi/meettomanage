@@ -67,7 +67,7 @@ export function SupportTicketThread({ ticket, viewer, onReply, replyHint, readOn
             <div key={m.id} className={cn("flex", mine ? "justify-end" : "justify-start")}>
               <div
                 className={cn(
-                  "max-w-[85%] rounded-2xl px-3 py-2 text-sm shadow-sm",
+                  "max-w-[85%] rounded-xl px-3 py-2 text-sm shadow-soft",
                   mine ? "rounded-br-sm bg-primary text-primary-foreground" : "rounded-bl-sm border bg-card text-foreground",
                 )}
               >
@@ -75,7 +75,7 @@ export function SupportTicketThread({ ticket, viewer, onReply, replyHint, readOn
                   {m.isStaff ? (viewer === "parent" ? `${m.authorName} · Support team` : `${m.authorName} (team)`) : m.authorName}
                 </p>
                 <p className="whitespace-pre-wrap break-words">{m.body}</p>
-                <p className={cn("mt-1 text-[11px]", mine ? "text-primary-foreground/70" : "text-muted-foreground")}>
+                <p className={cn("mt-1 text-2xs", mine ? "text-primary-foreground/70" : "text-muted-foreground")}>
                   {formatTicketTime(m.createdAtUtc)}
                 </p>
               </div>

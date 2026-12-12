@@ -160,7 +160,6 @@ export default function SubAdminAuditLog() {
   return (
     <div>
       <PageHeader
-        eyebrow="Delegated Work · Accountability"
         title="Audit Log"
         description="A complete, unfiltered record of the actions you've taken in this portal — timestamped and grouped by module, for transparency with your Admin."
       />

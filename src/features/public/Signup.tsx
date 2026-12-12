@@ -65,7 +65,7 @@ function AccessRequest() {
   }
 
   if (sent) return <div className="space-y-3 text-center" role="status">
-    <CheckCircle2 className="mx-auto h-12 w-12 text-emerald-600" />
+    <CheckCircle2 className="mx-auto h-12 w-12 text-success" />
     <h1 className="text-2xl font-semibold text-brand-ink">Request received</h1>
     <p className="text-sm text-brand-ink/70">Our team will set up your workspace and send your login details to {form.workEmail}.</p>
   </div>;
@@ -73,7 +73,7 @@ function AccessRequest() {
   return <form onSubmit={submit} onFocus={funnel.onStart} className="space-y-5">
     <div className="text-center"><h1 className="text-2xl font-semibold text-brand-ink sm:text-3xl">Request your account</h1>
       <p className="mt-2 text-sm text-brand-ink/70">Tell us about your academy. Our team creates your workspace and sends your login details by e-mail.</p></div>
-    {error && <p role="alert" className="rounded-xl border border-red-200 bg-red-50 p-3 text-sm text-red-800">{error}</p>}
+    {error && <p role="alert" className="rounded-xl border border-destructive/30 bg-destructive/10 p-3 text-sm text-destructive">{error}</p>}
     <div className="grid gap-4 sm:grid-cols-2">
       <label className="block space-y-1.5 text-sm font-medium text-brand-ink"><span>Your name</span>
         <input required maxLength={120} autoComplete="name" placeholder="e.g. Priya Sharma" className={field} value={form.fullName} onChange={e => setForm({ ...form, fullName: e.target.value })} /></label>
@@ -174,10 +174,10 @@ export default function Signup() {
   const paidPrices = plans.flatMap(p => p.prices.filter(x => x.billingInterval === "Month" && x.amount > 0).map(x => x.amount));
   return <div className="theme-light-scope min-h-screen bg-brand-cream px-4 py-10">
     <Helmet><title>Create your Meet to Manage workspace</title><meta name="robots" content="noindex, follow" /></Helmet>
-    <div className="mx-auto w-full max-w-2xl rounded-3xl bg-white p-6 shadow-[0_24px_70px_-24px_rgba(43,32,20,0.22)] ring-1 ring-brand-ink/[0.04] sm:p-10">
+    <div className="mx-auto w-full max-w-2xl rounded-xl bg-white p-6 shadow-[0_24px_70px_-24px_rgba(43,32,20,0.22)] ring-1 ring-brand-ink/[0.04] sm:p-10">
       <Logo platform className="mb-6 justify-center" />
       {created ? <div className="space-y-4 text-center" role="status">
-        <CheckCircle2 className="mx-auto h-12 w-12 text-emerald-600" />
+        <CheckCircle2 className="mx-auto h-12 w-12 text-success" />
         <h1 className="text-2xl font-semibold text-brand-ink">Your workspace is ready</h1>
         <p className="text-sm text-brand-ink/70">Sign in with the e-mail and PIN you just chose. {isFree ? `You're on the ${settings?.freePlanName ?? "Free"} plan: free forever, upgrade any time from Billing.` : `Your ${trialDays}-day free trial has started.`}</p>
         <a href={created} className="inline-block rounded-xl bg-primary px-6 py-3 text-sm font-semibold text-primary-foreground">Go to sign in</a>
@@ -191,7 +191,7 @@ export default function Signup() {
               text: `Core modules${freeModules ? ` (${freeModules})` : ""}: students, courses, batches, live classes and content.${freeHighlights ? ` Up to ${freeHighlights}.` : ""}` },
             { code: "trial", title: `${trialDays}-day trial`, badge: "Everything",
               text: "Every module and feature, including fees, payouts, reports and recordings. Afterwards you stay on Free unless you pick a plan." },
-          ].map(option => <label key={option.code} className={`cursor-pointer rounded-2xl border p-4 text-sm transition ${choice === option.code ? "border-primary bg-primary/5 ring-4 ring-primary/15" : "border-brand-ink/15 hover:border-brand-ink/30"}`}>
+          ].map(option => <label key={option.code} className={`cursor-pointer rounded-xl border p-4 text-sm transition ${choice === option.code ? "border-primary bg-primary/5 ring-4 ring-primary/15" : "border-brand-ink/15 hover:border-brand-ink/30"}`}>
             <input type="radio" name="plan" className="sr-only" checked={choice === option.code} onChange={() => setChoice(option.code)} />
             <span className="flex items-center justify-between gap-2"><span className="font-semibold text-brand-ink">{option.title}</span>
               <span className="rounded-full bg-brand-ink/5 px-2 py-0.5 text-xs font-medium text-brand-ink/70">{option.badge}</span></span>
@@ -199,13 +199,13 @@ export default function Signup() {
           </label>)}
         </fieldset>}
         {choice === "trial" && forPlan && <p className="-mt-2 text-center text-xs text-brand-ink/60">The trial includes everything in the {forPlan.charAt(0).toUpperCase() + forPlan.slice(1)} plan. Choose it from Billing whenever you're ready.</p>}
-        {error && <p role="alert" className="rounded-xl border border-red-200 bg-red-50 p-3 text-sm text-red-800">{error}</p>}
+        {error && <p role="alert" className="rounded-xl border border-destructive/30 bg-destructive/10 p-3 text-sm text-destructive">{error}</p>}
         <label className="block space-y-1.5 text-sm font-medium text-brand-ink"><span>Academy name</span>
           <input required maxLength={200} className={field} value={form.organizationName} onChange={e => setForm({ ...form, organizationName: e.target.value })} /></label>
         <label className="block space-y-1.5 text-sm font-medium text-brand-ink"><span>Your web address</span>
           <input required pattern="[a-z][a-z0-9\-]{2,49}" title="3-50 lowercase letters, numbers or hyphens, starting with a letter" placeholder="my-academy" className={field} value={form.code}
             onChange={e => setForm({ ...form, code: e.target.value.toLowerCase() })} onBlur={() => { void checkCode(); }} />
-          <span className={`block text-xs font-normal ${codeNote ? (codeNote.ok ? "text-emerald-700" : "text-red-700") : "text-brand-ink/50"}`}>{codeNote?.text ?? `Your sign-in page will be /t/${form.code || "my-academy"}/login`}</span></label>
+          <span className={`block text-xs font-normal ${codeNote ? (codeNote.ok ? "text-success" : "text-destructive") : "text-brand-ink/50"}`}>{codeNote?.text ?? `Your sign-in page will be /t/${form.code || "my-academy"}/login`}</span></label>
         <div className="grid gap-4 sm:grid-cols-2">
           <label className="block space-y-1.5 text-sm font-medium text-brand-ink"><span>Administrator e-mail</span>
             <input type="email" required autoComplete="email" className={field} value={form.adminEmail} onChange={e => setForm({ ...form, adminEmail: e.target.value })} /></label>

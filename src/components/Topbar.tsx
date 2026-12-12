@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import { currentNavItem, type NavSection } from "@/lib/nav";
-import { ChevronRight, Menu, LogOut, User, Settings, Compass, Search } from "lucide-react";
+import { ChevronRight, Menu, LogOut, Moon, Sun, User, Settings, Compass, Search } from "lucide-react";
 import { OPEN_COMMAND_PALETTE_EVENT } from "@/lib/commandPalette";
 import { START_TOUR_EVENT } from "@/components/AppTour";
 import { AccountDialog } from "@/components/AccountDialog";
@@ -18,6 +18,8 @@ import { Button } from "@/components/ui/button";
 import { NetworkStatus } from "@/components/NetworkStatus";
 import { NotificationPanel } from "@/components/NotificationPanel";
 import { ThemeToggle } from "@/components/ThemeToggle";
+import { TOPBAR_TOOLS_ID } from "@/components/TopbarAction";
+import { useTheme } from "@/lib/theme";
 import { useSession } from "@/state/session";
 import { getInitials } from "@/lib/utils";
 import { getViewAs } from "@/lib/authStorage";
@@ -35,6 +37,7 @@ export function Topbar({ onMenuClick, title, sections = [] }: TopbarProps) {
   const current = currentNavItem(sections, pathname);
   const { userName, logout } = useSession();
   const navigate = useNavigate();
+  const { isDark, setTheme } = useTheme();
   const [accountOpen, setAccountOpen] = useState(false);
   const [accountTab, setAccountTab] = useState<"profile" | "preferences">("profile");
 
@@ -44,16 +47,16 @@ export function Topbar({ onMenuClick, title, sections = [] }: TopbarProps) {
   }
 
   return (
-    <header className="sticky top-0 z-30 flex h-14 items-center gap-3 border-b border-border bg-background/85 px-4 backdrop-blur-md sm:px-6">
+    <header className="sticky top-0 z-30 flex h-14 items-center gap-2 border-b border-border bg-card/90 px-3 backdrop-blur-md sm:gap-3 sm:px-6 lg:px-8">
       <button
         onClick={onMenuClick}
         aria-label="Open menu"
-        className="rounded-md p-2 text-muted-foreground hover:bg-muted lg:hidden"
+        className="rounded-md p-2 text-muted-foreground transition-colors hover:bg-accent hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring lg:hidden"
       >
         <Menu className="h-5 w-5" />
       </button>
 
-      <nav aria-label="Breadcrumb" className="hidden min-w-0 items-center gap-1.5 text-[13px] md:flex">
+      <nav aria-label="Breadcrumb" className="hidden min-w-0 items-center gap-1.5 text-sm md:flex">
         {title && <span className="truncate text-muted-foreground">{title}</span>}
         {current?.section && (
           <>
@@ -68,15 +71,15 @@ export function Topbar({ onMenuClick, title, sections = [] }: TopbarProps) {
 
       <button
         onClick={() => window.dispatchEvent(new Event(OPEN_COMMAND_PALETTE_EVENT))}
-        className="ml-2 hidden h-8 w-64 items-center gap-2 rounded-md border border-input bg-card px-2.5 text-[13px] text-muted-foreground transition-colors hover:border-foreground/20 hover:text-foreground md:flex"
+        className="ml-auto hidden h-9 w-48 shrink-0 items-center gap-2 rounded-lg border border-input bg-background px-3 text-sm text-muted-foreground transition-colors hover:border-foreground/25 hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring md:flex xl:w-72"
         aria-label="Search pages and actions"
       >
         <Search className="h-3.5 w-3.5" />
-        <span className="flex-1 text-left">Search or jump to…</span>
-        <kbd className="rounded border bg-muted px-1.5 font-sans text-[10px] font-medium">Ctrl K</kbd>
+        <span className="flex-1 truncate text-left">Search…</span>
+        <kbd className="rounded border border-border bg-card px-1.5 font-sans text-2xs font-medium">Ctrl K</kbd>
       </button>
 
-      <div className="ml-auto flex items-center gap-1.5">
+      <div className="ml-auto flex shrink-0 items-center gap-0.5 sm:gap-1 md:ml-0">
         <NetworkStatus />
         <Button
           variant="ghost"
@@ -87,26 +90,18 @@ export function Topbar({ onMenuClick, title, sections = [] }: TopbarProps) {
         >
           <Search className="h-[18px] w-[18px]" />
         </Button>
-        <Button
-          variant="ghost"
-          size="icon"
-          className="h-9 w-9 rounded-md text-muted-foreground"
-          aria-label="Start product tour"
-          title="Product tour: a guided walk through your menu"
-          onClick={() => window.dispatchEvent(new Event(START_TOUR_EVENT))}
-        >
-          <Compass className="h-[18px] w-[18px]" />
-        </Button>
-        <ThemeToggle />
+        {/* Notes, doubt chat and the admin assistant dock their launchers here (see TopbarAction). */}
+        <div id={TOPBAR_TOOLS_ID} className="flex items-center gap-0.5 empty:hidden sm:gap-1" />
+        <span className="hidden sm:inline-flex"><ThemeToggle /></span>
         <NotificationPanel />
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
             <button
               aria-label={`Account menu for ${userName}`}
-              className="ml-1 flex items-center gap-2 rounded-full pr-1 hover:bg-muted/60"
+              className="ml-1 flex items-center rounded-full ring-offset-2 ring-offset-card transition-shadow hover:ring-2 hover:ring-border focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
             >
               <Avatar className="h-8 w-8">
-                <AvatarFallback className="bg-primary text-primary-foreground">{getInitials(userName)}</AvatarFallback>
+                <AvatarFallback className="bg-primary text-xs text-primary-foreground">{getInitials(userName)}</AvatarFallback>
               </Avatar>
             </button>
           </DropdownMenuTrigger>
@@ -121,6 +116,9 @@ export function Topbar({ onMenuClick, title, sections = [] }: TopbarProps) {
             </DropdownMenuItem>
             <DropdownMenuItem onClick={() => window.dispatchEvent(new Event(START_TOUR_EVENT))}>
               <Compass /> Product tour
+            </DropdownMenuItem>
+            <DropdownMenuItem className="sm:hidden" onClick={() => setTheme(isDark ? "light" : "dark")}>
+              {isDark ? <Sun /> : <Moon />} {isDark ? "Light mode" : "Dark mode"}
             </DropdownMenuItem>
             <DropdownMenuSeparator />
             <DropdownMenuItem

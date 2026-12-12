@@ -149,7 +149,6 @@ export default function ManagementRevenue() {
   return (
     <div>
       <PageHeader
-        eyebrow="Performance"
         title="Revenue & Courses"
         description="Where revenue comes from — course by course and department by department. Read-only, for strategic review; day-to-day course edits live in the Admin portal."
       />

@@ -73,7 +73,7 @@ export default function MarketingVisitorDetail() {
   if (error || !data) {
     return (
       <div>
-        <PageHeader eyebrow="Website" title="Visitor journey" actions={back} />
+        <PageHeader title="Visitor journey" actions={back} />
         {error ? (
           <InlineAlert variant="warning">Could not load this visitor ({error}). <button type="button" className="underline" onClick={() => reload()}>Retry</button></InlineAlert>
         ) : (
@@ -88,7 +88,6 @@ export default function MarketingVisitorDetail() {
   return (
     <div>
       <PageHeader
-        eyebrow="Website · Visitor journey"
         title={`Visitor …${data.visitor}`}
         description={`${countryName(data.country)} · first seen ${when(data.firstSeenUtc)} · last seen ${when(data.lastSeenUtc)}. Anonymous: a random browser id, no IP address or name.`}
         actions={back}

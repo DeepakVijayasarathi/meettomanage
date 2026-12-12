@@ -15,8 +15,8 @@ import { LEAD_STAGE_LABEL, setLeadStage, type ApiLeadStage, type ApiPlatformDemo
 /** The sales path in order; Lost sits beside it. */
 export const STAGE_PATH: ApiLeadStage[] = ["New", "Contacted", "DemoBooked", "DemoDone", "Trial", "ActiveTrial", "Customer"];
 export const STAGE_DOT: Record<ApiLeadStage, string> = {
-  New: "bg-amber-500", Contacted: "bg-sky-500", DemoBooked: "bg-indigo-500", DemoDone: "bg-violet-500",
-  Trial: "bg-teal-500", ActiveTrial: "bg-emerald-500", Customer: "bg-green-600", Lost: "bg-slate-400",
+  New: "bg-warning", Contacted: "bg-sky-500", DemoBooked: "bg-indigo-500", DemoDone: "bg-violet-500",
+  Trial: "bg-teal-500", ActiveTrial: "bg-success", Customer: "bg-success", Lost: "bg-slate-400",
 };
 export const LOST_REASONS = ["Price too high", "Chose another tool", "Not the right fit", "No response", "Not ready yet", "Too small / solo"];
 
@@ -129,7 +129,7 @@ export function StagePipeline({ leads, canWrite, onOpen, onWhatsApp, onChanged, 
   }
 
   return (
-    <div className="min-w-0 max-w-full rounded-xl border bg-muted/20 shadow-sm">
+    <div className="min-w-0 max-w-full rounded-xl border bg-muted/20 shadow-soft">
       <div className="flex min-h-12 flex-wrap items-center justify-between gap-3 border-b bg-background px-4 py-2 text-xs text-muted-foreground">
         <span>{canWrite ? "Drag leads between stages, or open a card for full details" : "Read-only board · open a card for full details"}</span>
         <Button size="sm" variant="ghost" className="h-8 shrink-0" onClick={() => setShowLost((v) => !v)}>{showLost ? "Hide lost" : `Lost (${lostCount})`}</Button>
@@ -152,10 +152,10 @@ export function StagePipeline({ leads, canWrite, onOpen, onWhatsApp, onChanged, 
                   return (
                     <article key={lead.id} draggable={canWrite} tabIndex={0} onDragStart={(e) => e.dataTransfer.setData("text/lead-id", lead.id)} onClick={() => onOpen(lead)}
                       onKeyDown={(e) => { if (e.target === e.currentTarget && (e.key === "Enter" || e.key === " ")) { e.preventDefault(); onOpen(lead); } }}
-                      className={cn("group cursor-pointer rounded-md border bg-card p-2.5 shadow-sm transition duration-150 hover:-translate-y-px hover:border-primary/30 hover:shadow-md", busyId === lead.id && "pointer-events-none opacity-50")}>
+                      className={cn("group cursor-pointer rounded-md border bg-card p-2.5 shadow-soft transition duration-150 hover:border-primary/30 hover:shadow-raised", busyId === lead.id && "pointer-events-none opacity-50")}>
                       <div className="flex items-start justify-between gap-2">
                         <div className="min-w-0"><p className="truncate text-sm font-semibold leading-tight group-hover:text-primary">{lead.academyName}</p><p className="mt-1 truncate text-xs text-muted-foreground">{lead.fullName}{lead.city ? ` · ${lead.city}` : ""}</p></div>
-                        <Badge className="h-5 px-1.5 text-[10px]" variant={lead.leadTemperature === "Hot" ? "destructive" : lead.leadTemperature === "Warm" ? "warning" : "muted"} title="Lead score">{lead.leadScore ?? 0}</Badge>
+                        <Badge className="h-5 px-1.5 text-2xs" variant={lead.leadTemperature === "Hot" ? "destructive" : lead.leadTemperature === "Warm" ? "warning" : "muted"} title="Lead score">{lead.leadScore ?? 0}</Badge>
                       </div>
                       <div className="mt-2 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs">
                         {lead.expectedMonthlyValue != null && <span className="font-semibold">{inr(lead.expectedMonthlyValue)}/mo</span>}
@@ -164,14 +164,14 @@ export function StagePipeline({ leads, canWrite, onOpen, onWhatsApp, onChanged, 
                         {stage === "DemoBooked" && lead.demoAtUtc && <span className="inline-flex items-center gap-1 text-indigo-700 dark:text-indigo-300"><CalendarCheck2 className="h-3 w-3" />{shortDate(lead.demoAtUtc)}</span>}
                         {stage === "Lost" && lead.lostReason && <span className="text-muted-foreground">{lead.lostReason}</span>}
                       </div>
-                      {stuck?.get(lead.id) && <p className="mt-2 flex items-center gap-1 rounded bg-amber-50 px-2 py-1 text-xs font-medium text-amber-800 dark:bg-amber-950 dark:text-amber-300"><AlertTriangle className="h-3 w-3 shrink-0" />{stuck.get(lead.id)}</p>}
-                      <div className="mt-2 flex items-center justify-between gap-2 border-t pt-2 text-[11px] text-muted-foreground">
+                      {stuck?.get(lead.id) && <p className="mt-2 flex items-center gap-1 rounded bg-warning/10 px-2 py-1 text-xs font-medium text-warning-foreground"><AlertTriangle className="h-3 w-3 shrink-0" />{stuck.get(lead.id)}</p>}
+                      <div className="mt-2 flex items-center justify-between gap-2 border-t pt-2 text-2xs text-muted-foreground">
                         <span className="truncate">{lead.assignedTo ?? "Unassigned"}{inStage !== null && inStage > 0 ? ` · ${inStage}d here` : ""}</span>
                         <span className={isOverdue(lead) ? "shrink-0 font-semibold text-destructive" : "shrink-0"}>{lead.nextFollowUpAtUtc ? (isOverdue(lead) ? "Overdue" : shortDate(lead.nextFollowUpAtUtc)) : ""}</span>
                       </div>
                       {lead.phone && stage !== "Lost" && (
                         <div className="mt-2 flex gap-1.5" onClick={(e) => e.stopPropagation()}>
-                          <Button size="sm" variant="outline" className="h-7 flex-1 bg-background text-emerald-700" onClick={() => onWhatsApp(lead)}><MessageCircle className="h-3.5 w-3.5" />WhatsApp</Button>
+                          <Button size="sm" variant="outline" className="h-7 flex-1 bg-background text-success" onClick={() => onWhatsApp(lead)}><MessageCircle className="h-3.5 w-3.5" />WhatsApp</Button>
                           <Button size="sm" variant="outline" className="h-7 bg-background" asChild><a href={`tel:${lead.phone.replace(/[^\d+]/g, "")}`} title={`Call ${lead.phone}`}><Phone className="h-3.5 w-3.5" /><span className="sr-only">Call</span></a></Button>
                         </div>
                       )}

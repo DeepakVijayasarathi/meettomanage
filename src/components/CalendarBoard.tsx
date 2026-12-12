@@ -156,7 +156,7 @@ export function CalendarBoard({ sessions, initialMonth, onSessionClick, legendSt
                 >
                   {isHoliday && <span className="h-1.5 w-1.5 rounded-full bg-muted-foreground/60" />}
                   {daySessions.slice(0, 4).map((s) => <span key={s.id} className={cn("h-1.5 w-1.5 rounded-full", SESSION_STATUS_COLOR[s.status])} />)}
-                  {daySessions.length > 4 && <span className="text-[9px] font-bold leading-none text-muted-foreground">+</span>}
+                  {daySessions.length > 4 && <span className="text-2xs font-bold leading-none text-muted-foreground">+</span>}
                 </button>
                 <div className="mt-1 hidden flex-col gap-1 sm:flex">
                   {isHoliday && holidayEvent && (
@@ -165,10 +165,10 @@ export function CalendarBoard({ sessions, initialMonth, onSessionClick, legendSt
                       title={holidayName ? `Holiday — ${holidayName}` : "Holiday"}
                       className="flex flex-col items-start rounded-md border border-border bg-background/70 px-1.5 py-1 text-left"
                     >
-                      <span className="text-[11px] font-bold uppercase tracking-wide text-muted-foreground">Holiday</span>
-                      {holidayName && <span className="max-w-full truncate text-[10px] font-medium text-muted-foreground">{holidayName}</span>}
+                      <span className="text-2xs font-bold uppercase tracking-wide text-muted-foreground">Holiday</span>
+                      {holidayName && <span className="max-w-full truncate text-2xs font-medium text-muted-foreground">{holidayName}</span>}
                       {notHeldCount > 0 && (
-                        <span className="text-[10px] text-muted-foreground">
+                        <span className="text-2xs text-muted-foreground">
                           {notHeldCount} {notHeldCount === 1 ? "class" : "classes"} not held
                         </span>
                       )}
@@ -180,7 +180,7 @@ export function CalendarBoard({ sessions, initialMonth, onSessionClick, legendSt
                       onClick={() => onSessionClick?.(s)}
                       title={s.title}
                       className={cn(
-                        "flex items-center gap-1 rounded-md px-1.5 py-0.5 text-left text-[10px] font-medium transition-transform hover:scale-[1.02]",
+                        "flex items-center gap-1 rounded-md px-1.5 py-0.5 text-left text-2xs font-medium transition-transform hover:scale-[1.02]",
                         SESSION_STATUS_COLOR[s.status],
                         chipText(s.status)
                       )}
@@ -193,7 +193,7 @@ export function CalendarBoard({ sessions, initialMonth, onSessionClick, legendSt
                   {daySessions.length > 3 && (
                     <Popover>
                       <PopoverTrigger asChild>
-                        <button className="px-1.5 text-left text-[10px] font-semibold text-muted-foreground hover:text-foreground hover:underline">
+                        <button className="px-1.5 text-left text-2xs font-semibold text-muted-foreground hover:text-foreground hover:underline">
                           +{daySessions.length - 3} more
                         </button>
                       </PopoverTrigger>

@@ -37,7 +37,7 @@ export default function StaffLeave() {
 
   return (
     <div>
-      <PageHeader eyebrow="People" title="Staff Leave" description="Leave applied for by the admin team — Relationship Managers, Coordinators, Management and Admission." />
+      <PageHeader title="Staff Leave" description="Leave applied for by the admin team — Relationship Managers, Coordinators, Management and Admission." />
 
       <div className="mb-4 inline-flex rounded-lg border p-0.5">
         <Button size="sm" variant={tab === "pending" ? "secondary" : "ghost"} onClick={() => setTab("pending")}>

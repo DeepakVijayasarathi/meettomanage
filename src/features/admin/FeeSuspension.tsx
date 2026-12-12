@@ -77,7 +77,6 @@ export default function AdminFeeSuspension() {
     return (
       <div>
         <PageHeader
-          eyebrow="Collections"
           title="Fee Suspension"
           description="Accounts suspended by the fee-overdue automation. Access restores automatically on payment, or manually here."
         />
@@ -130,7 +129,6 @@ export default function AdminFeeSuspension() {
   return (
     <div>
       <PageHeader
-        eyebrow="Collections"
         title="Fee Suspension"
         description="Accounts with overdue or suspended fee status. Suspend access or restore it as payments are resolved."
       />

@@ -261,7 +261,6 @@ export default function TeacherResources() {
       <PageHeader
         title="Resources"
         description="Books, worksheets and recordings tied to your batches."
-        eyebrow="My Account"
         actions={
           <Dialog
             open={uploadOpen}

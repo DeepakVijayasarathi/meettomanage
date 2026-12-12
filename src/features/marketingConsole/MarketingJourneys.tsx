@@ -25,7 +25,6 @@ export default function MarketingJourneys() {
   return (
     <div>
       <PageHeader
-        eyebrow="Website"
         title="Visitor journeys"
         description="Every visitor, newest first, with the pages they looked at in order. Click a visitor to see all their visits, chats and demo requests."
       />

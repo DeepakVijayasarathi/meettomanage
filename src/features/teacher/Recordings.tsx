@@ -103,7 +103,7 @@ export default function TeacherRecordings() {
 
   return (
     <div>
-      <PageHeader eyebrow="Teaching" title="Recordings" description="Every recording from your own classes, newest first." />
+      <PageHeader title="Recordings" description="Every recording from your own classes, newest first." />
 
       {usingApi && error && (
         <InlineAlert variant="warning" className="mt-4">

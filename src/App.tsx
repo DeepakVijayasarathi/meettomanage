@@ -24,6 +24,7 @@ const PlatformRevenue = lazy(() => import("@/features/platform/Revenue"));
 const PlatformAiUsage = lazy(() => import("@/features/platform/AiUsage"));
 const PlatformReminders = lazy(() => import("@/features/platform/Reminders"));
 const PlatformAuditLog = lazy(() => import("@/features/platform/AuditLog"));
+const PlatformTestRuns = lazy(() => import("@/features/platform/TestRuns"));
 const PlatformOperations = lazy(() => import("@/features/platform/Operations"));
 const PlatformMonitoring = lazy(() => import("@/features/platform/Monitoring"));
 const PlatformMarketingBranding = lazy(() => import("@/features/platform/MarketingBranding"));
@@ -278,6 +279,7 @@ export default function App() {
             <Route path="/platform/ai-usage" element={<PlatformAiUsage />} />
             <Route path="/platform/reminders" element={<PlatformReminders />} />
             <Route path="/platform/audit-log" element={<PlatformAuditLog />} />
+            <Route path="/platform/test-runs" element={<PlatformTestRuns />} />
             <Route path="/platform/operations" element={<PlatformOperations />} />
             <Route path="/platform/monitoring" element={<PlatformMonitoring />} />
             <Route path="/platform/marketing-branding" element={<PlatformMarketingBranding />} />
@@ -693,6 +695,8 @@ export default function App() {
               <Route path="leads" element={<AdmissionLeads />} />
               <Route path="payments" element={<AdmissionPayments />} />
               <Route path="waitlist" element={<Waitlist />} />
+              <Route path="autopilot" element={<AdmissionsAutopilot />} />
+              <Route path="fee-recovery" element={<FeeRecovery />} />
               <Route path="conversion" element={<AdmissionConversion />} />
               <Route path="reports" element={<AdmissionReports />} />
               <Route path="parent-feedback" element={<ParentFeedbackReport />} />

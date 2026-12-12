@@ -175,7 +175,6 @@ export default function AdminRecordings() {
   return (
     <div>
       <PageHeader
-        eyebrow="Academics"
         title="Recordings"
         description="Every registered recording across every teacher and class, newest first."
       />

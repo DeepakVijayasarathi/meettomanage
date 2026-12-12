@@ -124,7 +124,6 @@ export default function ParentSupport() {
   return (
     <div>
       <PageHeader
-        eyebrow="Support"
         title="Help & Support"
         description="Have a question or concern? Raise a ticket and our team will reply right here."
         actions={
@@ -287,7 +286,7 @@ function TicketList({
                 <p className="truncate font-semibold text-foreground">{t.subject}</p>
                 <TicketStatusBadge status={t.status} />
                 {!t.awaitingStaffReply && (t.status === "Open" || t.status === "InProgress") && (
-                  <span className="rounded-full bg-primary px-2 py-0.5 text-[11px] font-semibold text-primary-foreground">Team replied</span>
+                  <span className="rounded-full bg-primary px-2 py-0.5 text-2xs font-semibold text-primary-foreground">Team replied</span>
                 )}
               </div>
               <p className="mt-0.5 truncate text-sm text-muted-foreground">{t.lastMessagePreview}</p>

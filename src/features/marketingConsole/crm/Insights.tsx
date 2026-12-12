@@ -38,7 +38,7 @@ export function ProgressBar({ value, target, pace, label, format = String }: { v
     <div className="text-sm">
       <div className="flex items-baseline justify-between gap-2"><p className="text-xs text-muted-foreground">{label}</p><p className="tabular-nums"><b>{format(value)}</b> <span className="text-xs text-muted-foreground">of {format(target)}</span></p></div>
       <div className="relative mt-1 h-2 overflow-hidden rounded-full bg-muted" role="progressbar" aria-valuemin={0} aria-valuemax={target} aria-valuenow={value} aria-label={label}>
-        <div className={cn("h-full rounded-full", value >= target ? "bg-emerald-600" : ahead ? "bg-emerald-500" : "bg-amber-500")} style={{ width: `${pct}%` }} />
+        <div className={cn("h-full rounded-full", value >= target ? "bg-success" : ahead ? "bg-success" : "bg-warning")} style={{ width: `${pct}%` }} />
         <span className="absolute top-0 h-full w-0.5 bg-foreground/40" style={{ left: `${Math.min(100, pace * 100)}%` }} title="Where you'd be on pace today" />
       </div>
     </div>
@@ -141,5 +141,5 @@ export function StuckList({ stuck, limit, empty = "Nothing stuck. Every open lea
 }
 
 export function StuckHeading({ count }: { count: number }) {
-  return <h2 className="mb-2 flex items-center gap-2 font-semibold"><AlertTriangle className={cn("h-4 w-4", count ? "text-amber-600" : "text-muted-foreground")} />Stuck leads{count > 0 && <Badge variant="warning">{count}</Badge>}</h2>;
+  return <h2 className="mb-2 flex items-center gap-2 font-semibold"><AlertTriangle className={cn("h-4 w-4", count ? "text-warning-foreground" : "text-muted-foreground")} />Stuck leads{count > 0 && <Badge variant="warning">{count}</Badge>}</h2>;
 }

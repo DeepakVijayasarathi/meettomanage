@@ -63,9 +63,9 @@ function useNetworkStatus() {
 }
 
 const META: Record<Status, { label: string; dot: string; text: string }> = {
-  online: { label: "Online", dot: "bg-emerald-500", text: "text-emerald-700 dark:text-emerald-400" },
-  slow: { label: "Slow network", dot: "bg-amber-500", text: "text-amber-700 dark:text-amber-400" },
-  offline: { label: "Offline", dot: "bg-red-500", text: "text-red-700 dark:text-red-400" },
+  online: { label: "Online", dot: "bg-success", text: "text-success" },
+  slow: { label: "Slow network", dot: "bg-warning", text: "text-warning-foreground" },
+  offline: { label: "Offline", dot: "bg-destructive", text: "text-destructive" },
 };
 
 export function NetworkStatus() {

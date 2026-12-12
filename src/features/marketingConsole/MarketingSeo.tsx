@@ -41,7 +41,6 @@ export default function MarketingSeo() {
   return (
     <div>
       <PageHeader
-        eyebrow="Website"
         title="SEO"
         description="What search engines and shared links show for each public page — the browser tab title, the snippet under a Google result, and the preview when a link is shared on WhatsApp or social media."
         actions={

@@ -125,7 +125,7 @@ export function CommandPalette({ sections }: { sections: NavSection[] }) {
             aria-activedescendant={results[active] ? `command-${results[active].id}` : undefined}
             className="h-12 flex-1 bg-transparent text-sm outline-none placeholder:text-muted-foreground"
           />
-          <kbd className="rounded border bg-muted px-1.5 text-[10px] font-medium text-muted-foreground">Esc</kbd>
+          <kbd className="rounded border bg-muted px-1.5 text-2xs font-medium text-muted-foreground">Esc</kbd>
         </div>
         <div ref={listRef} id="command-results" role="listbox" className="max-h-[360px] overflow-y-auto p-2">
           {results.length === 0 && <p className="px-3 py-8 text-center text-sm text-muted-foreground">Nothing matches “{query}”.</p>}
@@ -135,7 +135,7 @@ export function CommandPalette({ sections }: { sections: NavSection[] }) {
             const Icon = command.icon;
             return (
               <div key={command.id}>
-                {header && <p className="px-2 pb-1 pt-2 text-[11px] font-medium text-muted-foreground">{header}</p>}
+                {header && <p className="px-2 pb-1 pt-2 text-2xs font-medium text-muted-foreground">{header}</p>}
                 <div
                   id={`command-${command.id}`}
                   role="option"
@@ -157,7 +157,7 @@ export function CommandPalette({ sections }: { sections: NavSection[] }) {
             );
           })}
         </div>
-        <div className="flex items-center gap-3 border-t bg-muted/40 px-4 py-2 text-[11px] text-muted-foreground">
+        <div className="flex items-center gap-3 border-t bg-muted/40 px-4 py-2 text-2xs text-muted-foreground">
           <span><kbd className="font-sans">↑↓</kbd> to move</span>
           <span><kbd className="font-sans">Enter</kbd> to open</span>
         </div>

@@ -21,7 +21,7 @@ function Frame({ icon: Icon, title, subtitle, actions, children }: { icon: typeo
           <Icon className="h-4 w-4 shrink-0 text-primary" />
           <div className="min-w-0">
             <p className="truncate text-sm font-semibold leading-tight">{title}</p>
-            {subtitle && <p className="truncate text-[11px] text-muted-foreground">{subtitle}</p>}
+            {subtitle && <p className="truncate text-2xs text-muted-foreground">{subtitle}</p>}
           </div>
         </div>
         <div className="flex shrink-0 items-center gap-1 print:hidden">{actions}</div>
@@ -35,7 +35,7 @@ export function BlockError({ lang, raw }: { lang: string; raw: string }) {
   return (
     <div className="my-2 rounded-lg border border-destructive/40 bg-destructive/5 p-2.5 text-xs">
       <p className="font-medium text-destructive">Couldn't display this {lang} block.</p>
-      <pre className="mt-1 max-h-40 overflow-auto whitespace-pre-wrap text-[11px] text-muted-foreground">{raw}</pre>
+      <pre className="mt-1 max-h-40 overflow-auto whitespace-pre-wrap text-2xs text-muted-foreground">{raw}</pre>
     </div>
   );
 }
@@ -103,7 +103,7 @@ export function ChartBlock({ value }: { value: unknown }) {
       title={spec.title ?? "Chart"}
       subtitle={`${spec.data.length} data points`}
       actions={(["bar", "line", "area", "pie"] as const).map((t) => (
-        <button key={t} onClick={() => setKind(t)} className={cn("rounded px-1.5 py-0.5 text-[11px] capitalize", type === t ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:bg-muted")}>
+        <button key={t} onClick={() => setKind(t)} className={cn("rounded px-1.5 py-0.5 text-2xs capitalize", type === t ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:bg-muted")}>
           {t}
         </button>
       ))}
@@ -187,9 +187,9 @@ export function TableBlock({ value }: { value: unknown }) {
         <>
           <div className="relative">
             <Search className="pointer-events-none absolute left-1.5 top-1.5 h-3 w-3 text-muted-foreground" />
-            <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Filter" className="h-6 w-24 rounded border bg-background pl-5 pr-1 text-[11px] outline-none focus:w-36" />
+            <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Filter" className="h-6 w-24 rounded border bg-background pl-5 pr-1 text-2xs outline-none focus:w-36" />
           </div>
-          <Button variant="ghost" size="sm" className="h-6 px-1.5 text-[11px]" onClick={exportCsv}><Download className="mr-1 h-3 w-3" /> CSV</Button>
+          <Button variant="ghost" size="sm" className="h-6 px-1.5 text-2xs" onClick={exportCsv}><Download className="h-3 w-3" /> CSV</Button>
         </>
       }
     >
@@ -240,29 +240,29 @@ export function ClassPlanBlock({ value }: { value: unknown }) {
       icon={CalendarClock}
       title={plan.title}
       subtitle={plan.meta.join(" · ")}
-      actions={<Button variant="ghost" size="sm" className="h-6 px-1.5 text-[11px]" onClick={() => window.print()}><Printer className="mr-1 h-3 w-3" /> Print</Button>}
+      actions={<Button variant="ghost" size="sm" className="h-6 px-1.5 text-2xs" onClick={() => window.print()}><Printer className="h-3 w-3" /> Print</Button>}
     >
       <div className="grid gap-3 sm:grid-cols-2">
         {plan.objectives.length > 0 && (
           <div>
-            <p className="mb-1 text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">Objectives</p>
-            <ul className="space-y-1 text-sm">{plan.objectives.map((o, i) => <li key={i} className="flex gap-1.5"><Check className="mt-0.5 h-3.5 w-3.5 shrink-0 text-emerald-500" />{o}</li>)}</ul>
+            <p className="mb-1 text-2xs font-semibold uppercase tracking-wide text-muted-foreground">Objectives</p>
+            <ul className="space-y-1 text-sm">{plan.objectives.map((o, i) => <li key={i} className="flex gap-1.5"><Check className="mt-0.5 h-3.5 w-3.5 shrink-0 text-success" />{o}</li>)}</ul>
           </div>
         )}
         {plan.materials.length > 0 && (
           <div>
-            <p className="mb-1 text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">Materials</p>
+            <p className="mb-1 text-2xs font-semibold uppercase tracking-wide text-muted-foreground">Materials</p>
             <div className="flex flex-wrap gap-1.5">{plan.materials.map((m, i) => <span key={i} className="rounded-full border bg-muted/50 px-2 py-0.5 text-xs">{m}</span>)}</div>
           </div>
         )}
       </div>
-      <p className="mb-2 mt-4 text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">Timeline</p>
+      <p className="mb-2 mt-4 text-2xs font-semibold uppercase tracking-wide text-muted-foreground">Timeline</p>
       <ol className="relative space-y-3 border-l-2 border-primary/20 pl-4">
         {plan.steps.map((s, i) => (
           <li key={i} className="relative">
             <span className="absolute -left-[1.4rem] top-1 h-2.5 w-2.5 rounded-full border-2 border-background bg-primary" />
             <div className="flex flex-wrap items-baseline gap-2">
-              {s.time && <span className="rounded bg-primary/10 px-1.5 py-0.5 text-[11px] font-semibold text-primary">{s.time}</span>}
+              {s.time && <span className="rounded bg-primary/10 px-1.5 py-0.5 text-2xs font-semibold text-primary">{s.time}</span>}
               <span className="text-sm font-semibold">{s.title}</span>
             </div>
             <p className="text-sm text-muted-foreground">{s.activity}</p>
@@ -270,7 +270,7 @@ export function ClassPlanBlock({ value }: { value: unknown }) {
         ))}
       </ol>
       {plan.homework && (
-        <div className="mt-4 rounded-lg bg-amber-50 px-3 py-2 text-sm text-amber-900 dark:bg-amber-950/30 dark:text-amber-200">
+        <div className="mt-4 rounded-lg bg-warning/10 px-3 py-2 text-sm text-warning-foreground">
           <span className="font-semibold">Homework: </span>{plan.homework}
         </div>
       )}
@@ -354,19 +354,19 @@ function PushQuizPanel({ questions, onDone }: { questions: QuizQuestion[]; onDon
           {courseChoices.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
         </select>
       </div>
-      {skipped > 0 && <p className="text-xs text-amber-700 dark:text-amber-300">{skipped} question{skipped === 1 ? " has" : "s have"} fewer than 2 or more than 6 options and will be skipped.</p>}
+      {skipped > 0 && <p className="text-xs text-warning-foreground">{skipped} question{skipped === 1 ? " has" : "s have"} fewer than 2 or more than 6 options and will be skipped.</p>}
       <div className="flex items-center gap-3">
         <Button size="sm" disabled={!departmentId || !valid.length || state.phase !== "idle"} onClick={() => void push()}>
-          {state.phase === "pushing" ? <Loader2 className="mr-1.5 h-4 w-4 animate-spin" /> : <UploadCloud className="mr-1.5 h-4 w-4" />}
+          {state.phase === "pushing" ? <Loader2 className="h-4 w-4 animate-spin" /> : <UploadCloud className="h-4 w-4" />}
           {state.phase === "pushing" ? `Pushing ${state.sent}/${valid.length}…` : `Push ${valid.length} question${valid.length === 1 ? "" : "s"}`}
         </Button>
         {state.phase === "done" && (
-          <span className={cn("text-xs", state.failed.length ? "text-destructive" : "text-emerald-600")}>
+          <span className={cn("text-xs", state.failed.length ? "text-destructive" : "text-success")}>
             {state.sent} saved{state.failed.length ? `, ${state.failed.length} failed` : ""}
           </span>
         )}
       </div>
-      {state.failed.length > 0 && <ul className="list-disc pl-5 text-[11px] text-destructive">{state.failed.map((f, i) => <li key={i}>{f}</li>)}</ul>}
+      {state.failed.length > 0 && <ul className="list-disc pl-5 text-2xs text-destructive">{state.failed.map((f, i) => <li key={i}>{f}</li>)}</ul>}
     </div>
   );
 }
@@ -398,12 +398,12 @@ export function QuizBlock({ value }: { value: unknown }) {
       subtitle={`${quiz.subject ? quiz.subject + " · " : ""}${quiz.questions.length} questions`}
       actions={
         <>
-          {checked && <span className="mr-1 rounded-full bg-primary px-2 py-0.5 text-[11px] font-semibold text-primary-foreground">{score}/{quiz.questions.length}</span>}
-          <Button variant="ghost" size="sm" className="h-6 px-1.5 text-[11px]" onClick={() => { setPicked({}); setChecked(false); }}><RotateCcw className="mr-1 h-3 w-3" /> Reset</Button>
-          <Button variant="ghost" size="sm" className="h-6 px-1.5 text-[11px]" onClick={() => window.print()}><Printer className="mr-1 h-3 w-3" /> Print</Button>
+          {checked && <span className="mr-1 rounded-full bg-primary px-2 py-0.5 text-2xs font-semibold text-primary-foreground">{score}/{quiz.questions.length}</span>}
+          <Button variant="ghost" size="sm" className="h-6 px-1.5 text-2xs" onClick={() => { setPicked({}); setChecked(false); }}><RotateCcw className="h-3 w-3" /> Reset</Button>
+          <Button variant="ghost" size="sm" className="h-6 px-1.5 text-2xs" onClick={() => window.print()}><Printer className="h-3 w-3" /> Print</Button>
           {!getDesktop()?.demo && (
-            <Button variant={pushed ? "ghost" : "outline"} size="sm" className="h-6 px-1.5 text-[11px]" onClick={() => setPushOpen((v) => !v)}>
-              {pushed ? <Check className="mr-1 h-3 w-3 text-emerald-600" /> : <UploadCloud className="mr-1 h-3 w-3" />} {pushed ? "Saved" : "Save to bank"}
+            <Button variant={pushed ? "ghost" : "outline"} size="sm" className="h-6 px-1.5 text-2xs" onClick={() => setPushOpen((v) => !v)}>
+              {pushed ? <Check className="h-3 w-3 text-success" /> : <UploadCloud className="h-3 w-3" />} {pushed ? "Saved" : "Save to bank"}
             </Button>
           )}
         </>
@@ -425,12 +425,12 @@ export function QuizBlock({ value }: { value: unknown }) {
                     onClick={() => setPicked((p) => ({ ...p, [qi]: oi }))}
                     className={cn(
                       "flex items-center gap-2 rounded-lg border px-2.5 py-1.5 text-left text-sm transition-colors",
-                      right ? "border-emerald-500 bg-emerald-500/10" : wrong ? "border-destructive bg-destructive/10" : sel ? "border-primary bg-primary/10" : "hover:bg-muted/60",
+                      right ? "border-success/30 bg-success/10" : wrong ? "border-destructive bg-destructive/10" : sel ? "border-primary bg-primary/10" : "hover:bg-muted/60",
                     )}
                   >
-                    <span className={cn("flex h-5 w-5 shrink-0 items-center justify-center rounded-full border text-[10px] font-semibold", sel && "border-primary bg-primary text-primary-foreground")}>{String.fromCharCode(65 + oi)}</span>
+                    <span className={cn("flex h-5 w-5 shrink-0 items-center justify-center rounded-full border text-2xs font-semibold", sel && "border-primary bg-primary text-primary-foreground")}>{String.fromCharCode(65 + oi)}</span>
                     <span className="flex-1">{o}</span>
-                    {right && <Check className="h-4 w-4 text-emerald-600" />}
+                    {right && <Check className="h-4 w-4 text-success" />}
                     {wrong && <X className="h-4 w-4 text-destructive" />}
                   </button>
                 );

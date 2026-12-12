@@ -420,7 +420,6 @@ export default function AdminPackages() {
   return (
     <div>
       <PageHeader
-        eyebrow="Finance"
         title="Packages & Subscriptions"
         description="The prices parents are billed: package plans set the amount and cycle; a subscription attaches a child to a plan and auto-generates their invoices."
       />

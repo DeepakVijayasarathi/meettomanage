@@ -345,7 +345,6 @@ export default function AdminPayouts() {
   return (
     <div>
       <PageHeader
-        eyebrow="Payroll"
         title="Teacher Payouts"
         description="Monthly payout calculation from each teacher's rate card, and payment history. Rate cards (and the no-show penalty) are configured in Settings & Branding → Payroll."
         actions={

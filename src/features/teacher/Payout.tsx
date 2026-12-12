@@ -147,7 +147,6 @@ export default function TeacherPayout() {
       <PageHeader
         title="My Earnings"
         description="Your batch-wise earnings and monthly payout history. This view is private to you — teachers cannot see each other's payouts."
-        eyebrow="My Account"
       />
 
       {apiEnabled() && payoutsError && (

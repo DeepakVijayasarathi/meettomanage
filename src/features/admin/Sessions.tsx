@@ -308,7 +308,7 @@ export default function AdminSessions() {
             </span>
             {/* The family abroad may be on a different day (e.g. 3:30 AM IST Tue = 6 PM Mon in the US). */}
             {familyTimes(row.date, row.startTime, row.parentTimeZones).map((t) => (
-              <span key={t} className="text-xs font-medium text-amber-600 dark:text-amber-400" title="The family's own local time">
+              <span key={t} className="text-xs font-medium text-warning-foreground" title="The family's own local time">
                 Family: {t}
               </span>
             ))}
@@ -456,7 +456,6 @@ export default function AdminSessions() {
   return (
     <div>
       <PageHeader
-        eyebrow="Scheduling"
         title="Sessions"
         description="Every class, demo and leave block across the academy — schedule, reschedule and cancel as needed."
         actions={

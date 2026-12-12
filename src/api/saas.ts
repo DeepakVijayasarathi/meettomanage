@@ -25,6 +25,19 @@ export interface AuditLogRow {
 }
 export interface AuditLogPage { total: number; page: number; pageSize: number; items: AuditLogRow[] }
 
+/** Automated test runs, per module (Platform console -> Test runs). */
+export type TestArea = "backend" | "web" | "mobile" | "e2e";
+export interface TestTotals { total: number; passed: number; failed: number; skipped: number; durationMs: number }
+export interface TestRunSummary {
+  id: string; createdAtUtc: string; startedAtUtc: string | null; source: string; environment: string | null; commit: string | null;
+  totals: TestTotals; modules: number; failedModules: number;
+}
+export interface TestSuiteResult {
+  area: TestArea; module: string; total: number; passed: number; failed: number; skipped: number; durationMs: number;
+  failures: { name: string; message: string | null }[];
+}
+export interface TestRunDetail extends Omit<TestRunSummary, "modules" | "failedModules"> { suites: TestSuiteResult[] }
+
 export interface SubscriptionRow {
   tenantId: string; tenantCode: string; tenantName: string; tenantStatus: string; id: string;
   planCode: string; planName: string; status: SaasStatus;
@@ -97,6 +110,8 @@ export const saasPlatform = {
     if (query.tenantId) params.set("tenantId", query.tenantId);
     return platformRequest<AuditLogPage>(`/audit-log?${params}`, token);
   },
+  testRuns: (token: string) => platformRequest<TestRunSummary[]>("/test-runs", token),
+  testRun: (token: string, id: string) => platformRequest<TestRunDetail>(`/test-runs/${id}`, token),
   templates: (token: string) => platformRequest<EmailTemplateRow[]>("/email-templates", token),
   saveTemplate: (token: string, key: string, body: { subject: string; body: string; isActive: boolean }) =>
     platformRequest<void>(`/email-templates/${key}`, token, "PUT", body),

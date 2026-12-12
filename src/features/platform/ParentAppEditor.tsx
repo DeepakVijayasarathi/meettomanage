@@ -70,7 +70,7 @@ export default function ParentAppEditor({ values, set, disabled, tenantId, token
 
   return <div className="space-y-6 p-5">
     <ParentAppStatus tenantId={tenantId} token={token} />
-    <section className="overflow-hidden rounded-2xl border border-border bg-card shadow-sm" aria-labelledby="app-readiness-title">
+    <section className="overflow-hidden rounded-xl border border-border bg-card shadow-soft" aria-labelledby="app-readiness-title">
       <div className="flex flex-wrap items-start justify-between gap-4 border-b border-border bg-gradient-to-r from-primary/10 via-background to-secondary/40 p-5">
         <div>
           <div className="flex items-center gap-2">
@@ -79,21 +79,21 @@ export default function ParentAppEditor({ values, set, disabled, tenantId, token
           </div>
           <p className="mt-1 text-sm text-muted-foreground">Configuration health for this tenant. Runtime usage appears in the app monitor above.</p>
         </div>
-        <div className={`rounded-full px-3 py-1 text-xs font-semibold ${readinessPercent === 100 ? "bg-emerald-100 text-emerald-800" : "bg-amber-100 text-amber-900"}`}>
+        <div className={`rounded-full px-3 py-1 text-xs font-semibold ${readinessPercent === 100 ? "bg-success/15 text-success" : "bg-warning/15 text-warning-foreground"}`}>
           {readyCount}/{readiness.length} ready · {readinessPercent}%
         </div>
       </div>
-      <div className="h-1.5 bg-muted"><div className={`h-full transition-all ${readinessPercent === 100 ? "bg-emerald-500" : "bg-amber-500"}`} style={{ width: `${readinessPercent}%` }} /></div>
+      <div className="h-1.5 bg-muted"><div className={`h-full transition-all ${readinessPercent === 100 ? "bg-success" : "bg-warning"}`} style={{ width: `${readinessPercent}%` }} /></div>
       <div className="grid gap-px bg-border sm:grid-cols-2 lg:grid-cols-5">
         {readiness.map(item => <div key={item.label} className="bg-card p-4">
           <div className="flex items-center gap-2">
-            {item.ready ? <CheckCircle2 className="h-4 w-4 text-emerald-600" /> : <AlertTriangle className="h-4 w-4 text-amber-600" />}
+            {item.ready ? <CheckCircle2 className="h-4 w-4 text-success" /> : <AlertTriangle className="h-4 w-4 text-warning-foreground" />}
             <span className="text-sm font-semibold">{item.label}</span>
           </div>
           <p className="mt-1 pl-6 text-xs text-muted-foreground">{item.detail}</p>
         </div>)}
       </div>
-      {!granted && <div className="flex items-center gap-2 border-t border-amber-200 bg-amber-50 px-5 py-3 text-xs font-medium text-amber-900"><Circle className="h-3 w-3 fill-current" /> Families cannot use the mobile app until access is enabled.</div>}
+      {!granted && <div className="flex items-center gap-2 border-t border-warning/40 bg-warning/10 px-5 py-3 text-xs font-medium text-warning-foreground"><Circle className="h-3 w-3 fill-current" /> Families cannot use the mobile app until access is enabled.</div>}
     </section>
 
     <div className="flex items-start gap-4 rounded-xl border border-border bg-muted/30 p-4">

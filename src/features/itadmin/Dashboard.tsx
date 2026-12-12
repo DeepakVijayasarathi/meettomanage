@@ -95,7 +95,6 @@ export default function ItAdminDashboard() {
   return (
     <div>
       <PageHeader
-        eyebrow="IT Admin Portal · Overall Dashboard"
         title={`Welcome back, ${firstName}`}
         description="A single, org-wide view across academics, finance and live-meeting activity — the same operating picture Admin has, scoped to whatever your role has been granted."
       />
@@ -191,7 +190,7 @@ export default function ItAdminDashboard() {
                           {s.batchName ?? (s.type === "Demo" ? "Demo class" : "Class session")}
                         </p>
                         {s.type === "Demo" && (
-                          <Badge variant="muted" className="text-[10px]">
+                          <Badge variant="muted" className="text-2xs">
                             Demo
                           </Badge>
                         )}

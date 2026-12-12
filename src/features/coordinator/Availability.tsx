@@ -207,7 +207,6 @@ export default function CoordinatorAvailability() {
   return (
     <div>
       <PageHeader
-        eyebrow="Coordination"
         title="Teacher Availability &amp; Leave"
         description="Weekly availability at a glance, plus the leave approval queue that keeps the academic calendar accurate."
       />
@@ -323,10 +322,10 @@ export default function CoordinatorAvailability() {
                     const state = getDayState(teacher.id, dateKey);
                     return (
                       <div key={dateKey} className="flex flex-col items-center gap-1">
-                        <span className="text-[10px] font-medium text-muted-foreground">{format(d, "EEE d")}</span>
+                        <span className="text-2xs font-medium text-muted-foreground">{format(d, "EEE d")}</span>
                         <span
                           className={cn(
-                            "flex w-full items-center justify-center rounded-md px-1 py-1 text-center text-[10px] font-semibold leading-tight",
+                            "flex w-full items-center justify-center rounded-md px-1 py-1 text-center text-2xs font-semibold leading-tight",
                             DAY_STATE_STYLE[state]
                           )}
                         >

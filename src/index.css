@@ -8,7 +8,7 @@
     --brand-font-sans: "Inter";
     --brand-font-display: "Plus Jakarta Sans";
     /* Neutral, low-chroma surfaces: content and data carry the colour, not the chrome. */
-    --background: 220 14% 97.5%;
+    --background: 220 20% 98%;
     --foreground: 224 24% 11%;
 
     --card: 0 0% 100%;
@@ -43,12 +43,10 @@
     --destructive: 3 76% 41%;
     --destructive-foreground: 0 0% 100%;
 
-    /* Hue nudged toward the Meet to Manage brand green (#7DC142, hue ~92). L lowered from
-       42% to 30% — text-success on its own bg-success/15 badge (the "Active"/"Paid"/
-       "Completed" status pill used across every portal) only cleared 2.78:1, badly failing
-       WCAG AA's 4.5:1; this is the single most-reused status color in the app. Darkening it
-       also improves success-foreground (white) on solid buttons. */
-    --success: 96 55% 25%;
+    /* A clean emerald. The brand green's own yellow-green hue (~92) turns olive once it is dark
+       enough to read, which made every "Active"/"Paid" pill look muddy. At 24% L, text-success
+       clears WCAG AA's 4.5:1 on its own bg-success/10-15 tint, and white clears it on solid fills. */
+    --success: 152 70% 24%;
     --success-foreground: 0 0% 100%;
 
     /* Meet to Manage brand orange (#F7941D, hue ~33). */
@@ -105,7 +103,7 @@
     --destructive: 3 85% 68%;
     --destructive-foreground: 222 30% 8%;
 
-    --success: 96 45% 55%;
+    --success: 152 50% 55%;
     --success-foreground: 222 30% 10%;
 
     --warning: 33 92% 58%;
@@ -169,7 +167,7 @@
     --accent-foreground: 222 32% 14%;
     --destructive: 3 76% 41%;
     --destructive-foreground: 0 0% 100%;
-    --success: 96 55% 25%;
+    --success: 152 70% 24%;
     --success-foreground: 0 0% 100%;
     --warning: 33 92% 50%;
     --warning-foreground: 26 83% 14%;
@@ -238,12 +236,6 @@
   }
   .lang-ar .font-display {
     font-family: "Cairo", system-ui, sans-serif;
-  }
-  /* Soft role-tinted glow behind page content; --primary is repointed per portal in AppShell. */
-  .app-content-glow {
-    background-image:
-      radial-gradient(circle at 92% 0%, hsl(var(--primary) / 0.055), transparent 26rem),
-      linear-gradient(to bottom, hsl(var(--background)), hsl(var(--background)));
   }
   /* Tabular figures for numbers in KPIs and tables, so columns line up. */
   .tabular {

@@ -122,7 +122,6 @@ export default function AdminDepartments() {
   return (
     <div>
       <PageHeader
-        eyebrow="Academics"
         title="Departments"
         description="Business departments courses and teachers belong to. Each active department needs its own payment gateway account, set up separately under Payment Gateway Mapping."
         actions={

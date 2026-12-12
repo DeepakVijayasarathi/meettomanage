@@ -115,7 +115,7 @@ export default function AdminBulkEmail() {
   if (sent) {
     return (
       <div>
-        <PageHeader eyebrow="Communication" title="Bulk Email" description="Compose to all active students or a specific batch." />
+        <PageHeader title="Bulk Email" description="Compose to all active students or a specific batch." />
         <Card className="mx-auto max-w-lg">
           <CardContent className="flex flex-col items-center gap-4 p-10 text-center">
             <span className="flex h-16 w-16 items-center justify-center rounded-full bg-success/15 text-success">
@@ -139,7 +139,7 @@ export default function AdminBulkEmail() {
 
   return (
     <div>
-      <PageHeader eyebrow="Communication" title="Bulk Email" description="Compose an announcement to all active students or a specific batch." />
+      <PageHeader title="Bulk Email" description="Compose an announcement to all active students or a specific batch." />
 
       <div className="grid grid-cols-1 gap-5 lg:grid-cols-3">
         <Card className="lg:col-span-2">

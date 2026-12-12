@@ -310,7 +310,6 @@ export default function CoordinatorCalendar() {
   return (
     <div>
       <PageHeader
-        eyebrow="Coordination"
         title="Academic Calendar"
         description="The single, colour-coded source of truth for every scheduled session, demo, holiday and teacher leave across the academy. Click any session to inspect or action it."
         actions={
@@ -411,7 +410,7 @@ export default function CoordinatorCalendar() {
                   {formatDate(selected.date, "long")} · {formatTimeLabel(selected.startTime)} · {selected.duration} min
                 </DialogDescription>
                 {familyTimes(selected.date, selected.startTime, selected.parentTimeZones).map((t) => (
-                  <p key={t} className="text-sm font-medium text-amber-600 dark:text-amber-400">
+                  <p key={t} className="text-sm font-medium text-warning-foreground">
                     Family's local time: {t}
                   </p>
                 ))}

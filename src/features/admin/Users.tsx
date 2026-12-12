@@ -905,7 +905,6 @@ export default function AdminUsers() {
   return (
     <div>
       <PageHeader
-        eyebrow="Directory"
         title="Users"
         description="Manage parents, students, teachers, admission team and relationship managers across the platform."
         actions={

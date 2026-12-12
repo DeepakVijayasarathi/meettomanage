@@ -141,17 +141,17 @@ function AlertsBanner({ alerts, loading }: { alerts: MonitoringAlert[]; loading:
             <div className="min-w-0 flex-1">
               <div className="flex flex-wrap items-center gap-2">
                 <p className="text-sm font-semibold text-foreground">{alert.summary || alert.name}</p>
-                <Badge variant={alert.severity === "critical" ? "destructive" : "warning"} className="text-[10px]">
+                <Badge variant={alert.severity === "critical" ? "destructive" : "warning"} className="text-2xs">
                   {alert.severity}
                 </Badge>
                 {alert.state === "pending" && (
-                  <Badge variant="muted" className="text-[10px]">
+                  <Badge variant="muted" className="text-2xs">
                     pending
                   </Badge>
                 )}
               </div>
               {alert.description && <p className="mt-0.5 text-xs text-muted-foreground">{alert.description}</p>}
-              <p className="mt-1 text-[11px] text-muted-foreground">
+              <p className="mt-1 text-2xs text-muted-foreground">
                 {alert.instance ? `${alert.instance} · ` : ""}active for {formatActiveSince(alert.activeSince)}
               </p>
             </div>
@@ -345,7 +345,7 @@ function ServerCard({ server }: { server: ServerStatus }) {
         <div className="mt-4 rounded-lg border border-border p-3.5">
           <div className="mb-3 flex items-center justify-between">
             <p className="text-xs font-semibold text-foreground">Top Processes</p>
-            <Link to={`/admin/monitoring/${encodeURIComponent(server.name)}`} className="text-[11px] font-medium text-primary hover:underline">
+            <Link to={`/admin/monitoring/${encodeURIComponent(server.name)}`} className="text-2xs font-medium text-primary hover:underline">
               View all
             </Link>
           </div>
@@ -389,7 +389,7 @@ function ServerCard({ server }: { server: ServerStatus }) {
             <span>
               {num(server.recorderStatus.totalInstances)} total · {num(server.recorderStatus.busyInstances)} recording · {num(server.recorderStatus.idleInstances)} free
             </span>
-            <Badge variant={server.recorderStatus.idleInstances === 0 ? "warning" : "success"} className="text-[10px]">
+            <Badge variant={server.recorderStatus.idleInstances === 0 ? "warning" : "success"} className="text-2xs">
               {server.recorderStatus.idleInstances === 0 ? "At capacity" : `${server.recorderStatus.idleInstances} free`}
             </Badge>
           </span>
@@ -401,7 +401,7 @@ function ServerCard({ server }: { server: ServerStatus }) {
         <div className="mt-4 rounded-lg border border-border p-3.5">
           <div className="mb-3 flex items-center justify-between">
             <p className="text-xs font-semibold text-foreground">Call Quality</p>
-            <Badge variant={server.callQuality.jvbHealthy ? "success" : "destructive"} className="text-[10px]">
+            <Badge variant={server.callQuality.jvbHealthy ? "success" : "destructive"} className="text-2xs">
               {server.callQuality.jvbHealthy ? "Bridge healthy" : "Bridge unhealthy"}
             </Badge>
           </div>
@@ -445,7 +445,7 @@ function ServerCard({ server }: { server: ServerStatus }) {
         <div className="flex flex-wrap gap-1.5">
           {server.services.map((service) => (
             <span key={service.name} className="inline-flex items-center overflow-hidden rounded-md border border-transparent">
-              <Badge variant={service.active ? "success" : "destructive"} className="gap-1.5 rounded-r-none font-mono text-[11px]" title={service.name}>
+              <Badge variant={service.active ? "success" : "destructive"} className="gap-1.5 rounded-r-none font-mono text-2xs" title={service.name}>
                 <span className={cn("h-1.5 w-1.5 rounded-full", service.active ? "bg-success" : "bg-destructive")} />
                 {serviceDisplayName(service.name)}
               </Badge>
@@ -559,7 +559,7 @@ function LiveUsersCard({ sessions, loading, bridgeHealth }: { sessions: LiveClas
                     <Badge
                       key={p.userId}
                       variant={ROLE_BADGE_VARIANT[p.role] ?? "muted"}
-                      className="gap-1.5 text-[11px]"
+                      className="gap-1.5 text-2xs"
                       title={`Joined ${formatJoinedAgo(p.joinedAtUtc)}${p.connectionCount > 1 ? ` · ${p.connectionCount} simultaneous connections` : ""}${!p.attendanceRecorded ? " · attendance not yet recorded" : ""}`}
                     >
                       {p.name} <span>· {p.role}</span>
@@ -613,15 +613,15 @@ function SessionRow({ s }: { s: SessionHistoryEntry }) {
         {s.batchName === null || s.actualStartAtUtc === null ? (
           <span className="text-xs text-muted-foreground">—</span>
         ) : s.hasRecording ? (
-          <Badge variant="success" className="text-[11px]">Recorded</Badge>
+          <Badge variant="success" className="text-2xs">Recorded</Badge>
         ) : s.status === "InProgress" ? (
-          <Badge variant="muted" className="text-[11px]">Recording…</Badge>
+          <Badge variant="muted" className="text-2xs">Recording…</Badge>
         ) : (
-          <Badge variant="destructive" className="text-[11px]">Not synced</Badge>
+          <Badge variant="destructive" className="text-2xs">Not synced</Badge>
         )}
       </TableCell>
       <TableCell>
-        <Badge variant={SESSION_STATUS_VARIANT[s.status] ?? "muted"} className="text-[11px]">
+        <Badge variant={SESSION_STATUS_VARIANT[s.status] ?? "muted"} className="text-2xs">
           {s.status}
         </Badge>
       </TableCell>
@@ -883,7 +883,6 @@ export default function AdminMonitoring() {
   return (
     <div>
       <PageHeader
-        eyebrow="Infrastructure"
         title="Server Monitoring"
         description="Live health for every production server the platform runs on — resources, services, and active classes."
         actions={

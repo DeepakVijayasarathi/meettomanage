@@ -129,7 +129,6 @@ export default function AdminAvailability() {
   return (
     <div>
       <PageHeader
-        eyebrow="People"
         title="Teacher Availability"
         description="Weekly availability at a glance across the academy — who's teaching, who's on leave, and upcoming holidays."
         actions={
@@ -249,10 +248,10 @@ export default function AdminAvailability() {
                     const state = getDayState(teacher.id, dateKey);
                     return (
                       <div key={dateKey} className="flex flex-col items-center gap-1">
-                        <span className="text-[10px] font-medium text-muted-foreground">{format(d, "EEE d")}</span>
+                        <span className="text-2xs font-medium text-muted-foreground">{format(d, "EEE d")}</span>
                         <span
                           className={cn(
-                            "flex w-full items-center justify-center rounded-md px-1 py-1 text-center text-[10px] font-semibold leading-tight",
+                            "flex w-full items-center justify-center rounded-md px-1 py-1 text-center text-2xs font-semibold leading-tight",
                             DAY_STATE_STYLE[state]
                           )}
                         >

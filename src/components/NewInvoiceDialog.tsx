@@ -126,7 +126,7 @@ function NewInvoiceForm({ onDone, onCreated, saving, setSaving }: { onDone: () =
         <DialogFooter>
           <Button variant="outline" disabled={saving} onClick={onDone}>Cancel</Button>
           <Button disabled={!valid || saving} onClick={() => { void submit(); }}>
-            {saving && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}Create invoice
+            {saving && <Loader2 className="h-4 w-4 animate-spin" />}Create invoice
           </Button>
         </DialogFooter>
     </>

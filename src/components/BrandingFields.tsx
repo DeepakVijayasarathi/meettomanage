@@ -70,7 +70,7 @@ export function LogoField({ logoUrl, onUpload, onRemove, disabled, fallbackSrc =
     finally { setBusy(false); }
   }
   return <div className="flex flex-wrap items-center gap-5">
-    <div className="flex h-24 w-24 items-center justify-center rounded-2xl border border-dashed border-border bg-muted/30 p-2">
+    <div className="flex h-24 w-24 items-center justify-center rounded-xl border border-dashed border-border bg-muted/30 p-2">
       {previewSrc
         ? <img src={previewSrc} alt="Brand logo preview" onError={() => setBroken(true)} className="h-full w-full object-contain" />
         : <span className="text-center text-xs text-muted-foreground">{broken ? "Preview unavailable" : "No logo set"}</span>}

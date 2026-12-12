@@ -1,5 +1,6 @@
 import { Suspense, useEffect, type ReactNode } from "react";
 import { useLocation } from "react-router-dom";
+import { Skeleton } from "@/components/ui/skeleton";
 
 interface PageTransitionProps {
   children: ReactNode;
@@ -7,10 +8,15 @@ interface PageTransitionProps {
 
 function InlineRouteFallback() {
   return (
-    <div className="flex min-h-[50vh] items-center justify-center">
-      <div className="h-1 w-32 overflow-hidden rounded-full bg-muted">
-        <div className="h-full w-1/2 animate-pulse rounded-full bg-primary" />
+    <div role="status" aria-label="Loading page" className="space-y-6">
+      <div className="space-y-2">
+        <Skeleton className="h-7 w-48" />
+        <Skeleton className="h-4 w-full max-w-md" />
       </div>
+      <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
+        {[0, 1, 2, 3].map((i) => <Skeleton key={i} className="h-24 rounded-xl" />)}
+      </div>
+      <Skeleton className="h-72 rounded-xl" />
     </div>
   );
 }
@@ -19,7 +25,7 @@ function InlineRouteFallback() {
  * Re-triggers a fade/slide-in on every route change (keyed by pathname) and
  * resets scroll position, since <Outlet> swaps content instantly otherwise.
  * Also carries its own Suspense boundary so a not-yet-loaded lazy route chunk
- * shows a small inline loader here instead of the app-wide fallback tearing
+ * shows a page skeleton here instead of the app-wide fallback tearing
  * down the sidebar/topbar around it.
  */
 export function PageTransition({ children }: PageTransitionProps) {

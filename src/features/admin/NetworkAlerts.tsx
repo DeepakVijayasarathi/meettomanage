@@ -84,7 +84,6 @@ export default function NetworkAlerts() {
   return (
     <div>
       <PageHeader
-        eyebrow="Live classes"
         title="Network Alerts"
         description="People in a live class right now whose internet keeps dropping, and any problem affecting everyone. Updates on its own."
         actions={
@@ -137,7 +136,7 @@ export default function NetworkAlerts() {
               <div className="min-w-0 flex-1">
                 <p className="text-sm font-semibold text-foreground">{alert.summary || alert.name}</p>
                 {alert.description && <p className="mt-0.5 text-xs text-muted-foreground">{alert.description}</p>}
-                <p className="mt-1 text-[11px] text-muted-foreground">active for {minutesSince(alert.activeSince)}</p>
+                <p className="mt-1 text-2xs text-muted-foreground">active for {minutesSince(alert.activeSince)}</p>
               </div>
             </div>
           ))}

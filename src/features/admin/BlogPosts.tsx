@@ -228,7 +228,6 @@ export default function BlogPosts() {
   return (
     <div>
       <PageHeader
-        eyebrow="Marketing"
         title="Blog Posts"
         description="The public marketing blog (/blog). Content is plain text: a blank line starts a new paragraph, and a line starting with '## ' becomes a heading."
         actions={
@@ -249,7 +248,7 @@ export default function BlogPosts() {
 
       <div className="mb-4 grid grid-cols-2 gap-3 lg:grid-cols-4">
         {([['All articles', publication.total], ['Published', publication.published], ['Scheduled', publication.scheduled], ['Drafts', publication.drafts]] as const).map(([label, value]) => (
-          <div key={label} className="rounded-xl border bg-card p-4 shadow-sm"><p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">{label}</p><p className="mt-1 text-2xl font-bold">{value}</p></div>
+          <div key={label} className="rounded-xl border bg-card p-4 shadow-soft"><p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">{label}</p><p className="mt-1 text-2xl font-bold">{value}</p></div>
         ))}
       </div>
 

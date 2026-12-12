@@ -105,7 +105,7 @@ export default function StudentDashboard() {
         {todaySession ? (
           <div className="flex flex-col items-start justify-between gap-6 sm:flex-row sm:items-center">
             <div className="flex items-start gap-4">
-              <span className="flex h-16 w-16 shrink-0 items-center justify-center rounded-2xl bg-primary text-primary-foreground shadow-pop">
+              <span className="flex h-16 w-16 shrink-0 items-center justify-center rounded-xl bg-primary text-primary-foreground shadow-pop">
                 <Video className="h-7 w-7" />
               </span>
               <div>
@@ -151,7 +151,7 @@ export default function StudentDashboard() {
           </div>
         ) : (
           <div className="flex flex-col items-center gap-3 py-4 text-center">
-            <span className="flex h-14 w-14 items-center justify-center rounded-2xl bg-primary/15 text-primary">
+            <span className="flex h-14 w-14 items-center justify-center rounded-xl bg-primary/15 text-primary">
               <Sparkles className="h-7 w-7" />
             </span>
             <h2 className="text-xl font-bold text-foreground">No class today — enjoy the day off!</h2>
@@ -337,7 +337,7 @@ export default function StudentDashboard() {
           <Link to="/parent/resources" className="flex flex-col items-center justify-center gap-1.5 rounded-xl border border-dashed border-primary/30 bg-primary/5 p-4 text-center transition hover:border-primary hover:bg-primary/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
             <BookOpen className="h-5 w-5 text-primary" />
             <p className="text-xs font-semibold text-primary">Browse the learning library</p>
-            <span className="text-[11px] text-muted-foreground">Open more books and worksheets</span>
+            <span className="text-2xs text-muted-foreground">Open more books and worksheets</span>
           </Link>
         </div>
       </Card>
@@ -454,9 +454,9 @@ function ApiStudentDashboard() {
         </InlineAlert>
       )}
 
-      {tenantAiEnabled && mitoConfiguration?.enabled !== false && <Link to="/student/mito" className="mb-6 block rounded-2xl focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2">
-        <div className="flex items-center gap-4 rounded-2xl bg-gradient-to-r from-primary to-role-teacher p-5 text-primary-foreground shadow-pop transition-transform hover:-translate-y-0.5 sm:p-6">
-          <span className="flex h-14 w-16 shrink-0 items-center justify-center rounded-2xl bg-white/95 text-primary"><Sparkles className="h-7 w-7" /></span>
+      {tenantAiEnabled && mitoConfiguration?.enabled !== false && <Link to="/student/mito" className="mb-6 block rounded-xl focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2">
+        <div className="flex items-center gap-4 rounded-xl bg-gradient-to-r from-primary to-role-teacher p-5 text-primary-foreground shadow-pop transition-transform sm:p-6">
+          <span className="flex h-14 w-16 shrink-0 items-center justify-center rounded-xl bg-white/95 text-primary"><Sparkles className="h-7 w-7" /></span>
           <div className="min-w-0 flex-1"><p className="text-xl font-bold">Learn with {mitoConfiguration?.displayName || "Mito"}</p><p className="text-sm text-white/85">{mitoConfiguration?.chatEnabled === false ? "Practise with approved quizzes." : "Ask a doubt, build today's plan, or review a mistake."}</p></div>
           <ArrowRight className="h-5 w-5 shrink-0" />
         </div>
@@ -467,7 +467,7 @@ function ApiStudentDashboard() {
         {todaySession ? (
           <div className="flex flex-col items-start justify-between gap-6 sm:flex-row sm:items-center">
             <div className="flex items-start gap-4">
-              <span className="flex h-16 w-16 shrink-0 items-center justify-center rounded-2xl bg-primary text-primary-foreground shadow-pop">
+              <span className="flex h-16 w-16 shrink-0 items-center justify-center rounded-xl bg-primary text-primary-foreground shadow-pop">
                 <Video className="h-7 w-7" />
               </span>
               <div>
@@ -515,7 +515,7 @@ function ApiStudentDashboard() {
           </div>
         ) : (
           <div className="flex flex-col items-center gap-3 py-4 text-center">
-            <span className="flex h-14 w-14 items-center justify-center rounded-2xl bg-primary/15 text-primary">
+            <span className="flex h-14 w-14 items-center justify-center rounded-xl bg-primary/15 text-primary">
               <Sparkles className="h-7 w-7" />
             </span>
             <h2 className="text-xl font-bold text-foreground">No class today — enjoy the day off!</h2>

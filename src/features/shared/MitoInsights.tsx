@@ -45,7 +45,6 @@ export default function MitoInsights({ scope }: { scope: "teacher" | "staff" }) 
   return (
     <div>
       <PageHeader
-        eyebrow="AI companion"
         title={scope === "teacher" ? "Mito Review" : "Mito Insights"}
         description={scope === "teacher" ? "How your students use Mito, and answers their families flagged for you to check." : "How students use Mito across the academy. Counts only — chats aren't stored."}
         actions={

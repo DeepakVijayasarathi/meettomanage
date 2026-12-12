@@ -1,8 +1,9 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
-import { ArrowRight, CalendarCheck2, CircleAlert, Footprints, FormInput, Loader2, ListChecks, MessageCircle, Repeat, Send, Sparkles, Wrench, AlertTriangle, CheckCircle2, Activity, Globe2, MousePointerClick, TrendingUp } from "lucide-react";
+import { ArrowRight, CalendarCheck2, CircleAlert, Footprints, FormInput, Loader2, ListChecks, MessageCircle, Repeat, Send, Sparkles, Wrench, AlertTriangle, CheckCircle2, Activity, Globe2, MousePointerClick } from "lucide-react";
 import { Bar, BarChart, CartesianGrid, Cell, Pie, PieChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import { PageHeader } from "@/components/PageHeader";
+import { StatStrip } from "@/components/StatStrip";
 import { InlineAlert } from "@/components/InlineAlert";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -114,7 +115,6 @@ export default function MarketingVisitors() {
   return (
     <div>
       <PageHeader
-        eyebrow="Website"
         title="Visitors"
         description="The patterns: where visitors land and leave, the paths most people take, and when they arrive. No IP addresses or names are stored."
         actions={<Button asChild variant="outline"><Link to="/marketing/journeys">Every visitor's journey <ArrowRight className="h-4 w-4" /></Link></Button>}
@@ -134,30 +134,19 @@ export default function MarketingVisitors() {
         </InlineAlert>
       )}
 
-      <section className="relative mb-4 overflow-hidden rounded-2xl bg-gradient-to-br from-slate-950 via-violet-950 to-fuchsia-950 p-5 text-white shadow-xl shadow-violet-950/10 sm:p-7">
-        <div className="pointer-events-none absolute -right-20 -top-24 h-64 w-64 rounded-full bg-fuchsia-500/25 blur-3xl" />
-        <div className="pointer-events-none absolute -bottom-28 left-1/3 h-64 w-64 rounded-full bg-cyan-400/15 blur-3xl" />
-        <div className="relative grid gap-6 lg:grid-cols-[1.2fr_1fr] lg:items-end">
-          <div>
-            <div className="mb-3 flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.16em] text-violet-200"><TrendingUp className="h-4 w-4" /> Audience overview</div>
-            <div className="flex items-end gap-3"><p className="text-5xl font-black tracking-tight sm:text-6xl">{data.totalVisitors}</p><p className="pb-1.5 text-sm text-violet-200">visitors{period ? ` · ${period}` : ""}</p></div>
-            <p className="mt-3 max-w-xl text-sm leading-6 text-slate-300">{data.totalVisitors > 0 ? `${pct(engagedVisitors, data.totalVisitors)} viewed more than one page. ${data.returningVisitors} returned on another day.` : "Visitor activity will appear here as soon as the website records traffic."}</p>
-          </div>
-          <div className="grid grid-cols-2 gap-2 sm:grid-cols-4 lg:grid-cols-2">
-            {[
-              { label: "Engaged", value: engagedVisitors, icon: Activity, tone: "bg-violet-400/15" },
-              { label: "Returned", value: data.returningVisitors, icon: Repeat, tone: "bg-cyan-400/15" },
-              { label: "Started chat", value: data.chatVisitors, icon: MessageCircle, tone: "bg-pink-400/15" },
-              { label: "Booked demo", value: data.bookedVisitors, icon: CalendarCheck2, tone: "bg-orange-400/15" },
-            ].map((item) => (
-              <div key={item.label} className="rounded-xl border border-white/10 bg-white/[0.07] p-3 backdrop-blur-sm">
-                <div className="flex items-center justify-between text-xs text-slate-300">{item.label}<span className={cn("rounded-lg p-1.5", item.tone)}><item.icon className="h-4 w-4" /></span></div>
-                <p className="mt-1 text-2xl font-bold">{item.value}</p>
-              </div>
-            ))}
-          </div>
-        </div>
-      </section>
+      <Card className="mb-4 p-5">
+        <div className="flex flex-wrap items-baseline gap-x-2"><p className="tabular text-3xl font-semibold tracking-tight">{data.totalVisitors}</p><p className="text-sm text-muted-foreground">visitors{period ? ` · ${period}` : ""}</p></div>
+        <p className="mt-1 text-sm text-muted-foreground">{data.totalVisitors > 0 ? `${pct(engagedVisitors, data.totalVisitors)} viewed more than one page. ${data.returningVisitors} returned on another day.` : "Visitor activity will appear here as soon as the website records traffic."}</p>
+      </Card>
+      <StatStrip
+        className="mb-4"
+        items={[
+          { label: "Engaged", value: engagedVisitors, icon: Activity },
+          { label: "Returned", value: data.returningVisitors, icon: Repeat },
+          { label: "Started chat", value: data.chatVisitors, icon: MessageCircle },
+          { label: "Booked demo", value: data.bookedVisitors, icon: CalendarCheck2 },
+        ]}
+      />
 
       <div className="mb-4 grid gap-4 lg:grid-cols-3">
         <DonutCard title="Engagement quality" subtitle="Visitors who explored beyond their first page" data={engagementData} total={data.totalVisitors} icon={Activity} />
@@ -281,13 +270,13 @@ export default function MarketingVisitors() {
             {quickChecks.map((check, i) => (
               <div key={i} className={cn(
                 "rounded-lg border p-3",
-                check.severity === "positive" && "border-emerald-200 bg-emerald-50/50 dark:border-emerald-800 dark:bg-emerald-950/20",
-                check.severity === "warning" && "border-amber-200 bg-amber-50/50 dark:border-amber-800 dark:bg-amber-950/20",
+                check.severity === "positive" && "border-success/30 bg-success/10",
+                check.severity === "warning" && "border-warning/40 bg-warning/10",
                 check.severity === "action" && "border-destructive/30 bg-destructive/5",
               )}>
                 <div className="flex items-center gap-2 text-sm font-semibold">
-                  {check.severity === "positive" ? <CheckCircle2 className="h-4 w-4 text-emerald-600" /> :
-                   check.severity === "warning" ? <AlertTriangle className="h-4 w-4 text-amber-600" /> :
+                  {check.severity === "positive" ? <CheckCircle2 className="h-4 w-4 text-success" /> :
+                   check.severity === "warning" ? <AlertTriangle className="h-4 w-4 text-warning-foreground" /> :
                    <Wrench className="h-4 w-4 text-destructive" />}
                   {check.title}
                 </div>
@@ -464,7 +453,7 @@ function DonutCard({ title, subtitle, data, total, icon: Icon }: { title: string
                   <Tooltip formatter={(value) => [`${value} visitors`, ""]} />
                 </PieChart>
               </ResponsiveContainer>
-              <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center"><span className="text-2xl font-bold">{total}</span><span className="text-[10px] text-muted-foreground">visitors</span></div>
+              <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center"><span className="text-2xl font-bold">{total}</span><span className="text-2xs text-muted-foreground">visitors</span></div>
             </div>
             <div className="min-w-0 space-y-2">
               {data.slice(0, 6).map((item, index) => (

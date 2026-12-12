@@ -111,7 +111,6 @@ export default function SearchUsers() {
   return (
     <div>
       <PageHeader
-        eyebrow="People"
         title="Search Users"
         description="Look up any account — parent, teacher, staff or student — by name, email or phone before adding someone new."
       />

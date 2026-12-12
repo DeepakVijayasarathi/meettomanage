@@ -56,7 +56,7 @@ export function SessionStatusBadge({
   label?: string;
 }) {
   return (
-    <span className={cn("inline-flex items-center gap-1.5 rounded-full bg-muted px-2.5 py-0.5 text-xs font-semibold text-foreground/80", className)}>
+    <span className={cn("inline-flex items-center gap-1.5 w-fit whitespace-nowrap rounded-full bg-muted px-2 py-0.5 text-xs font-medium text-foreground/80", className)}>
       <span className={cn("h-1.5 w-1.5 rounded-full", SESSION_STATUS_COLOR[status])} />
       {label ?? SESSION_STATUS_LABEL[status]}
     </span>
@@ -64,22 +64,22 @@ export function SessionStatusBadge({
 }
 
 const USER_STATUS_VARIANT: Record<UserStatus, { label: string; className: string }> = {
-  active: { label: "Active", className: "bg-success/15 text-success" },
+  active: { label: "Active", className: "bg-success/10 text-success" },
   inactive: { label: "Inactive", className: "bg-muted text-muted-foreground" },
   suspended: { label: "Suspended", className: "bg-destructive/10 text-destructive" },
 };
 
 export function UserStatusBadge({ status }: { status: UserStatus }) {
   const v = USER_STATUS_VARIANT[status];
-  return <span className={cn("inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-semibold", v.className)}>{v.label}</span>;
+  return <span className={cn("inline-flex w-fit items-center whitespace-nowrap rounded-full px-2 py-0.5 text-xs font-medium", v.className)}>{v.label}</span>;
 }
 
 const FEE_STATUS_VARIANT: Record<string, { label: string; className: string }> = {
-  paid: { label: "Paid", className: "bg-success/15 text-success" },
-  due: { label: "Due", className: "bg-warning/20 text-warning-foreground" },
+  paid: { label: "Paid", className: "bg-success/10 text-success" },
+  due: { label: "Due", className: "bg-warning/15 text-warning-foreground" },
   overdue: { label: "Overdue", className: "bg-destructive/10 text-destructive" },
   suspended: { label: "Suspended", className: "bg-destructive/15 text-destructive" },
-  pending: { label: "Pending", className: "bg-warning/20 text-warning-foreground" },
+  pending: { label: "Pending", className: "bg-warning/15 text-warning-foreground" },
   // Was bg-role-admission/10 text-role-admission — role.admission (#8356E7) is a portal
   // brand hue, not a status color, and at this pill's text-xs/font-semibold size (12px
   // bold, below WCAG's ~18.7px-bold "large text" threshold) it only cleared ~3.98:1
@@ -92,7 +92,7 @@ const FEE_STATUS_VARIANT: Record<string, { label: string; className: string }> =
 
 export function FeeStatusBadge({ status }: { status: string }) {
   const v = FEE_STATUS_VARIANT[status] ?? { label: status, className: "bg-muted text-muted-foreground" };
-  return <span className={cn("inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-semibold", v.className)}>{v.label}</span>;
+  return <span className={cn("inline-flex w-fit items-center whitespace-nowrap rounded-full px-2 py-0.5 text-xs font-medium", v.className)}>{v.label}</span>;
 }
 
 export { SESSION_STATUS_LABEL, SESSION_STATUS_COLOR };

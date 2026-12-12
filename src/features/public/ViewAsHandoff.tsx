@@ -62,7 +62,7 @@ export default function ViewAsHandoff() {
   const done = ended || failed;
   return (
     <div className="flex min-h-screen items-center justify-center bg-brand-cream/40 px-4">
-      <div className="w-full max-w-sm rounded-2xl border border-border bg-card p-6 text-center shadow-sm">
+      <div className="w-full max-w-sm rounded-xl border border-border bg-card p-6 text-center shadow-soft">
         <div className="mb-4 flex justify-center">
           <Logo />
         </div>

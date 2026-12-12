@@ -44,14 +44,14 @@ function PlatformOverview() {
     <dl aria-label="Platform metrics" className="grid gap-3 min-[420px]:grid-cols-2 xl:grid-cols-[1.25fr_repeat(3,minmax(0,1fr))]">
       {metrics.map(({ label, value, detail, icon: Icon, warning }, index) => {
         const featured = index === 0;
-        return <div key={label} className={`min-w-0 p-5 sm:px-6 ${featured ? "console-dark-surface rounded-xl border border-slate-800 text-white shadow-sm" : panel}`}>
+        return <div key={label} className={`min-w-0 p-5 sm:px-6 ${featured ? "console-dark-surface rounded-xl border border-slate-800 text-white shadow-soft" : panel}`}>
           <dt className={`flex items-center justify-between gap-2 text-xs font-semibold ${featured ? "text-slate-200" : "text-muted-foreground"}`}>
             {label}
-            <span className={`shrink-0 rounded-md p-2 ${featured ? "bg-white/10 text-orange-100" : warning ? "bg-amber-50 text-amber-800" : "bg-muted text-primary"}`}>
+            <span className={`shrink-0 rounded-md p-2 ${featured ? "bg-white/10 text-orange-100" : warning ? "bg-warning/10 text-warning-foreground" : "bg-muted text-primary"}`}>
               <Icon className="h-4 w-4" aria-hidden="true" />
             </span>
           </dt>
-          <dd className={`console-heading mt-4 break-words text-[1.75rem] font-semibold leading-tight ${warning ? "text-amber-800" : ""}`}>{value ?? "—"}</dd>
+          <dd className={`console-heading mt-4 break-words text-[1.75rem] font-semibold leading-tight ${warning ? "text-warning-foreground" : ""}`}>{value ?? "—"}</dd>
           {detail && <dd className={`mt-2 text-xs ${featured ? "text-slate-300" : "text-muted-foreground"}`}>{detail}</dd>}
         </div>;
       })}
@@ -62,11 +62,11 @@ function PlatformOverview() {
         <section className={dashboardCard}>
           <div className={sectionHeader}>
             <h2 className="console-heading text-lg font-semibold">Needs your attention</h2>
-            {attentionLoaded && (attention.length > 0 || errors.length === 0) && <span className={`shrink-0 rounded-full px-2.5 py-1 text-xs font-semibold ${attention.length ? "bg-amber-50 text-amber-800" : "bg-emerald-50 text-emerald-800"}`}>{attention.length} open</span>}
+            {attentionLoaded && (attention.length > 0 || errors.length === 0) && <span className={`shrink-0 rounded-full px-2.5 py-1 text-xs font-semibold ${attention.length ? "bg-warning/10 text-warning-foreground" : "bg-success/10 text-success"}`}>{attention.length} open</span>}
           </div>
           {!attentionLoaded ? <p className={emptyMessage}>Loading alerts...</p>
             : attention.length === 0 ? <div className="flex items-center gap-3 px-5 py-7 sm:px-6">
-              {errors.length === 0 ? <CheckCircle2 className="h-5 w-5 shrink-0 text-emerald-700" aria-hidden="true" /> : <Info className="h-5 w-5 shrink-0 text-muted-foreground" aria-hidden="true" />}
+              {errors.length === 0 ? <CheckCircle2 className="h-5 w-5 shrink-0 text-success" aria-hidden="true" /> : <Info className="h-5 w-5 shrink-0 text-muted-foreground" aria-hidden="true" />}
               <p className="text-sm text-muted-foreground">{errors.length === 0 ? "You're all caught up." : "Some alerts are unavailable."}</p>
             </div>
             : <ul className="divide-y divide-border px-5 sm:px-6">
@@ -156,9 +156,9 @@ const sectionHeader = "flex items-center justify-between gap-3 border-b border-b
 const emptyMessage = "px-5 py-7 text-sm text-muted-foreground sm:px-6";
 
 const attentionIcons = {
-  bad: { icon: AlertTriangle, color: "bg-red-50 text-red-700" },
-  warn: { icon: Clock, color: "bg-amber-50 text-amber-800" },
-  info: { icon: Info, color: "bg-blue-50 text-blue-800" },
+  bad: { icon: AlertTriangle, color: "bg-destructive/10 text-destructive" },
+  warn: { icon: Clock, color: "bg-warning/10 text-warning-foreground" },
+  info: { icon: Info, color: "bg-primary/10 text-primary" },
 };
 
 const quickActions = [

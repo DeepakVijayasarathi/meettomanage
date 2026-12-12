@@ -323,7 +323,6 @@ export default function AdmissionLeads() {
   return (
     <div>
       <PageHeader
-        eyebrow="CRM"
         title="Leads"
         description="Every parent enquiry, demo and follow-up in one pipeline — log a note any time you speak with a family."
         actions={

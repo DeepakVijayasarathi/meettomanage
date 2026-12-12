@@ -71,12 +71,12 @@ export function TwoFactorSettings() {
       </div>
 
       {recovery && (
-        <div className="rounded-lg border border-amber-300 bg-amber-50 p-3 text-amber-950 dark:bg-amber-950/30 dark:text-amber-100">
+        <div className="rounded-lg border border-warning/40 bg-warning/10 p-3 text-warning-foreground">
           <p className="text-sm font-semibold">Save these recovery codes now</p>
           <p className="mb-2 text-xs">Each works once if you lose your phone. They won&apos;t be shown again.</p>
           <div className="grid grid-cols-2 gap-1 font-mono text-sm">{recovery.map((c) => <span key={c}>{c}</span>)}</div>
           <Button size="sm" variant="outline" className="mt-2" onClick={() => void navigator.clipboard?.writeText(recovery.join("\n"))}>
-            <Copy className="mr-1.5 h-3.5 w-3.5" />Copy codes
+            <Copy className="h-3.5 w-3.5" />Copy codes
           </Button>
         </div>
       )}

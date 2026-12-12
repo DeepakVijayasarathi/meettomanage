@@ -38,7 +38,7 @@ export default function CrmToday() {
 
   return (
     <div>
-      <PageHeader eyebrow="CRM" title={me.name ? `Good to see you, ${me.name.split(" ")[0]}` : "My day"} description="Your overdue and due-today tasks, today's demos and leads waiting for a first reply." />
+      <PageHeader title={me.name ? `Good to see you, ${me.name.split(" ")[0]}` : "My day"} description="Your overdue and due-today tasks, today's demos and leads waiting for a first reply." />
       {error && <InlineAlert variant="warning" className="mb-4">Couldn't load your day ({error}). <button type="button" className="underline" onClick={() => reload()}>Retry</button></InlineAlert>}
       {loading && <div className="mb-4 flex justify-center"><Loader2 className="h-5 w-5 animate-spin text-muted-foreground" /></div>}
 

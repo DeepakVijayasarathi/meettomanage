@@ -58,7 +58,7 @@ export default function ClaudeAccount() {
           <p className="text-sm text-muted-foreground">Desktop app only. Powers the AI Assistant through the Claude CLI.</p>
         </div>
         <Button variant="outline" size="sm" onClick={() => void refresh()}>
-          <RefreshCw className="mr-2 h-4 w-4" /> Refresh
+          <RefreshCw className="h-4 w-4" /> Refresh
         </Button>
       </div>
 
@@ -93,11 +93,11 @@ export default function ClaudeAccount() {
               <div className="flex gap-2">
                 {status.loggedIn ? (
                   <Button variant="outline" disabled={busy !== null} onClick={() => void run("logout")}>
-                    {busy === "logout" ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <LogOut className="mr-2 h-4 w-4" />} Log out
+                    {busy === "logout" ? <Loader2 className="h-4 w-4 animate-spin" /> : <LogOut className="h-4 w-4" />} Log out
                   </Button>
                 ) : (
                   <Button disabled={busy !== null} onClick={() => void run("login")}>
-                    {busy === "login" ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <LogIn className="mr-2 h-4 w-4" />} Log in with Claude
+                    {busy === "login" ? <Loader2 className="h-4 w-4 animate-spin" /> : <LogIn className="h-4 w-4" />} Log in with Claude
                   </Button>
                 )}
               </div>
@@ -182,7 +182,7 @@ export default function ClaudeAccount() {
           )}
           {usage && usage.entries.length > 0 && (
             <Button variant="ghost" size="sm" onClick={() => void desktop.claude.clearUsage().then(refresh)}>
-              <Trash2 className="mr-2 h-4 w-4" /> Clear history
+              <Trash2 className="h-4 w-4" /> Clear history
             </Button>
           )}
           <p className="text-xs text-muted-foreground">Cost is the API-equivalent estimate the CLI reports. On a Pro or Max plan you aren't billed per request.</p>

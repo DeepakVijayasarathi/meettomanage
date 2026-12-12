@@ -135,9 +135,10 @@ export function AppTour({ role, roleLabel, sections, onPrepare, onFinish }: Prop
   const stopCount = stops.length;
   useEffect(() => {
     if (readDone(role) || stopCount < 3 || !window.matchMedia?.("(min-width: 1024px)").matches) return;
-    const t = window.setTimeout(start, 1200);
+    // Through the event, so the sidebar also unfolds its sections for the tour.
+    const t = window.setTimeout(() => window.dispatchEvent(new Event(START_TOUR_EVENT)), 1200);
     return () => window.clearTimeout(t);
-  }, [role, stopCount, start]);
+  }, [role, stopCount]);
 
   useLayoutEffect(() => {
     if (!active) return;
@@ -177,9 +178,9 @@ export function AppTour({ role, roleLabel, sections, onPrepare, onFinish }: Prop
           style={{ left: rect.left - 4, top: rect.top - 4, width: rect.width + 8, height: rect.height + 8, boxShadow: "0 0 0 9999px rgba(8,12,24,0.62)" }}
         />
       ) : <div aria-hidden="true" className="absolute inset-0 bg-[rgba(8,12,24,0.62)]" />}
-      <div className="absolute w-[min(340px,calc(100vw-24px))] rounded-2xl bg-card p-5 text-card-foreground shadow-2xl" style={cardStyle}>
+      <div className="absolute w-[min(340px,calc(100vw-24px))] rounded-xl bg-card p-5 text-card-foreground shadow-pop" style={cardStyle}>
         <button type="button" onClick={close} aria-label="Close tour" className="absolute end-3 top-3 rounded-md p-1 text-muted-foreground hover:bg-muted"><X className="h-4 w-4" /></button>
-        <p className="text-[11px] font-bold uppercase tracking-wider text-primary">Step {i + 1} of {stops.length}</p>
+        <p className="text-2xs font-bold uppercase tracking-wider text-primary">Step {i + 1} of {stops.length}</p>
         <h3 className="mt-1 pe-6 text-base font-bold">{stop.label}</h3>
         <p className="mt-1.5 text-sm leading-relaxed text-muted-foreground">{stop.text}</p>
         <div className="mt-4 flex items-center justify-between gap-2">

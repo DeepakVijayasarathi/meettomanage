@@ -47,8 +47,8 @@ function kindOf(a: ApiMarketingLeadActivity): Kind {
 }
 const KIND_ICON: Record<Kind, typeof Phone> = { contact: PhoneCall, stage: Workflow, note: StickyNote, auto: Bot };
 const KIND_TINT: Record<Kind, string> = {
-  contact: "bg-emerald-100 text-emerald-700 dark:bg-emerald-950 dark:text-emerald-300", stage: "bg-indigo-100 text-indigo-700 dark:bg-indigo-950 dark:text-indigo-300",
-  note: "bg-amber-100 text-amber-700 dark:bg-amber-950 dark:text-amber-300", auto: "bg-muted text-muted-foreground",
+  contact: "bg-success/15 text-success", stage: "bg-indigo-100 text-indigo-700 dark:bg-indigo-950 dark:text-indigo-300",
+  note: "bg-warning/15 text-warning-foreground", auto: "bg-muted text-muted-foreground",
 };
 const FILTERS: { key: Kind | "all"; label: string }[] = [{ key: "all", label: "All" }, { key: "contact", label: "Calls & messages" }, { key: "stage", label: "Stage changes" }, { key: "note", label: "Notes" }, { key: "auto", label: "Automatic" }];
 
@@ -138,7 +138,7 @@ export default function LeadDetailPage() {
       <BackLink />
 
       {/* Header: who, where in the sale, and one-tap ways to reach them. */}
-      <section className="rounded-2xl border bg-card p-5">
+      <section className="rounded-xl border bg-card p-5">
         <div className="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
           <div className="flex min-w-0 items-start gap-4">
             <div className="flex h-14 w-14 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-lg font-bold text-primary">{initials || "?"}</div>
@@ -157,7 +157,7 @@ export default function LeadDetailPage() {
           </div>
           <div className="flex flex-wrap gap-2">
             {lead.phone && (doNotContact ? <Button variant="outline" disabled><Phone className="h-4 w-4" />Call</Button> : <Button asChild variant="outline"><a href={`tel:${phoneDigits}`}><Phone className="h-4 w-4" />Call</a></Button>)}
-            {lead.phone && <Button disabled={doNotContact} className="bg-emerald-600 text-white hover:bg-emerald-700" onClick={() => setWhatsApp(true)}><MessageCircle className="h-4 w-4" />WhatsApp</Button>}
+            {lead.phone && <Button disabled={doNotContact} className="bg-success text-white hover:bg-success/90" onClick={() => setWhatsApp(true)}><MessageCircle className="h-4 w-4" />WhatsApp</Button>}
             {lead.workEmail && (doNotContact ? <Button variant="outline" disabled><Mail className="h-4 w-4" />E-mail</Button> : <Button asChild variant="outline"><a href={`mailto:${lead.workEmail}?subject=${encodeURIComponent(`Meet to Manage for ${lead.academyName}`)}`}><Mail className="h-4 w-4" />E-mail</a></Button>)}
             {me.isManager && <Button variant="ghost" title="Delete lead" onClick={() => setConfirmDelete(true)}><Trash2 className="h-4 w-4 text-destructive" /><span className="sr-only">Delete</span></Button>}
           </div>
@@ -172,7 +172,7 @@ export default function LeadDetailPage() {
               return (
                 <li key={s}>
                   <button type="button" disabled={!me.canWrite || current || (doNotContact && !me.isManager)} onClick={() => void stepTo(s)} title={me.canWrite && !current ? `Move to ${LEAD_STAGE_LABEL[s]}` : LEAD_STAGE_LABEL[s]}
-                    className={cn("flex h-9 w-full items-center justify-center gap-1 rounded-md px-1 text-[11px] font-medium transition sm:text-xs",
+                    className={cn("flex h-9 w-full items-center justify-center gap-1 rounded-md px-1 text-2xs font-medium transition sm:text-xs",
                       current ? "bg-primary text-primary-foreground" : done ? "bg-primary/15 text-primary hover:bg-primary/25" : "bg-muted text-muted-foreground hover:bg-muted/70",
                       "disabled:cursor-default")}>
                     {done && <Check className="hidden h-3.5 w-3.5 sm:block" />}<span className="truncate">{LEAD_STAGE_LABEL[s]}</span>
@@ -364,7 +364,7 @@ function WebsiteJourney({ visitorId }: { visitorId?: string | null }) {
             <div className="grid grid-cols-3 gap-2 text-center">
               <div className="rounded-lg bg-muted/50 p-2"><p className="text-lg font-bold">{data.visits.length}</p><p className="text-xs text-muted-foreground">visits</p></div>
               <div className="rounded-lg bg-muted/50 p-2"><p className="text-lg font-bold">{data.pageViews}</p><p className="text-xs text-muted-foreground">page views</p></div>
-              <div className={cn("rounded-lg p-2", pricing ? "bg-amber-100 dark:bg-amber-950" : "bg-muted/50")}><p className="text-lg font-bold">{pricing}</p><p className="text-xs text-muted-foreground">pricing views</p></div>
+              <div className={cn("rounded-lg p-2", pricing ? "bg-warning/15" : "bg-muted/50")}><p className="text-lg font-bold">{pricing}</p><p className="text-xs text-muted-foreground">pricing views</p></div>
             </div>
             {pages.length > 0 && <div><p className="mb-1 text-xs font-medium text-muted-foreground">Pages they read most</p>
               <ul className="space-y-1">{pages.slice(0, 6).map(([path, n]) => <li key={path} className="flex justify-between gap-2"><span className="truncate font-mono text-xs">{path}</span><span className="shrink-0 text-xs text-muted-foreground">{n}×</span></li>)}</ul></div>}

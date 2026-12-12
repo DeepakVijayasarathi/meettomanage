@@ -197,7 +197,6 @@ export default function ParentDashboard() {
   return (
     <div>
       <PageHeader
-        eyebrow="Parent Dashboard"
         title={`Welcome back, ${firstName}`}
         description={`Here's how ${child.name.split(" ")[0]} is doing this week.`}
       />
@@ -205,9 +204,9 @@ export default function ParentDashboard() {
       <MultiChildSwitcher />
 
       {tenantAiEnabled && isEnrolled && mitoConfiguration?.enabled !== false && (
-        <Link to="/parent/mito" className="mt-6 block rounded-2xl focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2">
-          <div className="flex items-center gap-4 rounded-2xl bg-gradient-to-r from-primary to-brand-orange p-5 text-primary-foreground shadow-pop transition-transform hover:-translate-y-0.5">
-            <span className="flex h-12 w-14 shrink-0 items-center justify-center rounded-2xl bg-white/95 text-primary"><Sparkles className="h-6 w-6" /></span>
+        <Link to="/parent/mito" className="mt-6 block rounded-xl focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2">
+          <div className="flex items-center gap-4 rounded-xl bg-gradient-to-r from-primary to-brand-orange p-5 text-primary-foreground shadow-pop transition-transform">
+            <span className="flex h-12 w-14 shrink-0 items-center justify-center rounded-xl bg-white/95 text-primary"><Sparkles className="h-6 w-6" /></span>
             <div className="min-w-0 flex-1"><p className="text-lg font-bold">Learn with {mitoConfiguration?.displayName || "Mito"}</p><p className="text-sm text-white/85">{mitoConfiguration?.chatEnabled === false ? "Practise with approved quizzes" : "Ask a doubt · Plan today · Review and improve"}</p></div>
             <ArrowRight className="h-5 w-5 shrink-0" />
           </div>
@@ -408,7 +407,7 @@ function FeeCard({
             {invoiceLoading && <Loader2 className="h-3.5 w-3.5 animate-spin" />} {invoiceLoading ? "Checking…" : invoice ? `Pay ${formatCurrency(invoiceBalance(invoice))}` : "Unavailable"}
           </Button>
           {invoiceMissing && (
-            <p className="mt-2 text-[11px] font-medium text-muted-foreground">
+            <p className="mt-2 text-2xs font-medium text-muted-foreground">
               Couldn't find an invoice to pay yet — contact support if this fee stays stuck as {child.feeStatus}.
             </p>
           )}
@@ -584,7 +583,7 @@ function PendingValue({ label, value }: { label: string; value: string }) {
 function EnrollmentGate({ child }: { child: Child }) {
   return (
     <Card className="border-warning/40 bg-warning/5 p-8 text-center">
-      <span className="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-2xl bg-warning/20 text-warning-foreground">
+      <span className="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-xl bg-warning/20 text-warning-foreground">
         <AlertTriangle className="h-7 w-7" />
       </span>
       <h2 className="text-lg font-bold text-foreground">Finish {child.name.split(" ")[0]}'s enrollment to unlock the dashboard</h2>

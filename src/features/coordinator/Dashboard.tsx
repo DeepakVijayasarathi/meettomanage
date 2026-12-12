@@ -107,7 +107,6 @@ export default function CoordinatorDashboard() {
   return (
     <div>
       <PageHeader
-        eyebrow="Coordinator Portal"
         title={`Good day, ${firstName}`}
         description="Today's academic operations at a glance — sessions, teacher availability and anything that needs your attention."
         actions={
@@ -182,7 +181,7 @@ function TimelineRow({ session, colorIndex }: { session: ClassSession; colorInde
     <div className="flex flex-col gap-3 rounded-xl border border-border p-4 transition-shadow hover:shadow-soft sm:flex-row sm:items-center sm:justify-between">
       <div className="flex items-center gap-3">
         <span
-          className={cn(INITIALS_TEXT, "flex h-11 w-11 shrink-0 flex-col items-center justify-center rounded-xl text-[11px] font-bold leading-tight")}
+          className={cn(INITIALS_TEXT, "flex h-11 w-11 shrink-0 flex-col items-center justify-center rounded-xl text-2xs font-bold leading-tight")}
           style={initialsStyle(hex, "1A")}
         >
           {session.type === "demo" ? <Sparkles className="h-5 w-5" /> : <CalendarClock className="h-5 w-5" />}

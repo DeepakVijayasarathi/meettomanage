@@ -489,7 +489,6 @@ export default function SubAdminEnrollments() {
   return (
     <div>
       <PageHeader
-        eyebrow="Admissions"
         title="Enrollment Review"
         description="Review submitted enrollment forms — approve, edit or download as PDF."
       />

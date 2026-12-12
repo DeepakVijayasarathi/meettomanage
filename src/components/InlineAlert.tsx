@@ -52,7 +52,7 @@ export function InlineAlert({ variant = "info", children, className, bordered = 
     <div
       role={VARIANT_ROLE[variant]}
       className={cn(
-        "flex items-start gap-2 text-sm font-medium",
+        "flex items-start gap-2.5 text-sm",
         bordered ? "rounded-xl border p-4" : "rounded-lg px-3 py-2.5",
         bordered && variant === "error" && "border-destructive/30",
         bordered && variant === "success" && "border-success/30",

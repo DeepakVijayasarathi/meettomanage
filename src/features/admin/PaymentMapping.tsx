@@ -284,7 +284,6 @@ export default function AdminPaymentMapping() {
   return (
     <div>
       <PageHeader
-        eyebrow="Payments Infrastructure"
         title="Payment Gateway Mapping"
         description={isOrgWide ? "Where every invoice collects payment." : "Where each department's invoices collect payment."}
       />

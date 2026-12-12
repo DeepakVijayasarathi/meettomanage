@@ -61,7 +61,6 @@ export default function SubAdminBulkEmail() {
   return (
     <div>
       <PageHeader
-        eyebrow="Communication"
         title="Bulk Email"
         description="Compose an announcement to all active students or a specific batch, and review past sends."
       />
@@ -488,7 +487,7 @@ function BulkEmailSubPanel() {
                       <div>
                         <p className="text-sm text-foreground">{r.replyMessage}</p>
                         {r.replyAtUtc && (
-                          <p className="mt-1 text-[11px] text-muted-foreground">Replied {formatDate(r.replyAtUtc, "datetime")}</p>
+                          <p className="mt-1 text-2xs text-muted-foreground">Replied {formatDate(r.replyAtUtc, "datetime")}</p>
                         )}
                       </div>
                     </div>

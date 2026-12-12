@@ -146,7 +146,7 @@ export default function ParentBilling() {
 
   return (
     <div>
-      <PageHeader eyebrow="Account" title="Payments &amp; Billing" description="Invoices, receipts and secure Pay Now checkout for your family." />
+      <PageHeader title="Payments &amp; Billing" description="Invoices, receipts and secure Pay Now checkout for your family." />
 
       {apiEnabled() && invoicesError && (
         <InlineAlert variant="warning" className="mb-4">

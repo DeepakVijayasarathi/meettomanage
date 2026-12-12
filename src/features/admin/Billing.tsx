@@ -348,10 +348,9 @@ export default function AdminBilling() {
   return (
     <div>
       <PageHeader
-        eyebrow="Finance"
         title="Billing & Finance"
         description="Track packages, invoices, receipts and refunds across every parent account."
-        actions={apiEnabled() ? <Button onClick={() => setNewInvoiceOpen(true)}><Plus className="mr-1.5 h-4 w-4" />New invoice</Button> : undefined}
+        actions={apiEnabled() ? <Button onClick={() => setNewInvoiceOpen(true)}><Plus className="h-4 w-4" />New invoice</Button> : undefined}
       />
       <NewInvoiceDialog open={newInvoiceOpen} onOpenChange={setNewInvoiceOpen} onCreated={() => reload()} />
 

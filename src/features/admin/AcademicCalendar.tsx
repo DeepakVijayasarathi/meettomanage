@@ -162,7 +162,6 @@ export default function AdminAcademicCalendar() {
   return (
     <div>
       <PageHeader
-        eyebrow="Scheduling"
         title="Academic Calendar"
         description="A colour-coded, real-time overview of every scheduled session, demo, holiday and leave across the academy."
       />
@@ -246,7 +245,7 @@ export default function AdminAcademicCalendar() {
                   {formatDate(selected.date, "long")} · {formatTimeLabel(selected.startTime)} · {selected.duration} min
                 </DialogDescription>
                 {familyTimes(selected.date, selected.startTime, selected.parentTimeZones).map((t) => (
-                  <p key={t} className="text-sm font-medium text-amber-600 dark:text-amber-400">
+                  <p key={t} className="text-sm font-medium text-warning-foreground">
                     Family's local time: {t}
                   </p>
                 ))}

@@ -144,7 +144,6 @@ export default function TeacherDemoFeedback() {
       <PageHeader
         title="Demo Feedback"
         description="Mandatory feedback after every demo class — helps the admission team place the child in the right batch."
-        eyebrow="Teaching"
       />
 
       {apiEnabled() && loadError && (

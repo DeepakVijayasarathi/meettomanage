@@ -2,7 +2,7 @@ import { createContext, useContext, useEffect, useState, type FormEvent, type Re
 import { Link, NavLink, useLocation, useNavigate } from "react-router-dom";
 import { useConsoleView, type ConsoleView } from "./consoleView";
 import {
-  Activity, ArrowRight, Gamepad2, AtSign, BellRing, Building2, ChevronDown, ChevronRight, Eye, EyeOff, Gauge, History, Image, Layers, LayoutDashboard, ListTree, Loader2, LogOut, Radio, Receipt, Settings2, ShieldCheck, SlidersHorizontal, Sparkles, TrendingUp, Users,
+  Activity, ArrowRight, FlaskConical, Gamepad2, AtSign, BellRing, Building2, ChevronDown, ChevronRight, Eye, EyeOff, Gauge, History, Image, Layers, LayoutDashboard, ListTree, Loader2, LogOut, Radio, Receipt, Settings2, ShieldCheck, SlidersHorizontal, Sparkles, TrendingUp, Users,
   type LucideIcon,
 } from "lucide-react";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
@@ -32,6 +32,7 @@ const groups: { title: string; items: NavItem[] }[] = [
       { to: "/platform/status-settings", label: "Status page", icon: Radio },
       { to: "/platform/learning-games", label: "Learning games", icon: Gamepad2 },
       { to: "/platform/audit-log", label: "Audit log", icon: History },
+      { to: "/platform/test-runs", label: "Test runs", icon: FlaskConical },
     ],
   },
   {
@@ -74,10 +75,10 @@ function useConsoleTheme() {
 }
 
 function BrandMark({ size = "h-10 w-10" }: { size?: string }) {
-  return <span className={`flex ${size} shrink-0 items-center justify-center rounded-xl border border-border bg-card shadow-sm`}><img src="/logo-icon.png" alt="" className="h-[70%] w-[70%] object-contain" /></span>;
+  return <span className={`flex ${size} shrink-0 items-center justify-center rounded-xl border border-border bg-card shadow-soft`}><img src="/logo-icon.png" alt="" className="h-[70%] w-[70%] object-contain" /></span>;
 }
 
-const field = "w-full rounded-lg border border-input bg-card px-4 py-3 text-sm text-foreground shadow-sm outline-none transition placeholder:text-muted-foreground/70 focus:border-primary focus:ring-4 focus:ring-primary/15";
+const field = "w-full rounded-lg border border-input bg-card px-4 py-3 text-sm text-foreground shadow-soft outline-none transition placeholder:text-muted-foreground/70 focus:border-primary focus:ring-4 focus:ring-primary/15";
 
 export default function PlatformShell({ children }: { children: ReactNode }) {
   useConsoleTheme();
@@ -129,7 +130,7 @@ export default function PlatformShell({ children }: { children: ReactNode }) {
             <BrandMark size="h-12 w-12" />
             <div><h1 className="console-heading mt-5 text-3xl font-bold">Platform administrator sign in</h1><p className="mt-2 text-sm text-muted-foreground">Enter your platform administrator credentials.</p></div>
           </div>
-          {error && <p role="alert" className="rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-800">{error}</p>}
+          {error && <p role="alert" className="rounded-lg border border-destructive/30 bg-destructive/10 p-3 text-sm text-destructive">{error}</p>}
           <div className="space-y-2"><label htmlFor="platform-email" className="text-sm font-medium">Email</label>
             <input id="platform-email" type="email" required autoComplete="username" placeholder="you@company.com" className={field} value={email} onChange={e => setEmail(e.target.value)} /></div>
           <div className="space-y-2"><label htmlFor="platform-password" className="text-sm font-medium">Password</label>
@@ -137,7 +138,7 @@ export default function PlatformShell({ children }: { children: ReactNode }) {
               <input id="platform-password" type={showPassword ? "text" : "password"} required autoComplete="current-password" placeholder="Enter your password" className={`${field} pr-12`} value={password} onChange={e => setPassword(e.target.value)} />
               <button type="button" onClick={() => setShowPassword(v => !v)} aria-label={showPassword ? "Hide the typed characters" : "Reveal the typed characters"} className="absolute right-2 top-1/2 -translate-y-1/2 rounded-md p-2 text-muted-foreground hover:bg-muted">{showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}</button>
             </div></div>
-          <button type="submit" disabled={busy} className="flex w-full items-center justify-center gap-2 rounded-lg bg-primary px-4 py-3 text-sm font-semibold text-primary-foreground shadow-sm transition hover:bg-primary/90 disabled:opacity-60">
+          <button type="submit" disabled={busy} className="flex w-full items-center justify-center gap-2 rounded-lg bg-primary px-4 py-3 text-sm font-semibold text-primary-foreground shadow-soft transition hover:bg-primary/90 disabled:opacity-60">
             {busy ? <><Loader2 className="h-4 w-4 animate-spin" />Signing in…</> : <>Sign in <ArrowRight className="h-4 w-4" aria-hidden="true" /></>}</button>
           <p className="text-center text-xs text-muted-foreground">Looking for your own workspace? <Link to="/login" className="font-medium text-primary underline-offset-4 hover:underline">Tenant login</Link></p>
         </form>
@@ -167,7 +168,7 @@ export default function PlatformShell({ children }: { children: ReactNode }) {
           <div role="radiogroup" aria-label="Console view" className="flex rounded-lg border border-border bg-muted/60 p-0.5 text-xs font-semibold">
             {(["simple", "advanced"] as const).map(v => <button key={v} type="button" role="radio" aria-checked={view === v} onClick={() => setView(v)}
               title={v === "simple" ? "Everyday pages: overview, tenants, billing and revenue" : "Every page, including plans, menus, SSO, operations and logs"}
-              className={`rounded-md px-2 py-1.5 capitalize transition sm:px-3 ${view === v ? "bg-card text-foreground shadow-sm ring-1 ring-border" : "text-muted-foreground hover:text-foreground"}`}>{v}</button>)}
+              className={`rounded-md px-2 py-1.5 capitalize transition sm:px-3 ${view === v ? "bg-card text-foreground shadow-soft ring-1 ring-border" : "text-muted-foreground hover:text-foreground"}`}>{v}</button>)}
           </div>
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
@@ -190,14 +191,14 @@ export default function PlatformShell({ children }: { children: ReactNode }) {
         <aside className="console-sidebar min-w-0 px-4 py-3 lg:sticky lg:top-0 lg:h-dvh lg:self-start lg:overflow-y-auto lg:py-0">
           <Link to="/platform/overview" className="mb-7 hidden h-20 items-center gap-3 border-b border-border px-2 lg:flex">
             <BrandMark size="h-9 w-9" />
-            <span><span className="console-heading block text-[15px] font-bold">Meet to Manage</span><span className="block text-[11px] font-medium text-muted-foreground">Platform administration</span></span>
+            <span><span className="console-heading block text-sm font-bold">Meet to Manage</span><span className="block text-2xs font-medium text-muted-foreground">Platform administration</span></span>
           </Link>
           <nav aria-label="Administration" className="min-w-0 space-y-3 lg:space-y-7 lg:pb-6">
             {nav.map(group => <div key={group.title} className="min-w-0">
-              <p className="mb-2 px-3 text-[10px] font-semibold uppercase tracking-[0.14em] text-muted-foreground">{group.title}</p>
+              <p className="mb-2 px-3 text-2xs font-semibold uppercase tracking-[0.14em] text-muted-foreground">{group.title}</p>
               <ul className="flex w-full max-w-full gap-1 overflow-x-auto lg:block lg:space-y-0.5 lg:overflow-visible">
                 {group.items.map(item => <li key={item.to} className="shrink-0">
-                  <NavLink to={item.to} className={({ isActive }) => `relative flex items-center gap-3 whitespace-nowrap rounded-md px-3 py-2.5 text-[13px] transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary ${isActive ? "bg-secondary font-semibold text-secondary-foreground" : "font-medium text-muted-foreground hover:bg-muted hover:text-foreground"}`}>
+                  <NavLink to={item.to} className={({ isActive }) => `relative flex items-center gap-3 whitespace-nowrap rounded-md px-3 py-2.5 text-sm transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary ${isActive ? "bg-secondary font-semibold text-secondary-foreground" : "font-medium text-muted-foreground hover:bg-muted hover:text-foreground"}`}>
                     {({ isActive }) => <>
                       {isActive && <span className="absolute inset-y-2.5 left-0 w-0.5 rounded-full bg-primary" />}
                       <item.icon aria-hidden="true" className="h-4 w-4 shrink-0" />{item.label}

@@ -23,7 +23,7 @@ export default function VerifyCertificate() {
   return (
     <div className="flex min-h-screen items-center justify-center bg-muted/40 p-4">
       <Helmet><title>Verify certificate</title><meta name="robots" content="noindex" /></Helmet>
-      <div className="w-full max-w-md rounded-2xl border bg-card p-8 text-center shadow-sm">
+      <div className="w-full max-w-md rounded-xl border bg-card p-8 text-center shadow-soft">
         <div className="mb-6 flex justify-center"><Logo /></div>
         {state.kind === "loading" && <Loader2 className="mx-auto h-8 w-8 animate-spin text-muted-foreground" />}
         {state.kind === "found" && (state.result.valid ? (

@@ -166,7 +166,6 @@ export default function SupportTickets() {
   return (
     <div>
       <PageHeader
-        eyebrow="Support"
         title="Parent Tickets"
         description="Every concern parents raise from the portal. Reply here — the parent is emailed and sees it on their Help & Support page."
       />

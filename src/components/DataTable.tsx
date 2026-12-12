@@ -3,6 +3,7 @@ import { ArrowDown, ArrowUp, ArrowUpDown, ChevronLeft, ChevronRight, Search } fr
 import { Input } from "@/components/ui/input";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Button } from "@/components/ui/button";
+import { Skeleton } from "@/components/ui/skeleton";
 import { Checkbox } from "@/components/ui/checkbox";
 import { EmptyState } from "@/components/EmptyState";
 import { ErrorState } from "@/components/ErrorState";
@@ -260,7 +261,16 @@ export function DataTable<T>({
       </div>}
 
       {loading ? (
-        <p role="status" className="py-8 text-center text-sm text-muted-foreground">Loading results…</p>
+        <div role="status" aria-label="Loading results" className="overflow-hidden rounded-xl border border-border bg-card shadow-card">
+          <div className="h-10 border-b border-border bg-muted/60" />
+          {Array.from({ length: Math.min(effectivePageSize, 6) }, (_, row) => (
+            <div key={row} className="flex items-center gap-4 border-b border-border/70 px-4 py-3.5 last:border-0">
+              <Skeleton className="h-4 w-2/5 sm:w-1/4" />
+              {columns.slice(1, 5).map((col) => <Skeleton key={col.key} className="hidden h-4 flex-1 sm:block" />)}
+              <Skeleton className="ml-auto h-4 w-16" />
+            </div>
+          ))}
+        </div>
       ) : sorted.length === 0 ? (
         error ? (
           // The fetch that would have filled this table failed — not "genuinely empty."
@@ -317,7 +327,7 @@ export function DataTable<T>({
                       : undefined
                   }
                   className={cn(
-                    "rounded-xl border border-border bg-card p-4",
+                    "rounded-xl border border-border bg-card p-4 shadow-card",
                     onRowClick && "cursor-pointer active:bg-muted/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                   )}
                 >
@@ -337,7 +347,7 @@ export function DataTable<T>({
                     <dl className="mt-3 grid grid-cols-2 gap-x-3 gap-y-2 border-t border-border pt-3">
                       {detailCols.map((col) => (
                         <div key={col.key} className="min-w-0">
-                          <dt className="text-[11px] font-medium uppercase tracking-wide text-muted-foreground">{col.header}</dt>
+                          <dt className="text-xs text-muted-foreground">{col.header}</dt>
                           <dd className={cn("mt-0.5 text-sm", col.className)}>{col.render(row)}</dd>
                         </div>
                       ))}
@@ -355,21 +365,21 @@ export function DataTable<T>({
             })}
           </div>
 
-          <div ref={frameRef} className="relative hidden overflow-hidden rounded-xl border border-border sm:block">
+          <div ref={frameRef} className="relative hidden overflow-hidden rounded-xl border border-border bg-card shadow-card sm:block">
             {/* Edge fades: pointer-events-none so they never intercept clicks/scroll on
                 the real content underneath, and sized to roughly a column's worth of
                 width so they read as "content continues" rather than a stray line. */}
             <div
               aria-hidden="true"
               className={cn(
-                "pointer-events-none absolute inset-y-0 left-0 z-10 w-8 bg-gradient-to-r from-background to-transparent transition-opacity duration-150",
+                "pointer-events-none absolute inset-y-0 left-0 z-10 w-8 bg-gradient-to-r from-card to-transparent transition-opacity duration-150",
                 scrollShadow.left ? "opacity-100" : "opacity-0"
               )}
             />
             <div
               aria-hidden="true"
               className={cn(
-                "pointer-events-none absolute inset-y-0 right-0 z-10 w-8 bg-gradient-to-l from-background to-transparent transition-opacity duration-150",
+                "pointer-events-none absolute inset-y-0 right-0 z-10 w-8 bg-gradient-to-l from-card to-transparent transition-opacity duration-150",
                 scrollShadow.right ? "opacity-100" : "opacity-0"
               )}
             />
@@ -399,12 +409,16 @@ export function DataTable<T>({
                     </TableHead>
                   )}
                   {columns.map((col) => (
-                    <TableHead key={col.key} className={col.headClassName}>
+                    <TableHead
+                      key={col.key}
+                      className={col.headClassName}
+                      aria-sort={col.sortable ? (sort?.key === col.key ? (sort.dir === "asc" ? "ascending" : "descending") : "none") : undefined}
+                    >
                       {col.sortable ? (
                         <button
                           type="button"
                           onClick={() => toggleSort(col.key)}
-                          className="inline-flex items-center gap-1 hover:text-foreground"
+                          className="-mx-1 inline-flex items-center gap-1 rounded px-1 hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                         >
                           {col.header}
                           {sort?.key === col.key ? (
@@ -465,7 +479,7 @@ export function DataTable<T>({
           nothing — otherwise a search that matches no row on page 3 would strand the
           user there with no way back. */}
       {!loading && (sorted.length > 0 || (serverPagination && totalItems > 0)) && (
-        <div className="flex items-center justify-between text-sm text-muted-foreground">
+        <div className="flex flex-wrap items-center justify-between gap-2 text-sm text-muted-foreground">
           <span>
             {narrowedPage
               ? `Showing ${sorted.length} matching on this page`

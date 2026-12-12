@@ -318,7 +318,6 @@ export default function SubAdminDashboard() {
   return (
     <div>
       <PageHeader
-        eyebrow="Relationship Manager · Restricted Console"
         title={`Welcome back, ${firstName}`}
         description="You're signed in with permission-based access — a delegated slice of the Admin console. Everything on this page reflects exactly what your Admin has granted you, nothing more."
         actions={
@@ -545,8 +544,8 @@ export default function SubAdminDashboard() {
                       <p className="truncate text-xs text-muted-foreground">{entry.detail}</p>
                     </div>
                     <div className="shrink-0 text-right">
-                      <span className="rounded-full bg-muted px-2 py-0.5 text-[11px] font-semibold text-muted-foreground">{entry.module}</span>
-                      <p className="mt-1 text-[11px] text-muted-foreground">{timeAgo(entry.timestamp, nowMs)}</p>
+                      <span className="rounded-full bg-muted px-2 py-0.5 text-2xs font-semibold text-muted-foreground">{entry.module}</span>
+                      <p className="mt-1 text-2xs text-muted-foreground">{timeAgo(entry.timestamp, nowMs)}</p>
                     </div>
                   </div>
                 );
@@ -590,12 +589,12 @@ export default function SubAdminDashboard() {
               {requestSent ? "Request sent" : "Request additional access"}
             </Button>
             {usingApi && pendingRequest && (
-              <p className="text-[11px] text-muted-foreground">
+              <p className="text-2xs text-muted-foreground">
                 Sent to {adminContact} on {formatDate(pendingRequest.createdAtUtc.slice(0, 10), "long")}. Awaiting review.
               </p>
             )}
             {usingApi && !pendingRequest && lastReviewedRequest && (
-              <p className="text-[11px] text-muted-foreground">
+              <p className="text-2xs text-muted-foreground">
                 Last request ({moduleLabels(lastReviewedRequest.requestedModules, modules)}) was{" "}
                 <strong>{lastReviewedRequest.status.toLowerCase()}</strong> on{" "}
                 {formatDate((lastReviewedRequest.reviewedAtUtc ?? lastReviewedRequest.createdAtUtc).slice(0, 10), "long")}
@@ -603,7 +602,7 @@ export default function SubAdminDashboard() {
               </p>
             )}
             {!usingApi && requestedDemo && (
-              <p className="text-[11px] text-muted-foreground">
+              <p className="text-2xs text-muted-foreground">
                 Sent to {adminContact} on {formatDate(new Date(nowMs).toISOString().slice(0, 10), "long")}.
               </p>
             )}

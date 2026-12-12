@@ -39,12 +39,12 @@ function TriggerCell({ episode }: { episode: BurstWorkerEpisode }) {
   if (episode.trigger === "manual") {
     return (
       <span className="flex flex-col items-start gap-0.5">
-        <Badge variant="warning" className="text-[10px]">Manual</Badge>
-        {episode.requestedBy && <span className="max-w-[140px] truncate text-[11px] text-muted-foreground">{episode.requestedBy}</span>}
+        <Badge variant="warning" className="text-2xs">Manual</Badge>
+        {episode.requestedBy && <span className="max-w-[140px] truncate text-2xs text-muted-foreground">{episode.requestedBy}</span>}
       </span>
     );
   }
-  return <Badge variant="secondary" className="text-[10px]">Auto</Badge>;
+  return <Badge variant="secondary" className="text-2xs">Auto</Badge>;
 }
 
 /**
@@ -119,14 +119,14 @@ export function BurstWorkerPanel({ usage, canManage, onChanged }: { usage: Burst
         <div className="mb-4 rounded-lg border bg-muted/40 p-3">
           <div className="mb-1.5 flex items-center justify-between gap-2">
             <p className="text-xs font-semibold text-foreground">Last action: {lastResult.action}</p>
-            <button type="button" className="text-[11px] text-muted-foreground hover:underline" onClick={() => setLastResult(null)}>
+            <button type="button" className="text-2xs text-muted-foreground hover:underline" onClick={() => setLastResult(null)}>
               Dismiss
             </button>
           </div>
           {lastResult.logTail.length === 0 ? (
             <p className="text-xs text-muted-foreground">No log output.</p>
           ) : (
-            <ul className="space-y-0.5 font-mono text-[11px] text-muted-foreground">
+            <ul className="space-y-0.5 font-mono text-2xs text-muted-foreground">
               {lastResult.logTail.map((line, i) => {
                 const { time, text } = formatActivityLine(line);
                 return (
@@ -163,7 +163,7 @@ export function BurstWorkerPanel({ usage, canManage, onChanged }: { usage: Burst
               detail={`${usage.episodesAllTime}× · ${usage.hoursAllTime.toFixed(2)} h`}
             />
           </div>
-          <p className="mb-4 text-[11px] text-muted-foreground">
+          <p className="mb-4 text-2xs text-muted-foreground">
             Estimates are per minute actually run, from our own timestamps — not a Hetzner invoice. If Hetzner bills every started hour in full, the worst case is{" "}
             <span className="font-medium text-foreground">
               {usd(usage.maxBilledCostTodayUsd)} today · {usd(usage.maxBilledCostThisMonthUsd)} this month · {usd(usage.maxBilledCostAllTimeUsd)} all time
@@ -207,7 +207,7 @@ export function BurstWorkerPanel({ usage, canManage, onChanged }: { usage: Burst
                       <TableCell className="text-right text-sm">{ep.recordingsHandled}</TableCell>
                       <TableCell className="text-right text-sm">${ep.estimatedCostUsd.toFixed(3)}</TableCell>
                       <TableCell className="text-right text-sm text-muted-foreground">
-                        ${ep.maxBilledCostUsd.toFixed(2)} <span className="text-[10px]">({ep.billedHours}h)</span>
+                        ${ep.maxBilledCostUsd.toFixed(2)} <span className="text-2xs">({ep.billedHours}h)</span>
                       </TableCell>
                     </TableRow>
                   ))}
@@ -219,7 +219,7 @@ export function BurstWorkerPanel({ usage, canManage, onChanged }: { usage: Burst
           {usage.recentActivity.length > 0 && (
             <div className="mt-4">
               <p className="mb-1.5 text-xs font-semibold text-foreground">Recent activity</p>
-              <ul className="max-h-56 space-y-0.5 overflow-y-auto rounded-lg border bg-muted/30 p-3 font-mono text-[11px] text-muted-foreground">
+              <ul className="max-h-56 space-y-0.5 overflow-y-auto rounded-lg border bg-muted/30 p-3 font-mono text-2xs text-muted-foreground">
                 {[...usage.recentActivity].reverse().map((line, i) => {
                   const { time, text } = formatActivityLine(line);
                   return (

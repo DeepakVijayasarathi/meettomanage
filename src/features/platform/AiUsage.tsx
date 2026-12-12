@@ -22,7 +22,7 @@ function Allowance({ used, limit, percent }: { used: number; limit: number | nul
   if (limit === null) return <span className="text-xs text-muted-foreground">Unlimited (no plan limit set)</span>;
   if (limit === 0) return <Pill value="Void" label="Not in plan" />;
   const pct = Math.min(100, percent ?? 0);
-  const tone = pct >= 100 ? "bg-red-600" : pct >= 80 ? "bg-amber-500" : "bg-[hsl(214_52%_28%)]";
+  const tone = pct >= 100 ? "bg-destructive" : pct >= 80 ? "bg-warning" : "bg-[hsl(214_52%_28%)]";
   return <div className="min-w-[9rem]">
     <div className="flex justify-between text-xs"><span>{formatTokens(used)} of {formatTokens(limit)}</span><span className="text-muted-foreground">{percent ?? 0}%</span></div>
     <div className="mt-1 h-1.5 rounded-full bg-muted" role="progressbar" aria-valuenow={pct} aria-valuemin={0} aria-valuemax={100} aria-label="Share of monthly AI allowance used">

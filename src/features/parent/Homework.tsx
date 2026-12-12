@@ -62,7 +62,7 @@ export default function ParentHomework() {
 
   return (
     <div>
-      <PageHeader eyebrow="Learning" title="Homework & Tests" description="Work set by your child's teachers, what's been handed in, and results once they're shared." />
+      <PageHeader title="Homework & Tests" description="Work set by your child's teachers, what's been handed in, and results once they're shared." />
 
       <div className="mb-6 grid grid-cols-1 gap-4 sm:grid-cols-3">
         <KpiCard label="To do" value={String(groups.todo.length)} detail={overdue ? `${overdue} overdue` : "nothing overdue"} icon={CalendarClock} tone={overdue ? "destructive" : "primary"} />
@@ -119,8 +119,8 @@ export default function ParentHomework() {
                   {a.kind === "Test" && tab === "todo" && <p className="mt-1 text-xs text-muted-foreground">Marks appear here once the teacher shares results.</p>}
                 </div>
                 <div className="flex flex-wrap gap-2 sm:justify-end">
-                  {a.attachmentFileName && <Button size="sm" variant="outline" onClick={() => downloadMyWorksheet(a)}><Download className="mr-1.5 h-4 w-4" />Worksheet</Button>}
-                  {a.submissionFileName && <Button size="sm" variant="ghost" onClick={() => downloadMySubmission(a)}><FileUp className="mr-1.5 h-4 w-4" />Your file</Button>}
+                  {a.attachmentFileName && <Button size="sm" variant="outline" onClick={() => downloadMyWorksheet(a)}><Download className="h-4 w-4" />Worksheet</Button>}
+                  {a.submissionFileName && <Button size="sm" variant="ghost" onClick={() => downloadMySubmission(a)}><FileUp className="h-4 w-4" />Your file</Button>}
                   {a.canSubmit && <Button size="sm" onClick={() => open(a)}>{a.status === "Submitted" ? "Update" : "Hand in"}</Button>}
                 </div>
               </CardContent>

@@ -327,7 +327,6 @@ export default function SubAdminCourses() {
   return (
     <div>
       <PageHeader
-        eyebrow="Catalogue"
         title="Courses"
         description="Manage the course catalogue, pricing, duration and enrollment across all departments."
         actions={

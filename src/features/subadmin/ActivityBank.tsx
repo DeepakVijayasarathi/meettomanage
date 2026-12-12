@@ -256,7 +256,6 @@ export default function SubAdminActivityBank() {
   return (
     <div>
       <PageHeader
-        eyebrow="Academics"
         title="Activity Bank"
         description="Whiteboard mini-games teachers launch during class — scope one to a specific course, or leave it department-wide to share across every course in that department. A Demo class only ever draws from its department's shared activities."
         actions={

@@ -48,7 +48,6 @@ export default function ChatbotAdmin() {
   return (
     <div>
       <PageHeader
-        eyebrow="Communication"
         title="Doubt Chatbot"
         description="The FAQ knowledge base the 'Ask a Doubt' widget matches against, doubts it escalated to a teacher, and how much it's being used."
       />

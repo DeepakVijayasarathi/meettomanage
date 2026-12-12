@@ -285,7 +285,7 @@ export function AppShell({ role, children }: AppShellProps) {
           just to reach the page content. */}
       <a
         href="#main-content"
-        className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-[100] focus:rounded-md focus:bg-primary focus:px-4 focus:py-2 focus:text-sm focus:font-semibold focus:text-primary-foreground focus:shadow-lg"
+        className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-[100] focus:rounded-md focus:bg-primary focus:px-4 focus:py-2 focus:text-sm focus:font-semibold focus:text-primary-foreground focus:shadow-pop"
       >
         Skip to content
       </a>
@@ -298,17 +298,10 @@ export function AppShell({ role, children }: AppShellProps) {
         onClose={() => setMobileOpen(false)}
         collapsed={collapsed}
         onToggleCollapse={() => setCollapsed((c) => !c)}
+        hideSearchOnDesktop
       />
       <div className="flex min-h-dvh min-w-0 flex-1 flex-col">
         <Topbar onMenuClick={() => setMobileOpen(true)} title={meta.label} sections={navSections} />
-        {/* Reserves clearance below the last row of content so the fixed FloatingNotes button
-            never sits on top of — and steals clicks from — bottom-right page chrome like
-            DataTable's pagination controls. FloatingNotes' own footprint is bottom-20 + 48px
-            tall = 128px on mobile, bottom-6 + 48px = 72px from sm: up; padding here sits well
-            past both (176px / 112px) rather than the tightest value that clears the math —
-            mobile browsers resize the *visual* viewport as their address bar shows/hides, and
-            min-h-dvh below (not min-h-screen/100vh) tracks that on the shell itself, but this
-            padding keeps deliberate slack on top of that for the same reason. */}
         {/* tabIndex={-1}: without it the browser scrolls the skip link's target into view
             but doesn't move keyboard focus there (falls back to <body>) — confirmed by
             actually pressing Tab then Enter on the skip link and checking
@@ -317,12 +310,12 @@ export function AppShell({ role, children }: AppShellProps) {
         <main
           id="main-content"
           tabIndex={-1}
-          className="app-content-glow min-w-0 flex-1 overflow-x-hidden px-4 pb-44 pt-6 sm:px-6 sm:pb-28 lg:px-8 focus:outline-none"
+          className="min-w-0 flex-1 overflow-x-hidden px-4 pb-16 pt-5 sm:px-6 sm:pt-6 lg:px-8 focus:outline-none"
         >
           <TimezoneMismatchBanner />
           {role === "admin" && <SubscriptionBanner />}
           {role === "admin" && usageNudge && !lockedLabel && <UsageNudge nudge={usageNudge} onUpgrade={() => navigate("/admin/subscription")} />}
-          {!tenantAiEnabled && isTenantAiPath(location.pathname) ? <div className="mx-auto max-w-xl rounded-2xl border bg-card p-8 text-center shadow-sm"><Bot className="mx-auto h-10 w-10 text-muted-foreground" /><h1 className="mt-4 text-xl font-bold">AI is disabled for this academy</h1><p className="mt-2 text-sm text-muted-foreground">AI features are turned off for this academy. All standard portal tools remain available.</p></div> : lockedLabel ? <PlanLockedScreen label={lockedLabel} /> : <PageTransition>{children}</PageTransition>}
+          {!tenantAiEnabled && isTenantAiPath(location.pathname) ? <div className="mx-auto max-w-xl rounded-xl border bg-card p-8 text-center shadow-card"><Bot className="mx-auto h-10 w-10 text-muted-foreground" /><h1 className="mt-4 text-xl font-bold">AI is disabled for this academy</h1><p className="mt-2 text-sm text-muted-foreground">AI features are turned off for this academy. All standard portal tools remain available.</p></div> : lockedLabel ? <PlanLockedScreen label={lockedLabel} /> : <PageTransition>{children}</PageTransition>}
         </main>
       </div>
       <AppTour

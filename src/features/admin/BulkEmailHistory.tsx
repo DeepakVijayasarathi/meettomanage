@@ -59,7 +59,6 @@ export default function AdminBulkEmailHistory() {
   return (
     <div>
       <PageHeader
-        eyebrow="Communication"
         title="Bulk Email History"
         description="Every Bulk Email ever sent, its delivery status per recipient, and any parent replies — or switch to see every other email sent to users."
       />
@@ -208,7 +207,7 @@ function BulkEmailPanel() {
                       <div>
                         <p className="text-sm text-foreground">{r.replyMessage}</p>
                         {r.replyAtUtc && (
-                          <p className="mt-1 text-[11px] text-muted-foreground">Replied {formatDate(r.replyAtUtc, "datetime")}</p>
+                          <p className="mt-1 text-2xs text-muted-foreground">Replied {formatDate(r.replyAtUtc, "datetime")}</p>
                         )}
                       </div>
                     </div>

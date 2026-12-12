@@ -684,7 +684,6 @@ export default function SubAdminUsers() {
   return (
     <div>
       <PageHeader
-        eyebrow="Delegated Work"
         title="Users"
         description={
           canManage

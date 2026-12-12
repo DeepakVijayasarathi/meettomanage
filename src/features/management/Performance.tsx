@@ -216,7 +216,6 @@ export default function ManagementPerformance() {
   return (
     <div>
       <PageHeader
-        eyebrow="Performance"
         title="Teacher & Batch Performance"
         description="How efficiently the business is running — capacity utilization and batch fill rates at a glance. Strategic visibility only; scheduling changes belong to the Coordinator and Admin portals."
       />

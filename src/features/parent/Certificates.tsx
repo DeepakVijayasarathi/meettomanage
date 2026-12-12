@@ -37,7 +37,7 @@ export default function ParentCertificates() {
 
   return (
     <div>
-      <PageHeader eyebrow="Learning" title="Certificates" description="Certificates appear here automatically when your child finishes a course." />
+      <PageHeader title="Certificates" description="Certificates appear here automatically when your child finishes a course." />
       {apiEnabled() && error ? (
         <Card><CardContent className="flex items-center justify-between gap-4 p-6 text-sm"><span>{error}</span><Button size="sm" variant="outline" onClick={reload}>Try again</Button></CardContent></Card>
       ) : data.length === 0 ? (
@@ -60,8 +60,8 @@ export default function ParentCertificates() {
               <CardContent className="grid gap-3 p-4">
                 <p className="text-xs text-muted-foreground">Issued {formatDate(c.issuedAtUtc)} · Code {c.code}</p>
                 <div className="flex gap-2">
-                  <Button size="sm" onClick={() => void download(c)}><Download className="mr-1.5 h-4 w-4" />Download</Button>
-                  <Button size="sm" variant="outline" onClick={() => void share(c)}><Share2 className="mr-1.5 h-4 w-4" />Share</Button>
+                  <Button size="sm" onClick={() => void download(c)}><Download className="h-4 w-4" />Download</Button>
+                  <Button size="sm" variant="outline" onClick={() => void share(c)}><Share2 className="h-4 w-4" />Share</Button>
                 </div>
               </CardContent>
             </Card>

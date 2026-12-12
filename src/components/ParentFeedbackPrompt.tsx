@@ -112,7 +112,7 @@ export function ParentFeedbackPrompt() {
                 onClick={() => setRating(n)}
                 className="rounded-md p-1 transition-transform hover:scale-110 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
               >
-                <Star className={cn("h-9 w-9", n <= shown ? "fill-amber-400 text-amber-400" : "text-muted-foreground/40")} />
+                <Star className={cn("h-9 w-9", n <= shown ? "fill-amber-400 text-warning" : "text-muted-foreground/40")} />
               </button>
             ))}
           </div>

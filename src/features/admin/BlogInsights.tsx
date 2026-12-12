@@ -109,7 +109,7 @@ export function BlogInsights({ onDraft }: { onDraft: (draft: BlogDraftPrefill) =
                     </span>
                   </div>
                   {(p.toBuyingPages > 0 || p.formStarted > 0 || p.formSubmitted > 0 || p.bookedDemo > 0) && (
-                    <div className="mt-1.5 flex flex-wrap items-center gap-1.5 text-[11px]">
+                    <div className="mt-1.5 flex flex-wrap items-center gap-1.5 text-2xs">
                       {(p.toPricing ?? 0) > 0 && <Badge variant="secondary" className="font-medium">{p.toPricing} pricing</Badge>}
                       {(p.toDemoPage ?? 0) > 0 && <Badge variant="secondary" className="font-medium">{p.toDemoPage} demo page</Badge>}
                       {(p.formStarted ?? 0) > 0 && <Badge variant="outline" className="font-medium">{p.formStarted} form start</Badge>}

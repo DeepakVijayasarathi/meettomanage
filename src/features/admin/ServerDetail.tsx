@@ -255,7 +255,7 @@ function ContainerLogsPanel({ serverName, services }: { serverName: string; serv
           {logs.lines.length === 0 ? (
             <p className="text-sm text-muted-foreground">No error-looking lines in the last window — clean.</p>
           ) : (
-            <pre className="whitespace-pre-wrap break-words font-mono text-[11px] leading-relaxed text-foreground">{logs.lines.join("\n")}</pre>
+            <pre className="whitespace-pre-wrap break-words font-mono text-2xs leading-relaxed text-foreground">{logs.lines.join("\n")}</pre>
           )}
         </div>
       )}
@@ -406,7 +406,6 @@ export default function AdminServerDetail() {
     <div>
       {backLink}
       <PageHeader
-        eyebrow="Infrastructure"
         title={server.name}
         description={server.reachable ? `${server.hostname} · up ${formatUptime(num(server.uptimeSeconds))}` : server.hostname || "Unknown host"}
         actions={
@@ -950,21 +949,21 @@ export default function AdminServerDetail() {
                         <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
                           <div className="flex flex-wrap items-center gap-2">
                             <p className="text-sm font-semibold text-foreground">{alert.summary || alert.name}</p>
-                            <Badge variant={alert.severity === "critical" ? "destructive" : "warning"} className="text-[10px]">
+                            <Badge variant={alert.severity === "critical" ? "destructive" : "warning"} className="text-2xs">
                               {alert.severity}
                             </Badge>
                             {alert.state === "pending" && (
-                              <Badge variant="muted" className="text-[10px]">
+                              <Badge variant="muted" className="text-2xs">
                                 pending
                               </Badge>
                             )}
                           </div>
-                          <time className="shrink-0 text-[11px] font-medium text-muted-foreground" dateTime={alert.activeSince}>
+                          <time className="shrink-0 text-2xs font-medium text-muted-foreground" dateTime={alert.activeSince}>
                             {formatAbsoluteTime(alert.activeSince)}
                           </time>
                         </div>
                         {alert.description && <p className="mt-0.5 text-xs text-muted-foreground">{alert.description}</p>}
-                        <p className="mt-1 text-[11px] text-muted-foreground">active for {formatActiveSince(alert.activeSince)}</p>
+                        <p className="mt-1 text-2xs text-muted-foreground">active for {formatActiveSince(alert.activeSince)}</p>
                       </div>
                     ))}
                   </div>

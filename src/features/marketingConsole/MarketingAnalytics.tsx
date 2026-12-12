@@ -57,7 +57,6 @@ export default function MarketingAnalytics() {
   return (
     <div>
       <PageHeader
-        eyebrow="Website"
         title="Tracking tags"
         description="Optional: also send visits to Google Analytics, Tag Manager or Meta (for ads). The Dashboard works without any of these. Tags load on the public marketing pages only (home, pricing, blog, demo pages) — never on the login or academy portals. Leave a field blank to switch that tag off."
         actions={

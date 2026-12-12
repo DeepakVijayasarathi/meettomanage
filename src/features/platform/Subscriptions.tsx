@@ -54,10 +54,10 @@ function SubscriptionManagement() {
       <tbody className="divide-y divide-border">{subs.data.map(s => <tr key={s.id} className="hover:bg-muted/40">
         <td className={td}><div className="font-medium">{s.tenantName}</div><div className="font-mono text-xs text-muted-foreground">{s.tenantCode}</div></td>
         <td className={td}>{s.planName}{s.price && <div className="text-xs text-muted-foreground">{formatMoney(s.price.amount, s.price.currency)}/{s.price.interval === "Month" ? "mo" : "yr"}</div>}</td>
-        <td className={td}><Pill value={s.status} />{s.cancelAtPeriodEnd && <div className="mt-1 text-xs text-amber-700">ending</div>}{s.tenantStatus === "Suspended" && <div className="mt-1 text-xs text-red-700">tenant suspended</div>}</td>
+        <td className={td}><Pill value={s.status} />{s.cancelAtPeriodEnd && <div className="mt-1 text-xs text-warning-foreground">ending</div>}{s.tenantStatus === "Suspended" && <div className="mt-1 text-xs text-destructive">tenant suspended</div>}</td>
         <td className={td}>{s.status === "Trialing" ? `Trial ends ${formatDay(s.trialEndsAtUtc)}` : s.status === "PastDue" ? `Grace until ${formatDay(s.graceEndsAtUtc)}` : s.currentPeriodEndUtc ? formatDay(s.currentPeriodEndUtc) : "No renewal"}</td>
-        <td className={`${td} text-xs text-muted-foreground`}>{s.usage ? <>{s.usage.activeStudents} students · {s.usage.staffCount} staff<br />{s.usage.sessionsMonth} sessions · {s.usage.recordingsMonth} recordings<br />{s.usage.storageMb} MB · {s.usage.sessionMinutesMonth} live min<br /><span className="text-[11px] opacity-80" title="Daily snapshot. Run billing cycle on Revenue to refresh now.">as of {formatDay(s.usage.date)}</span></> : "-"}</td>
-        <td className={td}>{s.openInvoices > 0 ? <span className="font-medium text-amber-700">{s.openInvoices} · {formatMoney(s.openAmount)}</span> : "-"}</td>
+        <td className={`${td} text-xs text-muted-foreground`}>{s.usage ? <>{s.usage.activeStudents} students · {s.usage.staffCount} staff<br />{s.usage.sessionsMonth} sessions · {s.usage.recordingsMonth} recordings<br />{s.usage.storageMb} MB · {s.usage.sessionMinutesMonth} live min<br /><span className="text-2xs opacity-80" title="Daily snapshot. Run billing cycle on Revenue to refresh now.">as of {formatDay(s.usage.date)}</span></> : "-"}</td>
+        <td className={td}>{s.openInvoices > 0 ? <span className="font-medium text-warning-foreground">{s.openInvoices} · {formatMoney(s.openAmount)}</span> : "-"}</td>
         <td className={td}><button className={smallButton} onClick={() => setSelected(s.tenantId)}>Manage</button></td></tr>)}</tbody>
     </table></div>
       {!subs.loaded && <p className="p-6 text-sm text-muted-foreground">Loading…</p>}
@@ -116,7 +116,7 @@ function Detail({ tenantId, token, plans, busy, run, onClose }: {
       <div><h2 className="console-heading text-xl font-semibold">{d?.tenantName ?? "Loading…"}</h2>{d && <p className="text-sm text-muted-foreground">{d.planName} · <Pill value={d.status} /></p>}</div>
       <button className={smallButton} onClick={onClose} aria-label="Close"><X className="h-3 w-3" />Close</button>
     </div>
-    {detail.error && <p role="alert" className="text-sm text-red-700">{detail.error}</p>}
+    {detail.error && <p role="alert" className="text-sm text-destructive">{detail.error}</p>}
     {d && <>
       <div className="grid gap-6 lg:grid-cols-2">
         <div className="space-y-3">

@@ -47,7 +47,7 @@ const TabsList = React.forwardRef<
           if (typeof ref === "function") ref(node);
           else if (ref) (ref as React.MutableRefObject<HTMLDivElement | null>).current = node;
         }}
-        className={cn("inline-flex h-10 max-w-full items-center gap-1 overflow-x-auto rounded-lg bg-muted p-1 text-muted-foreground", className)}
+        className={cn("inline-flex h-10 max-w-full items-center gap-1 overflow-x-auto rounded-lg border border-border/60 bg-muted p-1 text-muted-foreground", className)}
         {...props}
       />
       <div

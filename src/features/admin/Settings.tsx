@@ -273,7 +273,6 @@ export default function AdminSettings() {
   return (
     <div>
       <PageHeader
-        eyebrow="Configuration"
         title="Settings & Branding"
         description="White-label branding, domain, notification preferences, sidebar menus, teacher payout rates, leave policy and integrations — stored in the database."
         actions={
@@ -1859,7 +1858,7 @@ function JitsiRecordingSettings() {
                 placeholder="e.g. meettomanage.cloud"
                 className="font-mono text-sm"
               />
-              <p className="text-[11px] text-muted-foreground">
+              <p className="text-2xs text-muted-foreground">
                 Bare host only, no https:// — this is where JitsiLive embeds the classroom and where Jibri (recording)
                 is deployed.
               </p>
@@ -1928,7 +1927,7 @@ function JitsiRecordingSettings() {
                   >
                     <span className="flex items-center gap-2 text-sm font-medium">
                       {m.title}
-                      {m.badge && <span className="rounded-full bg-emerald-500/15 px-1.5 py-0.5 text-[10px] font-semibold text-emerald-700 dark:text-emerald-300">{m.badge}</span>}
+                      {m.badge && <span className="rounded-full bg-success/15 px-1.5 py-0.5 text-2xs font-semibold text-success">{m.badge}</span>}
                     </span>
                     <span className="mt-1 block text-xs text-muted-foreground">{m.detail}</span>
                   </button>
@@ -2236,7 +2235,7 @@ export function IntegrationsManager() {
                   );
                 })}
               </div>
-              <p className="mt-1.5 text-[11px] text-muted-foreground">
+              <p className="mt-1.5 text-2xs text-muted-foreground">
                 Fields named with "key", "secret", "token" or "password" (e.g. Razorpay's keyId/keySecret) are masked while typing.
               </p>
               {missingRequiredFields(form.key, configRows).length > 0 && (
@@ -2295,7 +2294,7 @@ export function IntegrationsManager() {
                         <div>
                           <p className="flex items-center gap-2 text-sm font-semibold text-foreground">
                             {integration.name}
-                            {integration.isSystem && <span className="text-[10px] font-normal uppercase text-muted-foreground">system</span>}
+                            {integration.isSystem && <span className="text-2xs font-normal uppercase text-muted-foreground">system</span>}
                           </p>
                           <p className="text-xs text-muted-foreground">{integration.description}</p>
                         </div>
