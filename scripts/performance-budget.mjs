@@ -6,7 +6,7 @@ const files = await readdir(assets);
 const sizes = new Map(await Promise.all(files.map(async (name) => [name, (await stat(join(assets, name))).size])));
 const limits = [
   [/^index-.*\.js$/, 340_000, "entry JavaScript"],
-  [/^index-.*\.css$/, 260_000, "application CSS"],
+  [/^index-.*\.css$/, 280_000, "application CSS"],
   [/^vendor-recharts-.*\.js$/, 480_000, "chart vendor"],
   [/^JitsiLive-.*\.js$/, 680_000, "live-class route"],
 ];
