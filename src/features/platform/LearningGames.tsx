@@ -2,7 +2,7 @@ import { useCallback, useState, type FormEvent } from "react";
 import { Loader2, Pencil, Plus, Sparkles, Trash2 } from "lucide-react";
 import PlatformShell, { usePlatformAdmin } from "./PlatformShell";
 import { ConsoleHeader, Notices, Pill, inputClass, labelClass, panel, primaryButton, smallButton, td, th, tableHead, useLoader } from "./saasUi";
-import { platformLearningGames } from "@/api/learningGames";
+import { platformLearningGames, type SubjectAccessRow } from "@/api/learningGames";
 import { BUILT_IN_GAMES, GAME_CATEGORIES, type ChoiceRound, type LearningGame } from "@/features/shared/learningGameCatalog";
 
 export default function LearningGames() {
@@ -54,6 +54,7 @@ function Manager() {
       actions={<><button type="button" className={smallButton} disabled={busy} onClick={() => void addStarters()}><Sparkles className="h-3.5 w-3.5" />Add starter games</button>
         <button type="button" className={primaryButton} onClick={() => { setEditing(blankGame()); setIsNew(true); setError(""); setNotice(""); }}><Plus className="h-4 w-4" />New game</button></>} />
     <Notices error={error || list.error} notice={notice} />
+    {!editing && <SubjectAccess token={token} onError={setError} onNotice={setNotice} />}
     {editing ? <GameForm game={editing} isNew={isNew} busy={busy} onChange={setEditing} onCancel={() => setEditing(null)} onSubmit={save} /> : (
       <div className={`${panel} overflow-x-auto`}>
         <table className="w-full text-left text-sm">
@@ -73,6 +74,36 @@ function Manager() {
         </table>
       </div>)}
   </div>;
+}
+
+/** Which subjects each academy sees: some use phonics, some grammar, some several. Saved as per-academy overrides on top of the plan. */
+function SubjectAccess({ token, onError, onNotice }: { token: string; onError: (m: string) => void; onNotice: (m: string) => void }) {
+  const access = useLoader(useCallback(() => platformLearningGames.access(token), [token]), { subjects: [] as string[], tenants: [] as SubjectAccessRow[] });
+  const [saving, setSaving] = useState("");
+  async function toggle(row: SubjectAccessRow, subject: string, enabled: boolean) {
+    setSaving(row.tenantId); onError(""); onNotice("");
+    try {
+      await platformLearningGames.setAccess(token, row.tenantId, { [subject]: enabled });
+      onNotice(`${row.name}: ${subject} ${enabled ? "switched on" : "switched off"}. It applies within a minute.`);
+      await access.reload();
+    } catch (err) { onError(err instanceof Error ? err.message : "Could not change the subjects."); }
+    finally { setSaving(""); }
+  }
+  return <section className={`${panel} overflow-x-auto`} aria-labelledby="subject-access-title">
+    <div className="border-b border-border px-5 py-4"><h2 id="subject-access-title" className="text-base font-semibold">Subjects by academy</h2><p className="mt-1 text-sm text-muted-foreground">Choose what each academy sees in its Learning Game Centre. A new academy gets every subject. You can also switch a subject off for a whole plan under Plans, in Modules.</p></div>
+    <table className="w-full text-left text-sm">
+      <thead className={tableHead}><tr><th className={th}>Academy</th>{access.data.subjects.map((s) => <th key={s} className={th}>{s}</th>)}</tr></thead>
+      <tbody className="divide-y divide-border">
+        {access.data.tenants.map((row) => <tr key={row.tenantId}>
+          <td className={td}><p className="font-semibold">{row.name}</p><p className="text-xs text-muted-foreground">{row.code}{row.plan ? ` · ${row.plan}` : ""}</p></td>
+          {access.data.subjects.map((s) => <td key={s} className={td}>
+            <input type="checkbox" className="h-4 w-4 accent-orange-600" aria-label={`${row.name}: ${s}`} checked={row.subjects[s] ?? false} disabled={!row.managed || saving === row.tenantId} title={row.managed ? undefined : "Assign this academy a plan first"} onChange={(e) => void toggle(row, s, e.target.checked)} />
+          </td>)}
+        </tr>)}
+        {access.data.tenants.length === 0 && <tr><td className={`${td} text-muted-foreground`} colSpan={5}>{access.loaded ? "No academies yet." : "Loading…"}</td></tr>}
+      </tbody>
+    </table>
+  </section>;
 }
 
 function validate(g: LearningGame): string {
