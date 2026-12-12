@@ -53,6 +53,8 @@ import {
   Video,
   Wallet,
   type LucideIcon,
+  Gamepad2,
+  Trophy,
 } from "lucide-react";
 
 /** Backend PermissionModule names reused by the menu module gate. */
@@ -86,6 +88,8 @@ export interface SaveMenuItemRequest {
 /** Lucide icons the menu manager can reference by name; extend as menus grow. */
 export const MENU_ICONS: Record<string, LucideIcon> = {
   Activity,
+  Gamepad2,
+  Trophy,
   LayoutDashboard,
   Users,
   ShieldCheck,

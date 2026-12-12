@@ -245,6 +245,7 @@ const ManagementReports = lazy(() => import("@/features/management/Reports"));
 
 const StudentDashboard = lazy(() => import("@/features/student/Dashboard"));
 const Mito = lazy(() => import("@/features/student/Mito"));
+const StudentLeaderboard = lazy(() => import("@/features/student/Leaderboard"));
 
 function RouteFallback() {
   return (
@@ -821,6 +822,8 @@ export default function App() {
             <Route path="/student" element={<RequireAuth role="student" also={["parent"]}><AppShell role="student"><Outlet /></AppShell></RequireAuth>}>
               <Route index element={<StudentDashboard />} />
               <Route path="mito" element={<Mito />} />
+              <Route path="games" element={<LearningPlugins family />} />
+              <Route path="leaderboard" element={<StudentLeaderboard />} />
             </Route>
 
             <Route path="*" element={<NotFound />} />

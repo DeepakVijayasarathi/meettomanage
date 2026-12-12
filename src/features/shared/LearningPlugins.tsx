@@ -7,6 +7,7 @@ import { useSession } from "@/state/session";
 import { bestVoice } from "@/lib/speech";
 import { playCelebration, primeAudioUnlock, startGameMusic } from "@/lib/sounds";
 import { listLearningGames } from "@/api/learningGames";
+import { completeLearningGame, type GameCompletionResult } from "@/api/gamification";
 import { BUILT_IN_GAMES, GAME_CATEGORIES, type GameCategory, type LearningGame } from "./learningGameCatalog";
 
 const CATEGORY_STYLES: Record<GameCategory, { panel: string; icon: string; accent: string; button: string; Icon: typeof Cat }> = {
@@ -16,6 +17,17 @@ const CATEGORY_STYLES: Record<GameCategory, { panel: string; icon: string; accen
   Abacus: { panel: "from-white via-white to-orange-50", icon: "border-orange-200 bg-white text-orange-600", accent: "text-orange-700", button: "bg-orange-600 hover:bg-orange-700", Icon: Calculator },
 };
 const previewOf = (game: LearningGame) => game.gameType === "abacus" ? ["●●●", String(game.content.targets?.[1] ?? 7), "●●"] : (game.content.rounds ?? []).slice(0, 3).map((item) => item.visual.length > 6 ? item.emoji || item.answer : item.visual);
+
+type FinishHandler = (game: LearningGame, correct: number, total: number) => Promise<GameCompletionResult>;
+
+/** The XP a family earns for a finished game; nothing is shown for staff, who play without a child. */
+function RewardLine({ reward, enabled }: { reward: GameCompletionResult | "error" | null; enabled: boolean }) {
+  if (!enabled) return null;
+  if (reward === null) return <p className="mt-3 text-sm text-muted-foreground">Saving your XP…</p>;
+  if (reward === "error") return <p className="mt-3 text-sm text-muted-foreground">Well played! Your XP could not be saved this time.</p>;
+  if (reward.xpEarned > 0) return <p className="mt-3 inline-flex items-center gap-2 rounded-full bg-amber-100 px-4 py-2 text-sm font-black text-amber-800"><Star className="h-4 w-4 fill-amber-500 text-amber-500" /> +{reward.xpEarned} XP · {reward.totalXp} XP in total</p>;
+  return <p className="mt-3 text-sm text-muted-foreground">You have reached today's game XP limit. Come back tomorrow for more!</p>;
+}
 
 function speak(text: string) {
   if (!("speechSynthesis" in window)) return;
@@ -41,7 +53,9 @@ function speak(text: string) {
   }, 60);
 }
 
-function AbacusGame({ game, onExit }: { game: LearningGame; onExit: () => void }) {
+function AbacusGame({ game, onExit, onFinish }: { game: LearningGame; onExit: () => void; onFinish?: FinishHandler }) {
+  const [missed, setMissed] = useState<Set<number>>(new Set());
+  const [reward, setReward] = useState<GameCompletionResult | "error" | null>(null);
   const TARGETS = (game.content.targets ?? []).map((n) => Math.min(10, Math.max(0, n)));
   const [round, setRound] = useState(0);
   const [score, setScore] = useState(0);
@@ -55,15 +69,15 @@ function AbacusGame({ game, onExit }: { game: LearningGame; onExit: () => void }
     setFeedback("");
   }
   function check() {
-    if (moved.size !== target) { setFeedback(`You moved ${moved.size}. Try showing ${target}.`); speak(`Oops, not quite, dear. You moved ${moved.size} beads. Let us try ${target}.`); return; }
+    if (moved.size !== target) { setMissed((current) => new Set(current).add(round)); setFeedback(`You moved ${moved.size}. Try showing ${target}.`); speak(`Oops, not quite, dear. You moved ${moved.size} beads. Let us try ${target}.`); return; }
     setScore((value) => value + 1); setFeedback("Excellent counting!");
     speak("Wonderful counting! You found it.");
-    if (round === TARGETS.length - 1) { playCelebration(); setComplete(true); return; }
+    if (round === TARGETS.length - 1) { playCelebration(); setComplete(true); if (onFinish) onFinish(game, TARGETS.length - missed.size, TARGETS.length).then(setReward).catch(() => setReward("error")); return; }
     window.setTimeout(() => { setRound((value) => value + 1); setMoved(new Set()); setFeedback(""); }, 650);
   }
-  function restart() { setRound(0); setScore(0); setMoved(new Set()); setFeedback(""); setComplete(false); }
+  function restart() { setRound(0); setScore(0); setMoved(new Set()); setFeedback(""); setComplete(false); setMissed(new Set()); setReward(null); }
 
-  if (complete) return <section className="grid min-h-[520px] place-items-center rounded-[30px] border border-amber-200 bg-gradient-to-br from-amber-50 via-orange-50 to-emerald-50 p-6 text-center shadow-sm"><div><span className="mx-auto flex h-20 w-20 items-center justify-center rounded-[26px] bg-amber-400 text-white shadow-xl"><Trophy className="h-10 w-10" /></span><h2 className="mt-5 text-3xl font-black">{game.title} complete!</h2><p className="mt-3 text-muted-foreground">{TARGETS.length} numbers built correctly.</p><div className="mt-6 flex justify-center gap-3"><Button onClick={restart}><RotateCcw className="h-4 w-4" /> Play again</Button><Button variant="outline" onClick={onExit}><ArrowLeft className="h-4 w-4" /> Game centre</Button></div></div></section>;
+  if (complete) return <section className="grid min-h-[520px] place-items-center rounded-[30px] border border-amber-200 bg-gradient-to-br from-amber-50 via-orange-50 to-emerald-50 p-6 text-center shadow-sm"><div><span className="mx-auto flex h-20 w-20 items-center justify-center rounded-[26px] bg-amber-400 text-white shadow-xl"><Trophy className="h-10 w-10" /></span><h2 className="mt-5 text-3xl font-black">{game.title} complete!</h2><p className="mt-3 text-muted-foreground">You built {TARGETS.length - missed.size} of {TARGETS.length} numbers on the first try.</p><RewardLine reward={reward} enabled={!!onFinish} /><div className="mt-6 flex justify-center gap-3"><Button onClick={restart}><RotateCcw className="h-4 w-4" /> Play again</Button><Button variant="outline" onClick={onExit}><ArrowLeft className="h-4 w-4" /> Game centre</Button></div></div></section>;
 
   const beadColours = ["from-red-400 to-red-600", "from-orange-400 to-orange-600", "from-amber-400 to-amber-600", "from-emerald-400 to-emerald-600", "from-sky-400 to-sky-600"];
   return (
@@ -97,7 +111,9 @@ function AbacusGame({ game, onExit }: { game: LearningGame; onExit: () => void }
   );
 }
 
-function ChoiceGame({ game, onExit }: { game: LearningGame; onExit: () => void }) {
+function ChoiceGame({ game, onExit, onFinish }: { game: LearningGame; onExit: () => void; onFinish?: FinishHandler }) {
+  const [missed, setMissed] = useState<Set<number>>(new Set());
+  const [reward, setReward] = useState<GameCompletionResult | "error" | null>(null);
   const [round, setRound] = useState(0);
   const [score, setScore] = useState(0);
   const [feedback, setFeedback] = useState("");
@@ -105,10 +121,11 @@ function ChoiceGame({ game, onExit }: { game: LearningGame; onExit: () => void }
   const rounds = game.content.rounds ?? [];
   const item = rounds[round];
   const definition = game;
-  const restart = () => { setRound(0); setScore(0); setFeedback(""); setComplete(false); };
+  const restart = () => { setRound(0); setScore(0); setFeedback(""); setComplete(false); setMissed(new Set()); setReward(null); };
 
   function choose(choice: string) {
     if (choice.toLowerCase() !== item.answer.toLowerCase()) {
+      setMissed((current) => new Set(current).add(round));
       setFeedback("Almost! Listen carefully and try again.");
       speak(`Oops, not that one, dear. Listen again. ${item.speech || item.visual}`);
       return;
@@ -116,11 +133,11 @@ function ChoiceGame({ game, onExit }: { game: LearningGame; onExit: () => void }
     setScore((value) => value + 1);
     setFeedback("Great work! That is correct.");
     speak("Wonderful! You found it.");
-    if (round === rounds.length - 1) { playCelebration(); setComplete(true); return; }
+    if (round === rounds.length - 1) { playCelebration(); setComplete(true); if (onFinish) onFinish(game, rounds.length - missed.size, rounds.length).then(setReward).catch(() => setReward("error")); return; }
     window.setTimeout(() => { setRound((value) => value + 1); setFeedback(""); }, 650);
   }
 
-  if (complete) return <section className="grid min-h-[520px] place-items-center rounded-[30px] border border-amber-200 bg-gradient-to-br from-amber-50 via-orange-50 to-emerald-50 p-6 text-center shadow-sm"><div><span className="mx-auto flex h-20 w-20 items-center justify-center rounded-[26px] bg-amber-400 text-white shadow-xl"><Trophy className="h-10 w-10" /></span><p className="mt-6 text-xs font-black uppercase tracking-[.16em] text-amber-700">Five-star finish</p><h2 className="mt-2 text-3xl font-black tracking-tight">{definition.title} complete!</h2><p className="mt-3 text-muted-foreground">You answered all {rounds.length} rounds correctly.</p><div className="mt-6 flex flex-wrap justify-center gap-3"><Button onClick={restart}><RotateCcw className="h-4 w-4" /> Play again</Button><Button variant="outline" onClick={onExit}><ArrowLeft className="h-4 w-4" /> Game centre</Button></div></div></section>;
+  if (complete) return <section className="grid min-h-[520px] place-items-center rounded-[30px] border border-amber-200 bg-gradient-to-br from-amber-50 via-orange-50 to-emerald-50 p-6 text-center shadow-sm"><div><span className="mx-auto flex h-20 w-20 items-center justify-center rounded-[26px] bg-amber-400 text-white shadow-xl"><Trophy className="h-10 w-10" /></span><p className="mt-6 text-xs font-black uppercase tracking-[.16em] text-amber-700">Five-star finish</p><h2 className="mt-2 text-3xl font-black tracking-tight">{definition.title} complete!</h2><p className="mt-3 text-muted-foreground">You got {rounds.length - missed.size} of {rounds.length} right first time.</p><RewardLine reward={reward} enabled={!!onFinish} /><div className="mt-6 flex flex-wrap justify-center gap-3"><Button onClick={restart}><RotateCcw className="h-4 w-4" /> Play again</Button><Button variant="outline" onClick={onExit}><ArrowLeft className="h-4 w-4" /> Game centre</Button></div></div></section>;
 
   const prompt = item.prompt;
   const visual = item.visual;
@@ -129,12 +146,15 @@ function ChoiceGame({ game, onExit }: { game: LearningGame; onExit: () => void }
   return <section className="overflow-hidden rounded-[30px] border border-orange-200 bg-gradient-to-br from-[#FFF9F0] via-white to-[#F3FBF5] shadow-sm"><header className="flex flex-wrap items-center justify-between gap-3 border-b border-orange-100 bg-white/80 px-5 py-4 sm:px-7"><button onClick={onExit} className="inline-flex items-center gap-2 text-sm font-bold text-muted-foreground hover:text-foreground"><ArrowLeft className="h-4 w-4" /> All games</button><div className="flex items-center gap-3"><span className="text-sm font-black">Round {round + 1}/{rounds.length}</span><span className="inline-flex items-center gap-1 rounded-full bg-amber-100 px-3 py-1.5 text-sm font-black text-amber-800"><Star className="h-4 w-4 fill-amber-500 text-amber-500" /> {score}</span></div></header><div className="mx-auto max-w-2xl px-5 py-10 text-center sm:px-8 sm:py-14"><p className="text-xs font-black uppercase tracking-[.15em] text-orange-700">{definition.skill}</p><h2 className="mt-2 text-2xl font-black tracking-tight sm:text-3xl">{prompt}</h2><div className="mx-auto mt-7 grid min-h-40 max-w-xs place-items-center rounded-[30px] border border-orange-100 bg-white p-5 shadow-sm">{game.slug === "rhymes" ? <div className="relative h-20 w-28" aria-label={`${item.visual} dancing with music`}><span className="game-cat-dance absolute bottom-0 left-7 text-6xl">{item.emoji}</span><Music2 className="game-music-note game-music-note-one absolute right-1 top-0 h-6 w-6 text-violet-500" /><Music2 className="game-music-note game-music-note-two absolute left-0 top-4 h-5 w-5 text-fuchsia-500" /></div> : <span className="text-6xl">{item.emoji}</span>}<strong className="mt-3 text-3xl tracking-wide">{visual}</strong></div><button onClick={() => speak(spoken)} className="mt-5 inline-flex min-h-11 items-center gap-2 rounded-full bg-orange-600 px-5 text-sm font-black text-white shadow-md hover:bg-orange-700"><Volume2 className="h-4 w-4" /> Listen</button><div className="mt-7 flex flex-wrap justify-center gap-3">{item.choices.map((choice) => <button key={choice} onClick={() => choose(choice)} className="min-h-16 min-w-20 rounded-2xl border-2 border-orange-100 bg-white px-5 text-xl font-black shadow-sm transition hover:-translate-y-1 hover:border-orange-500 hover:bg-orange-50">{choice}</button>)}</div><p role="status" aria-live="polite" className={`mt-5 min-h-6 text-sm font-bold ${feedback.startsWith("Great") ? "text-emerald-700" : "text-orange-700"}`}>{feedback}</p></div></section>;
 }
 
-function PlayGame({ game, onExit }: { game: LearningGame; onExit: () => void }) {
-  return game.gameType === "abacus" ? <AbacusGame game={game} onExit={onExit} /> : <ChoiceGame game={game} onExit={onExit} />;
+function PlayGame({ game, onExit, onFinish }: { game: LearningGame; onExit: () => void; onFinish?: FinishHandler }) {
+  return game.gameType === "abacus" ? <AbacusGame game={game} onExit={onExit} onFinish={onFinish} /> : <ChoiceGame game={game} onExit={onExit} onFinish={onFinish} />;
 }
 
-export default function LearningPlugins() {
-  const { hasPermission } = useSession();
+/** Staff play from the admin and teacher portals; a family plays from the student view, where each game earns XP for the selected child. */
+export default function LearningPlugins({ family = false }: { family?: boolean }) {
+  const { hasPermission, children: familyChildren, activeChildId } = useSession();
+  const childId = (familyChildren.find((child) => child.id === activeChildId) ?? familyChildren[0])?.id;
+  const onFinish: FinishHandler | undefined = family && apiEnabled() && childId ? (played, correct, total) => completeLearningGame(childId, played.slug, played.title, correct, total) : undefined;
   const [catalog, setCatalog] = useState<LearningGame[]>(BUILT_IN_GAMES);
   // Subjects this academy's plan includes; the platform can switch any of them off per academy.
   const [subjects, setSubjects] = useState<GameCategory[]>(GAME_CATEGORIES);
@@ -159,9 +179,9 @@ export default function LearningPlugins() {
     if (!activeSlug || !musicEnabled) return;
     return startGameMusic();
   }, [activeSlug, musicEnabled]);
-  if (apiEnabled() && !hasPermission("LearningPlugins", "View")) return <div className="rounded-2xl border bg-card p-8"><h1 className="text-xl font-semibold">Learning Game Centre</h1><p className="mt-2 text-sm text-muted-foreground">You do not have permission to open learning games. Ask an administrator to grant Learning Games view access in Roles &amp; Permissions.</p></div>;
+  if (!family && apiEnabled() && !hasPermission("LearningPlugins", "View")) return <div className="rounded-2xl border bg-card p-8"><h1 className="text-xl font-semibold">Learning Game Centre</h1><p className="mt-2 text-sm text-muted-foreground">You do not have permission to open learning games. Ask an administrator to grant Learning Games view access in Roles &amp; Permissions.</p></div>;
 
-  return <div><PageHeader eyebrow="Interactive learning" title="Learning Game Centre" description={`Teacher-guided ${subjectText} games. Choose a game and play it directly with your learner.`} />{activeGame ? <><div className="mb-3 flex justify-end"><button onClick={() => setMusicEnabled((value) => !value)} aria-pressed={musicEnabled} className="inline-flex min-h-10 items-center gap-2 rounded-full border bg-card px-4 text-xs font-bold shadow-sm hover:bg-muted">{musicEnabled ? <Music2 className="h-4 w-4 text-violet-600" /> : <VolumeX className="h-4 w-4 text-muted-foreground" />}{musicEnabled ? "Background music on" : "Background music off"}</button></div><PlayGame key={activeGame.slug} game={activeGame} onExit={() => setActiveSlug(null)} /></> : <>
+  return <div><PageHeader eyebrow="Interactive learning" title="Learning Game Centre" description={`Teacher-guided ${subjectText} games. Choose a game and play it directly with your learner.`} />{activeGame ? <><div className="mb-3 flex justify-end"><button onClick={() => setMusicEnabled((value) => !value)} aria-pressed={musicEnabled} className="inline-flex min-h-10 items-center gap-2 rounded-full border bg-card px-4 text-xs font-bold shadow-sm hover:bg-muted">{musicEnabled ? <Music2 className="h-4 w-4 text-violet-600" /> : <VolumeX className="h-4 w-4 text-muted-foreground" />}{musicEnabled ? "Background music on" : "Background music off"}</button></div><PlayGame key={activeGame.slug} game={activeGame} onExit={() => setActiveSlug(null)} onFinish={onFinish} /></> : <>
     <section className="rounded-2xl border border-border bg-card p-6 shadow-sm sm:p-8"><div className="grid gap-8 lg:grid-cols-[1fr_.9fr] lg:items-center"><div><p className="inline-flex items-center gap-2 text-xs font-semibold uppercase tracking-[.12em] text-orange-700"><Sparkles className="h-4 w-4" /> Learn through play</p><h2 className="mt-3 text-3xl font-bold leading-tight tracking-tight text-foreground sm:text-4xl">{subjects.includes("Phonics") ? <>Every sound is a <span className="text-orange-600">new superpower.</span></> : <>Every lesson is a <span className="text-orange-600">new adventure.</span></>}</h2><p className="mt-4 max-w-xl leading-7 text-muted-foreground">Short, focused games give children immediate audio guidance, gentle retry feedback and a clear finish, without distracting menus or advertisements.</p><Button size="lg" className="mt-6 bg-orange-600 font-semibold hover:bg-orange-700" disabled={!featured} onClick={() => setActiveSlug(featured?.slug ?? null)}><Gamepad2 className="h-5 w-5" /> Play {featured?.title ?? "a game"}</Button></div><div className="grid grid-cols-2 gap-3 rounded-xl border border-border bg-muted/40 p-4"><div className="col-span-2 flex items-center gap-3 rounded-lg bg-orange-600 p-4 text-white"><Volume2 className="h-6 w-6 shrink-0" /><div><p className="text-sm font-semibold">Listen, choose and learn</p><p className="text-xs text-orange-100">Clear spoken prompts with instant feedback</p></div></div>{["☀️ S", "🌙 M", "🐟 F", "🍎 A"].map((item) => <div key={item} className="grid min-h-20 place-items-center rounded-lg border border-border bg-card text-2xl font-bold">{item}</div>)}</div></div></section>
     <section className="mt-10">
       <div className="mb-5 flex flex-wrap items-end justify-between gap-4">

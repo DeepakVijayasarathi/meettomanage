@@ -51,6 +51,7 @@ import { Workflow, ListTodo,
   LifeBuoy,
   Radar,
   Gamepad2,
+  Trophy,
   BookOpenCheck,
   Award,
   type LucideIcon,
@@ -242,6 +243,8 @@ export const PARENT_NAV: NavSection[] = [
       { label: "Resources", to: "/parent/resources", icon: FolderOpen },
       { label: "Recordings", to: "/parent/recordings", icon: Video },
       { label: "Student View", to: "/student", icon: Sparkles },
+      { label: "Learning Games", to: "/student/games", icon: Gamepad2 },
+      { label: "Leaderboard", to: "/student/leaderboard", icon: Trophy },
       { label: "Mito AI Companion", to: "/parent/mito", icon: MessageCircleQuestion },
     ],
   },
@@ -353,7 +356,11 @@ export const MANAGEMENT_NAV: NavSection[] = [
 ];
 
 export const STUDENT_NAV: NavSection[] = [
-  { items: [{ label: "My Learning", to: "/student", icon: Sparkles, end: true }] },
+  { items: [
+    { label: "My Learning", to: "/student", icon: Sparkles, end: true },
+    { label: "Learning Games", to: "/student/games", icon: Gamepad2 },
+    { label: "Leaderboard", to: "/student/leaderboard", icon: Trophy },
+  ] },
 ];
 
 // Demo-mode / loading fallback for the "itadmin" portal — mirrors the *real*, DB-seeded
