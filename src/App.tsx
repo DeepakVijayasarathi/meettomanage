@@ -115,6 +115,7 @@ const AdminDashboard = lazy(() => import("@/features/admin/Dashboard"));
 const AdminOperationsHub = lazy(() => import("@/features/admin/OperationsHub"));
 const FounderDashboard = lazy(() => import("@/features/founder/Dashboard"));
 const AdminUsers = lazy(() => import("@/features/admin/Users"));
+const TeacherLogins = lazy(() => import("@/features/admin/TeacherLogins"));
 const AdminPermissions = lazy(() => import("@/features/admin/Permissions"));
 const AdminCourses = lazy(() => import("@/features/admin/Courses"));
 const AdminDepartments = lazy(() => import("@/features/admin/Departments"));
@@ -416,6 +417,7 @@ export default function App() {
               <Route index element={<AdminDashboard />} />
               <Route path="operations" element={<AdminOperationsHub />} />
               <Route path="users" element={<AdminUsers />} />
+              <Route path="teacher-logins" element={<TeacherLogins />} />
               <Route path="permissions" element={<AdminPermissions />} />
               <Route path="courses" element={<AdminCourses />} />
               <Route path="departments" element={<AdminDepartments />} />
@@ -476,6 +478,7 @@ export default function App() {
             <Route path="/itadmin" element={<RequireAuth role="itadmin"><AppShell role="itadmin"><Outlet /></AppShell></RequireAuth>}>
               <Route index element={<ItAdminDashboard />} />
               <Route path="users" element={<AdminUsers />} />
+              <Route path="teacher-logins" element={<TeacherLogins />} />
               <Route path="permissions" element={<AdminPermissions />} />
               <Route path="courses" element={<AdminCourses />} />
               <Route path="departments" element={<AdminDepartments />} />
@@ -552,6 +555,7 @@ export default function App() {
               <Route path="performance" element={<ManagementPerformance />} />
               <Route path="management-reports" element={<ManagementReports />} />
               <Route path="users" element={<AdminUsers />} />
+              <Route path="teacher-logins" element={<TeacherLogins />} />
               <Route path="permissions" element={<AdminPermissions />} />
               <Route path="courses" element={<AdminCourses />} />
               <Route path="departments" element={<AdminDepartments />} />

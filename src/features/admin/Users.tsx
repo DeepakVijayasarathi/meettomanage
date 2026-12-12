@@ -1,8 +1,8 @@
 import { INITIALS_TEXT, initialsStyle } from "@/lib/initialsColor";
 import { useEffect, useMemo, useState } from "react";
 import { ChildSchedulePreferenceSummary } from "@/components/ChildSchedulePreferenceSummary";
-import { useSearchParams } from "react-router-dom";
-import { CheckCircle2, Copy, GraduationCap, HeartHandshake, KeyRound, Loader2, Mail, Mic, MessageCircle, MonitorSmartphone, Plus, ShieldCheck, ShieldOff, Sparkles, Trash2, UserCog, Users as UsersIcon, Video } from "lucide-react";
+import { Link, useSearchParams } from "react-router-dom";
+import { CheckCircle2, Clock, Copy, GraduationCap, HeartHandshake, KeyRound, Loader2, Mail, Mic, MessageCircle, MonitorSmartphone, Plus, ShieldCheck, ShieldOff, Sparkles, Trash2, UserCog, Users as UsersIcon, Video } from "lucide-react";
 import { useBrand } from "@/lib/branding";
 import { useTenantAiEnabled } from "@/lib/tenantAi";
 import { PageHeader } from "@/components/PageHeader";
@@ -909,10 +909,16 @@ export default function AdminUsers() {
         title="Users"
         description="Manage parents, students, teachers, admission team and relationship managers across the platform."
         actions={
-          <Button onClick={openAddUser}>
-            <Plus className="h-4 w-4" />
-            Add User
-          </Button>
+          <>
+            <Link to="../teacher-logins" relative="path" className="inline-flex items-center gap-2 rounded-lg border border-border px-4 py-2 text-sm font-semibold hover:bg-muted">
+              <Clock className="h-4 w-4" />
+              Teacher login timings
+            </Link>
+            <Button onClick={openAddUser}>
+              <Plus className="h-4 w-4" />
+              Add User
+            </Button>
+          </>
         }
       />
 
