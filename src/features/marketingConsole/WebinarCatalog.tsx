@@ -454,7 +454,7 @@ function WebinarRow({ webinar, analytics, countsLoading, disabled, onEdit }: { w
     <article className="overflow-hidden rounded-xl border bg-card shadow-soft transition-shadow hover:shadow-raised">
       <div className="grid md:grid-cols-[15rem_1fr]">
         <div className="relative min-h-44 overflow-hidden bg-gradient-to-br from-violet-700 via-fuchsia-700 to-orange-500">
-          {webinar.details.bannerImage ? <img src={webinar.details.bannerImage} alt="" className="absolute inset-0 h-full w-full object-cover" /> : <div className="absolute inset-0 flex flex-col items-center justify-center p-5 text-center text-white"><MonitorPlay className="mb-3 h-10 w-10 opacity-90" /><span className="text-xs font-bold uppercase tracking-[0.18em] opacity-80">Meet to Manage</span><span className="mt-1 text-lg font-bold">Live webinar</span></div>}
+          {webinar.details.bannerImage ? <img src={webinar.details.bannerImage} alt="" className="absolute inset-0 h-full w-full object-cover" /> : <div className="absolute inset-0 flex flex-col items-center justify-center p-5 text-center text-white"><MonitorPlay className="mb-3 h-10 w-10 opacity-90" /><span className="text-xs font-medium opacity-80">Meet to Manage</span><span className="mt-1 text-lg font-bold">Live webinar</span></div>}
           <div className="absolute inset-0 bg-gradient-to-t from-slate-950/75 via-transparent to-transparent" />
           <Badge className="absolute left-3 top-3 border-0 bg-white/90 text-slate-900 hover:bg-white">{!webinar.isPublished ? "Draft" : ended ? "Completed" : "Published"}</Badge>
           <div className="absolute bottom-3 left-3 right-3 flex items-center justify-between text-xs text-white"><span className="flex items-center gap-1.5"><UsersRound className="h-3.5 w-3.5" />{countsLoading ? "Loading" : `${analytics?.registrations ?? 0} registered`}</span><span className="flex items-center gap-1.5"><Clock3 className="h-3.5 w-3.5" />{durationMinutes} min</span></div>
@@ -481,7 +481,7 @@ function WebinarRow({ webinar, analytics, countsLoading, disabled, onEdit }: { w
       </div>
       {webinar.isPublished && (
         <div className="space-y-2 border-t bg-muted/20 px-5 py-4">
-          <label htmlFor={`webinar-registration-${webinar.id}`} className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">Public registration page</label>
+          <label htmlFor={`webinar-registration-${webinar.id}`} className="text-xs font-medium text-muted-foreground">Public registration page</label>
           <div className="flex flex-wrap items-center gap-2">
             <Input
               id={`webinar-registration-${webinar.id}`}

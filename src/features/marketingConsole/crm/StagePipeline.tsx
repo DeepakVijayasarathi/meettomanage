@@ -144,7 +144,7 @@ export function StagePipeline({ leads, canWrite, onOpen, onWhatsApp, onChanged, 
               onDragOver={(e) => { if (canWrite) { e.preventDefault(); setDragOver(stage); } }} onDragLeave={() => setDragOver((s) => (s === stage ? null : s))}
               onDrop={(e) => { const id = e.dataTransfer.getData("text/lead-id"); if (id) void drop(id, stage); }}>
               <header className="mb-2 px-1 py-0.5">
-                <div className="flex items-center justify-between gap-2"><div className="flex min-w-0 items-center gap-2"><span className={cn("h-2 w-2 shrink-0 rounded-full", STAGE_DOT[stage])} /><h2 className="truncate text-xs font-semibold uppercase tracking-wide">{LEAD_STAGE_LABEL[stage]}</h2><span className="text-xs text-muted-foreground">{items.length}</span></div>{value > 0 && <span className="text-xs font-medium text-muted-foreground">{inr(value)}/mo</span>}</div>
+                <div className="flex items-center justify-between gap-2"><div className="flex min-w-0 items-center gap-2"><span className={cn("h-2 w-2 shrink-0 rounded-full", STAGE_DOT[stage])} /><h2 className="truncate text-xs font-medium">{LEAD_STAGE_LABEL[stage]}</h2><span className="text-xs text-muted-foreground">{items.length}</span></div>{value > 0 && <span className="text-xs font-medium text-muted-foreground">{inr(value)}/mo</span>}</div>
               </header>
               <div className="flex flex-1 flex-col gap-2">
                 {items.map((lead) => {

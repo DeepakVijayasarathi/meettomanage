@@ -149,7 +149,7 @@ function Check({ on, label }: { on: boolean; label: string }) {
   return (
     <li className="flex items-center gap-2.5 text-sm">
       <CheckCircle2 className={cn("h-4 w-4 shrink-0", on ? "text-[#EA580C]" : "text-[#D1D5DB]")} />
-      <span className={on ? "text-[#1C1917]" : "text-[#9CA3AF]"}>{label}</span>
+      <span className={on ? "text-[#1C1917]" : "text-[#6B7280]"}>{label}</span>
     </li>
   );
 }
@@ -245,7 +245,7 @@ export default function PricingCalculator() {
                   : "bg-white text-[#5B6472] hover:text-[#111]"
               )}
             >
-              Yearly <span className="font-bold text-[#EA580C]">(save {yearlySavings}%)</span>
+              Yearly <span className="font-bold text-[#C2410C]">(save {yearlySavings}%)</span>
             </button>
           </div>
         </div>
@@ -393,14 +393,14 @@ export default function PricingCalculator() {
                 </Link>
               </div>
 
-              <p className="mt-4 text-center text-xs text-[#9CA3AF]">
+              <p className="mt-4 text-center text-xs text-[#6B7280]">
                 No credit card required · Free 30-minute walkthrough · No commitment
               </p>
             </div>
 
             {/* Trust strip */}
             <div className="mt-6 rounded-2xl border border-[#E5DDD1] bg-white p-5">
-              <p className="text-xs font-bold uppercase tracking-[0.1em] text-[#9CA3AF]">What's included in every plan</p>
+              <p className="text-xs font-bold uppercase tracking-[0.1em] text-[#6B7280]">What's included in every plan</p>
               <ul className="mt-3 grid gap-2.5 text-sm">
                 <Check on label="Live video classroom" />
                 <Check on label="Parent mobile app (iOS & Android)" />

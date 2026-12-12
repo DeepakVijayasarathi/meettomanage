@@ -2294,7 +2294,7 @@ export function IntegrationsManager() {
                         <div>
                           <p className="flex items-center gap-2 text-sm font-semibold text-foreground">
                             {integration.name}
-                            {integration.isSystem && <span className="text-2xs font-normal uppercase text-muted-foreground">system</span>}
+                            {integration.isSystem && <span className="text-2xs font-normal text-muted-foreground">system</span>}
                           </p>
                           <p className="text-xs text-muted-foreground">{integration.description}</p>
                         </div>

@@ -22,7 +22,7 @@ function Allowance({ used, limit, percent }: { used: number; limit: number | nul
   if (limit === null) return <span className="text-xs text-muted-foreground">Unlimited (no plan limit set)</span>;
   if (limit === 0) return <Pill value="Void" label="Not in plan" />;
   const pct = Math.min(100, percent ?? 0);
-  const tone = pct >= 100 ? "bg-destructive" : pct >= 80 ? "bg-warning" : "bg-[hsl(214_52%_28%)]";
+  const tone = pct >= 100 ? "bg-destructive" : pct >= 80 ? "bg-warning" : "bg-primary";
   return <div className="min-w-[9rem]">
     <div className="flex justify-between text-xs"><span>{formatTokens(used)} of {formatTokens(limit)}</span><span className="text-muted-foreground">{percent ?? 0}%</span></div>
     <div className="mt-1 h-1.5 rounded-full bg-muted" role="progressbar" aria-valuenow={pct} aria-valuemin={0} aria-valuemax={100} aria-label="Share of monthly AI allowance used">
@@ -71,7 +71,7 @@ function AiUsageDashboard() {
             <input className={`${inputClass} pl-9`} placeholder="Search name or code" value={search} onChange={e => setSearch(e.target.value)} /></label>
         </div>
         <div className="overflow-x-auto"><table className="w-full text-left text-sm">
-          <thead className="bg-muted/40 text-xs uppercase tracking-[0.12em] text-muted-foreground"><tr><th className={th}>Academy</th><th className={th}>Allowance</th><th className={th}>By feature</th></tr></thead>
+          <thead className="bg-muted/40 text-xs text-muted-foreground"><tr><th className={th}>Academy</th><th className={th}>Allowance</th><th className={th}>By feature</th></tr></thead>
           <tbody className="divide-y divide-border">{rows.map(t => <tr key={t.tenantId}>
             <td className={td}><div className="font-medium">{t.name}</div><div className="text-xs text-muted-foreground">{t.code}{t.plan ? ` · ${t.plan}` : ""}</div>{t.status !== "Active" && <div className="mt-1"><Pill value={t.status} /></div>}</td>
             <td className={td}><Allowance used={t.usedTokens} limit={t.limit} percent={t.percentUsed} /></td>

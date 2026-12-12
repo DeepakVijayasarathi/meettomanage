@@ -13,9 +13,9 @@ describe("classroomEngine", () => {
     at("");
   });
 
-  it("defaults teachers to the native engine and students to the iframe", () => {
+  it("defaults everyone to the native engine", () => {
     expect(classroomEngine("teacher")).toBe("native");
-    expect(classroomEngine("student")).toBe("iframe");
+    expect(classroomEngine("student")).toBe("native");
   });
 
   it("lets a link override and remembers it", () => {

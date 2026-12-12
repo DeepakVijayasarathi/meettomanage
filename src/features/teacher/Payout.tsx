@@ -242,7 +242,7 @@ export default function TeacherPayout() {
                     ))}
                     {summary.adjustments.length > 0 && (
                       <TableRow className="bg-muted/30 hover:bg-muted/30">
-                        <TableCell colSpan={4} className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+                        <TableCell colSpan={4} className="text-xs font-medium text-muted-foreground">
                           Additions &amp; Deductions
                         </TableCell>
                       </TableRow>

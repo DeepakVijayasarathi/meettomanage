@@ -210,8 +210,8 @@ function ComposePanel({ canSend }: { canSend: boolean }) {
             <Label id="bulk-email-scope-label">Recipient scope</Label>
             <Tabs value={scope} onValueChange={(v) => setScope(v as Scope)}>
               <TabsList aria-labelledby="bulk-email-scope-label">
-                <TabsTrigger value="all">All Active Students</TabsTrigger>
-                <TabsTrigger value="batch">Per Batch</TabsTrigger>
+                <TabsTrigger value="all" aria-controls={undefined}>All Active Students</TabsTrigger>
+                <TabsTrigger value="batch" aria-controls={undefined}>Per Batch</TabsTrigger>
               </TabsList>
             </Tabs>
           </div>

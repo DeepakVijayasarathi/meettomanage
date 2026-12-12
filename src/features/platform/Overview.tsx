@@ -41,18 +41,17 @@ function PlatformOverview() {
 
     <Notices error={[...new Set(errors)].join(" ")} notice="" />
 
-    <dl aria-label="Platform metrics" className="grid gap-3 min-[420px]:grid-cols-2 xl:grid-cols-[1.25fr_repeat(3,minmax(0,1fr))]">
-      {metrics.map(({ label, value, detail, icon: Icon, warning }, index) => {
-        const featured = index === 0;
-        return <div key={label} className={`min-w-0 p-5 sm:px-6 ${featured ? "console-dark-surface rounded-xl border border-slate-800 text-white shadow-soft" : panel}`}>
-          <dt className={`flex items-center justify-between gap-2 text-xs font-semibold ${featured ? "text-slate-200" : "text-muted-foreground"}`}>
+    <dl aria-label="Platform metrics" className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+      {metrics.map(({ label, value, detail, icon: Icon, warning }) => {
+        return <div key={label} className={`min-w-0 p-5 sm:px-6 ${panel}`}>
+          <dt className="flex items-center justify-between gap-2 text-sm font-medium text-muted-foreground">
             {label}
-            <span className={`shrink-0 rounded-md p-2 ${featured ? "bg-white/10 text-orange-100" : warning ? "bg-warning/10 text-warning-foreground" : "bg-muted text-primary"}`}>
+            <span className={`shrink-0 rounded-md p-2 ${warning ? "bg-warning/10 text-warning-foreground" : "bg-muted text-primary"}`}>
               <Icon className="h-4 w-4" aria-hidden="true" />
             </span>
           </dt>
-          <dd className={`console-heading mt-4 break-words text-[1.75rem] font-semibold leading-tight ${warning ? "text-warning-foreground" : ""}`}>{value ?? "—"}</dd>
-          {detail && <dd className={`mt-2 text-xs ${featured ? "text-slate-300" : "text-muted-foreground"}`}>{detail}</dd>}
+          <dd className={`console-heading mt-4 break-words text-2xl font-semibold leading-tight ${warning ? "text-warning-foreground" : ""}`}>{value ?? "—"}</dd>
+          {detail && <dd className="mt-2 text-xs text-muted-foreground">{detail}</dd>}
         </div>;
       })}
     </dl>

@@ -49,7 +49,7 @@ function Manager() {
   }
 
   const sorted = [...list.data].sort((a, b) => a.sortOrder - b.sortOrder);
-  return <div className="space-y-6">
+  return <div className="min-w-0 space-y-6">
     <ConsoleHeader title="Learning games" description="Manage the Learning Game Centre for every academy: grammar, English, phonics and abacus games. Until you add games here, academies play a built-in starter set; once the catalogue has games, it replaces that set."
       actions={<><button type="button" className={smallButton} disabled={busy} onClick={() => void addStarters()}><Sparkles className="h-3.5 w-3.5" />Add starter games</button>
         <button type="button" className={primaryButton} onClick={() => { setEditing(blankGame()); setIsNew(true); setError(""); setNotice(""); }}><Plus className="h-4 w-4" />New game</button></>} />

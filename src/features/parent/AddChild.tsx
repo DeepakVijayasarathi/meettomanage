@@ -56,7 +56,7 @@ export default function ParentAddChild() {
           title="Add Child"
           description="Your family's enrolled children, enrollments under review, and adding a sibling."
           actions={
-            <Button asChild className="!bg-brand-green !text-white hover:!bg-brand-greenDark">
+            <Button asChild>
               <Link to="/parent/enrollment">
                 <UserPlus className="h-4 w-4" /> Add a child
               </Link>
@@ -86,7 +86,7 @@ export default function ParentAddChild() {
             title="No children yet"
             description="Add your first child through the enrollment form — once our team approves it, they'll appear here and on your dashboard."
             action={
-              <Button asChild className="!bg-brand-green !text-white hover:!bg-brand-greenDark">
+              <Button asChild>
                 <Link to="/parent/enrollment">
                   Start Enrollment <CheckCircle2 className="h-4 w-4" />
                 </Link>
@@ -97,7 +97,7 @@ export default function ParentAddChild() {
           <div className="flex flex-col gap-6">
             {children.length > 0 && (
               <div>
-                <p className="mb-2 text-xs font-bold uppercase tracking-wide text-muted-foreground">
+                <p className="mb-2 text-xs font-medium text-muted-foreground">
                   Enrolled children ({children.length})
                 </p>
                 <div className="grid gap-4 sm:grid-cols-2">
@@ -151,7 +151,7 @@ export default function ParentAddChild() {
 
             {awaiting.length > 0 && (
               <div>
-                <p className="mb-2 text-xs font-bold uppercase tracking-wide text-muted-foreground">
+                <p className="mb-2 text-xs font-medium text-muted-foreground">
                   Awaiting approval ({awaiting.length})
                 </p>
                 <div className="grid gap-4 sm:grid-cols-2">
@@ -189,7 +189,7 @@ export default function ParentAddChild() {
                           <Badge variant={rejected ? "destructive" : "warning"}>{rejected ? "Needs changes" : "Pending approval"}</Badge>
                         </div>
                         {rejected && (
-                          <Button size="sm" asChild className="mt-4 !bg-brand-green !text-white hover:!bg-brand-greenDark">
+                          <Button size="sm" asChild className="mt-4">
                             <Link to="/parent/enrollment">Edit &amp; resubmit</Link>
                           </Button>
                         )}
@@ -242,7 +242,7 @@ export default function ParentAddChild() {
             without it needing a real backend.
           </InlineAlert>
           <div className="mt-6 flex flex-col gap-2 sm:flex-row sm:justify-center">
-            <Button asChild className="!bg-brand-green !text-white hover:!bg-brand-greenDark">
+            <Button asChild>
               <Link to="/parent/enrollment?childId=c-3">
                 Continue with demo learner <CheckCircle2 className="h-4 w-4" />
               </Link>

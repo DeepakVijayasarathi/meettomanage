@@ -91,7 +91,7 @@ export function ResourceGuidePage({ slug }: { slug: string }) {
           </nav>
         </aside>
         <div className="min-w-0">
-          <p className="text-xs font-semibold text-[#8A7768]">By the Meet to Manage team</p>
+          <p className="text-xs font-semibold text-[#75645A]">By the Meet to Manage team</p>
           {guide.intro.map(p => <p key={p} className="mt-5 text-base leading-[1.85] text-[#625A53]">{p}</p>)}
           {guide.table && <figure className="mt-8 overflow-hidden rounded-2xl border border-[#EEDACB]">
             <figcaption id="worked-example-caption" className="bg-[#FFF6EE] px-5 py-4 text-xs font-semibold leading-relaxed text-[#786B60]">{guide.table.caption}<span className="mt-2 block font-normal sm:hidden">Swipe or scroll to see all columns.</span></figcaption>

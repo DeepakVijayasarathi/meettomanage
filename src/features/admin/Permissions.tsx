@@ -619,7 +619,7 @@ function RolePresets({ menusByModule, modules, reloadModules }: MenusByModulePro
               )}
             >
               {role.displayName}
-              {role.isSystem && <span className="ml-1.5 text-2xs uppercase opacity-60">system</span>}
+              {role.isSystem && <span className="ml-1.5 text-2xs opacity-60">system</span>}
             </button>
           ))}
           {isNew && (
@@ -830,7 +830,7 @@ function ModuleCatalogCard({
               )}
             >
               {m.label}
-              {m.isSystem && <span className="text-2xs uppercase opacity-60">built-in</span>}
+              {m.isSystem && <span className="text-2xs opacity-60">built-in</span>}
               {!m.isSystem && (
                 <button
                   type="button"

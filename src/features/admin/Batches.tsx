@@ -143,7 +143,7 @@ function BatchCard({ batch, index, onOpen }: { batch: DisplayBatch; index: numbe
             <p className="text-xs text-muted-foreground">{courseName ?? "—"}</p>
           </div>
         </div>
-        <Badge variant="outline" className="uppercase">{batch.type}</Badge>
+        <Badge variant="outline" className="capitalize">{batch.type}</Badge>
       </div>
 
       <div className="mt-4 space-y-1.5">

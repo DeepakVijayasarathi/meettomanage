@@ -50,7 +50,7 @@ export default function ParentCertificates() {
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
           {data.map((c) => (
             <Card key={c.id} className="overflow-hidden">
-              <div className="flex items-center gap-3 bg-gradient-to-r from-primary/15 to-amber-200/30 p-4">
+              <div className="flex items-center gap-3 bg-primary/10 p-4">
                 <Award className="h-8 w-8 text-primary" />
                 <div className="min-w-0">
                   <p className="truncate font-semibold">{c.courseName}</p>

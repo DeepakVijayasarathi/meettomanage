@@ -128,7 +128,7 @@ export default function PlatformShell({ children }: { children: ReactNode }) {
         <form onSubmit={login} className="w-full max-w-md space-y-6 rounded-xl border border-border bg-card p-6 shadow-[0_24px_72px_-36px_rgba(15,23,42,0.35)] sm:p-9">
           <div className="space-y-3">
             <BrandMark size="h-12 w-12" />
-            <div><h1 className="console-heading mt-5 text-3xl font-bold">Platform administrator sign in</h1><p className="mt-2 text-sm text-muted-foreground">Enter your platform administrator credentials.</p></div>
+            <div><h1 className="console-heading mt-5 text-2xl font-bold">Platform administrator sign in</h1><p className="mt-2 text-sm text-muted-foreground">Enter your platform administrator credentials.</p></div>
           </div>
           {error && <p role="alert" className="rounded-lg border border-destructive/30 bg-destructive/10 p-3 text-sm text-destructive">{error}</p>}
           <div className="space-y-2"><label htmlFor="platform-email" className="text-sm font-medium">Email</label>
@@ -195,7 +195,7 @@ export default function PlatformShell({ children }: { children: ReactNode }) {
           </Link>
           <nav aria-label="Administration" className="min-w-0 space-y-3 lg:space-y-7 lg:pb-6">
             {nav.map(group => <div key={group.title} className="min-w-0">
-              <p className="mb-2 px-3 text-2xs font-semibold uppercase tracking-[0.14em] text-muted-foreground">{group.title}</p>
+              <p className="mb-2 px-3 text-2xs font-medium text-muted-foreground">{group.title}</p>
               <ul className="flex w-full max-w-full gap-1 overflow-x-auto lg:block lg:space-y-0.5 lg:overflow-visible">
                 {group.items.map(item => <li key={item.to} className="shrink-0">
                   <NavLink to={item.to} className={({ isActive }) => `relative flex items-center gap-3 whitespace-nowrap rounded-md px-3 py-2.5 text-sm transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary ${isActive ? "bg-secondary font-semibold text-secondary-foreground" : "font-medium text-muted-foreground hover:bg-muted hover:text-foreground"}`}>

@@ -81,7 +81,7 @@ export function KpiCard({ label, value, detail, icon: Icon, trend, tone = "prima
             <Skeleton className="h-3.5 w-20" />
             <Skeleton className={cn("h-6 w-16", isLg && "h-7 w-24")} />
           </div>
-          {Icon && <Skeleton className={"hidden h-9 w-9 shrink-0 rounded-lg min-[480px]:block"} />}
+          {Icon && <Skeleton className={"hidden h-9 w-9 shrink-0 rounded-lg sm:block"} />}
         </div>
       </Card>
     );
@@ -149,7 +149,7 @@ export function KpiCard({ label, value, detail, icon: Icon, trend, tone = "prima
         {Icon && (
           <span
             className={cn(
-              "hidden h-9 w-9 shrink-0 items-center justify-center rounded-lg min-[480px]:flex",
+              "hidden h-9 w-9 shrink-0 items-center justify-center rounded-lg sm:flex",
               TONE_STYLES[tone]
             )}
           >

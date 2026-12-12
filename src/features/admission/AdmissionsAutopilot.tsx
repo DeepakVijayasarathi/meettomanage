@@ -89,7 +89,7 @@ export default function AdmissionsAutopilot() {
       <div className="space-y-3">
         {ranked.map((lead) => <Card key={lead.id} className="transition hover:border-primary/40 hover:shadow-soft">
           <CardContent className="flex flex-col gap-4 p-4 sm:flex-row sm:items-center">
-            <div className="flex h-12 w-12 shrink-0 flex-col items-center justify-center rounded-xl bg-primary/10 text-primary"><strong>{lead.priority}</strong><span className="text-2xs uppercase">priority</span></div>
+            <div className="flex h-12 w-12 shrink-0 flex-col items-center justify-center rounded-xl bg-primary/10 text-primary"><strong>{lead.priority}</strong><span className="text-2xs ">priority</span></div>
             <div className="min-w-0 flex-1">
               <div className="flex flex-wrap items-center gap-2"><p className="font-semibold">{lead.childName}</p><Badge variant={lead.overdue ? "destructive" : "secondary"}>{lead.conversionStatus.replace(/([A-Z])/g, " $1").trim()}</Badge></div>
               <p className="text-sm text-muted-foreground">Parent: {lead.parentName} · Owner: You</p>

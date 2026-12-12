@@ -165,7 +165,7 @@ export function CalendarBoard({ sessions, initialMonth, onSessionClick, legendSt
                       title={holidayName ? `Holiday — ${holidayName}` : "Holiday"}
                       className="flex flex-col items-start rounded-md border border-border bg-background/70 px-1.5 py-1 text-left"
                     >
-                      <span className="text-2xs font-bold uppercase tracking-wide text-muted-foreground">Holiday</span>
+                      <span className="text-2xs font-medium text-muted-foreground">Holiday</span>
                       {holidayName && <span className="max-w-full truncate text-2xs font-medium text-muted-foreground">{holidayName}</span>}
                       {notHeldCount > 0 && (
                         <span className="text-2xs text-muted-foreground">
@@ -249,7 +249,7 @@ function SelectedDayList({ dateKey, sessions, onSessionClick }: { dateKey: strin
   return (
     <div className="rounded-xl border border-border p-3 sm:hidden" aria-live="polite">
       <p className="text-sm font-bold text-foreground">{format(day, "EEEE, MMM d")}</p>
-      {holiday && <p className="mt-1 text-xs font-semibold uppercase tracking-wide text-muted-foreground">Holiday · {holiday.title}</p>}
+      {holiday && <p className="mt-1 text-xs font-medium text-muted-foreground">Holiday · {holiday.title}</p>}
       {items.length === 0 ? (
         !holiday && <p className="mt-1 text-sm text-muted-foreground">No classes this day.</p>
       ) : (

@@ -216,7 +216,7 @@ export default function EmailTemplates() {
             <CardContent className="flex max-h-[70vh] flex-col gap-4 overflow-y-auto pr-1">
               {grouped.map((group) => (
                 <div key={group.category}>
-                  <p className="mb-1.5 px-1 text-2xs font-bold uppercase tracking-wide text-muted-foreground">
+                  <p className="mb-1.5 px-1 text-2xs font-medium text-muted-foreground">
                     {CATEGORY_LABEL[group.category]}
                   </p>
                   <div className="flex flex-col gap-1">

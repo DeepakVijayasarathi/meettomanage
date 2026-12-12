@@ -205,9 +205,9 @@ export default function ParentDashboard() {
 
       {tenantAiEnabled && isEnrolled && mitoConfiguration?.enabled !== false && (
         <Link to="/parent/mito" className="mt-6 block rounded-xl focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2">
-          <div className="flex items-center gap-4 rounded-xl bg-gradient-to-r from-primary to-brand-orange p-5 text-primary-foreground shadow-pop transition-transform">
+          <div className="flex items-center gap-4 rounded-xl bg-primary p-5 text-primary-foreground transition-colors hover:bg-primary/90">
             <span className="flex h-12 w-14 shrink-0 items-center justify-center rounded-xl bg-white/95 text-primary"><Sparkles className="h-6 w-6" /></span>
-            <div className="min-w-0 flex-1"><p className="text-lg font-bold">Learn with {mitoConfiguration?.displayName || "Mito"}</p><p className="text-sm text-white/85">{mitoConfiguration?.chatEnabled === false ? "Practise with approved quizzes" : "Ask a doubt · Plan today · Review and improve"}</p></div>
+            <div className="min-w-0 flex-1"><p className="text-lg font-bold">Learn with {mitoConfiguration?.displayName || "Mito"}</p><p className="text-sm text-primary-foreground/90">{mitoConfiguration?.chatEnabled === false ? "Practise with approved quizzes" : "Ask a doubt · Plan today · Review and improve"}</p></div>
             <ArrowRight className="h-5 w-5 shrink-0" />
           </div>
         </Link>
@@ -400,7 +400,7 @@ function FeeCard({
         <>
           <Button
             size="sm"
-            className="mt-4 w-full !bg-brand-green !text-white shadow-card hover:!bg-brand-greenDark disabled:!opacity-60"
+            className="mt-4 w-full shadow-card disabled:!opacity-60"
             onClick={onPay}
             disabled={payDisabled}
           >
@@ -574,7 +574,7 @@ function PendingEnrollments({
 function PendingValue({ label, value }: { label: string; value: string }) {
   return (
     <div>
-      <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">{label}</p>
+      <p className="text-xs font-medium text-muted-foreground">{label}</p>
       <p className="mt-0.5 font-medium capitalize text-foreground">{value}</p>
     </div>
   );

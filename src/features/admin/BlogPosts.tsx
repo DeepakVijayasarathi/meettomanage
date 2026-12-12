@@ -248,7 +248,7 @@ export default function BlogPosts() {
 
       <div className="mb-4 grid grid-cols-2 gap-3 lg:grid-cols-4">
         {([['All articles', publication.total], ['Published', publication.published], ['Scheduled', publication.scheduled], ['Drafts', publication.drafts]] as const).map(([label, value]) => (
-          <div key={label} className="rounded-xl border bg-card p-4 shadow-soft"><p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">{label}</p><p className="mt-1 text-2xl font-bold">{value}</p></div>
+          <div key={label} className="rounded-xl border bg-card p-4 shadow-soft"><p className="text-xs font-medium text-muted-foreground">{label}</p><p className="mt-1 text-2xl font-bold">{value}</p></div>
         ))}
       </div>
 

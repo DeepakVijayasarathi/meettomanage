@@ -257,7 +257,7 @@ export default function SubAdminCourses() {
         header: "Type",
         sortable: true,
         accessor: (row) => row.type,
-        render: (row) => <span className="inline-flex rounded-full bg-muted px-2.5 py-0.5 text-xs font-semibold uppercase text-foreground/80">{row.type}</span>,
+        render: (row) => <span className="inline-flex rounded-full bg-muted px-2.5 py-0.5 text-xs font-medium capitalize text-foreground/80">{row.type}</span>,
       },
       {
         key: "duration",

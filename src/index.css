@@ -352,7 +352,7 @@
   --popover: 0 0% 100%;
   --popover-foreground: 24 30% 13%;
   /* Tenant branding writes these tokens inline on the root. */
-  --primary: 24 90% 40% !important;
+  --primary: 24 90% 35% !important;
   --primary-foreground: 0 0% 100%;
   --secondary: 30 70% 93%;
   --secondary-foreground: 24 70% 22%;

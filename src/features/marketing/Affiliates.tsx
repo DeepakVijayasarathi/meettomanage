@@ -47,7 +47,7 @@ export default function Affiliates() {
               <article key={title} className="rounded-[24px] border border-[#EBCFB7] bg-white p-6 shadow-[0_18px_45px_-35px_rgba(154,52,18,.45)]">
                 <div className="flex items-center justify-between">
                   <span className="flex h-11 w-11 items-center justify-center rounded-2xl bg-[#FFF0E4] text-[#C2410C]"><Icon className="h-5 w-5" /></span>
-                  <span className="text-xs font-extrabold tracking-[.14em] text-[#B8A394]">0{index + 1}</span>
+                  <span className="text-xs font-extrabold tracking-[.14em] text-[#85705F]">0{index + 1}</span>
                 </div>
                 <h2 className="mt-6 text-lg font-extrabold tracking-[-.02em] text-[#1C1917]">{title}</h2>
                 <p className="mt-3 text-sm leading-6 text-[#625B55]">{copy}</p>

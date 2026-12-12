@@ -341,7 +341,7 @@ export default function AiWorkspace() {
       <span className="min-w-0">
         <span className="flex items-center gap-1.5 text-sm font-medium">
           {label}
-          <span className={cn("rounded-full px-1.5 text-2xs font-semibold uppercase", on ? (danger ? "bg-destructive text-destructive-foreground" : "bg-primary text-primary-foreground") : "bg-muted text-muted-foreground")}>{on ? "On" : "Off"}</span>
+          <span className={cn("rounded-full px-1.5 text-2xs font-medium ", on ? (danger ? "bg-destructive text-destructive-foreground" : "bg-primary text-primary-foreground") : "bg-muted text-muted-foreground")}>{on ? "On" : "Off"}</span>
         </span>
         <span className="block text-2xs leading-snug text-muted-foreground">{hint}</span>
       </span>
@@ -370,7 +370,7 @@ export default function AiWorkspace() {
         </div>
 
         <div className="px-3 pb-2">
-          <p className="mb-1 px-2 text-2xs font-medium uppercase tracking-wide text-muted-foreground">Create</p>
+          <p className="mb-1 px-2 text-2xs font-medium text-muted-foreground">Create</p>
           {CREATE.map((c) => (
             <button key={c.label} disabled={busy || notReady} onClick={() => send(c.prompt)} className="flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-left text-sm text-foreground transition-colors hover:bg-muted disabled:opacity-50">
               <c.icon className="h-4 w-4 text-muted-foreground" /> {c.label}
@@ -379,7 +379,7 @@ export default function AiWorkspace() {
         </div>
 
         <div className="min-h-0 flex-1 overflow-hidden px-3">
-          <p className="mb-1 px-2 text-2xs font-medium uppercase tracking-wide text-muted-foreground">Recent</p>
+          <p className="mb-1 px-2 text-2xs font-medium text-muted-foreground">Recent</p>
           {recent.length === 0 ? (
             <p className="px-2 text-xs text-muted-foreground">No conversations yet.</p>
           ) : (
@@ -416,7 +416,7 @@ export default function AiWorkspace() {
               <span className={cn("h-1.5 w-1.5 rounded-full", claude?.loggedIn ? "bg-success" : "bg-warning")} />
               {claude?.loggedIn ? modelLabel : "Not connected"}
             </span>
-            {demo && <span className="rounded bg-[#F25C05] px-1.5 py-0.5 text-2xs font-semibold uppercase tracking-wide text-white">Demo · read-only · {desktop?.apiHost}</span>}
+            {demo && <span className="rounded bg-[#F25C05] px-1.5 py-0.5 text-2xs font-medium text-white">Demo · read-only · {desktop?.apiHost}</span>}
           </div>
           <div className="flex items-center gap-1 lg:hidden">
             <button onClick={newChat} disabled={busy} className="rounded-md p-1.5 text-muted-foreground hover:bg-muted" aria-label="New chat"><Plus className="h-4 w-4" /></button>
@@ -542,7 +542,7 @@ export default function AiWorkspace() {
             <DialogDescription>What Mito is allowed to do. Changes apply from your next message.</DialogDescription>
           </DialogHeader>
           <div className="space-y-2">
-            <p className="px-1 text-2xs font-semibold uppercase tracking-wide text-muted-foreground">Model</p>
+            <p className="px-1 text-2xs font-medium text-muted-foreground">Model</p>
             <div className="grid grid-cols-2 gap-2">
               {MODELS.map((o) => (
                 <button key={o.id || "default"} onClick={() => setModel(o.id)} aria-pressed={model === o.id} className={cn("rounded-md border p-2 text-left transition-colors", model === o.id ? "border-primary bg-primary/10" : "hover:bg-muted/60")}>
@@ -559,7 +559,7 @@ export default function AiWorkspace() {
             </div>
           ) : (
           <div className="space-y-2">
-            <p className="px-1 text-2xs font-semibold uppercase tracking-wide text-muted-foreground">Access</p>
+            <p className="px-1 text-2xs font-medium text-muted-foreground">Access</p>
             <Mode on icon={Database} label="Live data" hint="Read students, fees, batches and more from your academy." onClick={() => undefined} />
             <Mode on={allowCreate || allowLiveWrites} onClick={() => setAllowCreate((v) => !v)} icon={ClipboardList} label="Create quizzes & assignments" hint="Mito can save quiz questions and create assignments for you. It can't edit or delete anything. Remembered on this computer." />
             <Mode on={allowEdits} onClick={() => setAllowEdits((v) => !v)} icon={FileEdit} label="Edit project files" hint="Let Mito change source code in this project. Remembered on this computer." />

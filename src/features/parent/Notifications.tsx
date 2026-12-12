@@ -438,7 +438,7 @@ function NotificationGroups({
     <div className="flex flex-col gap-6">
       {groups.map(([label, list]) => (
         <div key={label}>
-          <p className="mb-2 text-xs font-bold uppercase tracking-wide text-muted-foreground">{label}</p>
+          <p className="mb-2 text-xs font-medium text-muted-foreground">{label}</p>
           <div className="flex flex-col gap-2">
             {list.map((n) => (
               <NotificationRow key={n.id} item={n} onOpen={() => onOpen(n)} onReplied={(message) => onReplied(n.id, message)} />

@@ -169,7 +169,7 @@ function MonthReport({ monthValue }: { monthValue: string }) {
           <div className="overflow-x-auto">
             <table className="w-full text-sm">
               <thead>
-                <tr className="text-left text-xs uppercase tracking-wide text-muted-foreground">
+                <tr className="text-left text-xs text-muted-foreground">
                   <th className="px-4 py-2 font-medium">Leave date</th>
                   <th className="px-4 py-2 font-medium">Classes cancelled</th>
                   <th className="px-4 py-2 font-medium">Batch</th>

@@ -32,7 +32,7 @@ function AuditLogPage() {
         <span className="ml-auto text-xs text-muted-foreground">{log.data.total} entr{log.data.total === 1 ? "y" : "ies"}</span>
       </form>
       <div className="overflow-x-auto"><table className="w-full text-left text-sm">
-        <thead className="bg-muted/40 text-xs uppercase tracking-[0.12em] text-muted-foreground"><tr><th className={th}>When</th><th className={th}>Operator</th><th className={th}>Action</th><th className={th}>Tenant</th><th className={th}>Result</th><th className={th}>From</th></tr></thead>
+        <thead className="bg-muted/40 text-xs text-muted-foreground"><tr><th className={th}>When</th><th className={th}>Operator</th><th className={th}>Action</th><th className={th}>Tenant</th><th className={th}>Result</th><th className={th}>From</th></tr></thead>
         <tbody className="divide-y divide-border">{log.data.items.map(r => <tr key={r.id}>
           <td className={`${td} whitespace-nowrap text-xs text-muted-foreground`}>{new Date(r.occurredAtUtc).toLocaleString("en-IN")}</td>
           <td className={`${td} text-xs`}>{r.actor}</td>

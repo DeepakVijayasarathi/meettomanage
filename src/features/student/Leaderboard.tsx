@@ -18,7 +18,7 @@ function Row({ entry }: { entry: XpLeaderboardEntry }) {
   return <li className={`flex items-center gap-4 px-4 py-3 ${entry.isMine ? "bg-primary/10" : ""}`} aria-current={entry.isMine ? "true" : undefined}>
     <span className="grid h-8 w-8 shrink-0 place-items-center">{<RankBadge rank={entry.rank} />}</span>
     <div className="min-w-0 flex-1">
-      <p className="truncate text-sm font-semibold">{entry.displayName}{entry.isMine && <span className="ml-2 rounded-full bg-primary px-2 py-0.5 text-2xs font-bold uppercase text-primary-foreground">You</span>}</p>
+      <p className="truncate text-sm font-semibold">{entry.displayName}{entry.isMine && <span className="ml-2 rounded-full bg-primary px-2 py-0.5 text-2xs font-medium text-primary-foreground">You</span>}</p>
       <p className="text-xs text-muted-foreground">Level {entry.level} · {entry.stars} class stars · {entry.gameXp} game XP</p>
     </div>
     <p className="text-right text-lg font-bold tabular-nums">{entry.xp.toLocaleString()}<span className="ml-1 text-xs font-medium text-muted-foreground">XP</span></p>
@@ -40,7 +40,7 @@ export default function Leaderboard() {
       {data.entries.length === 0
         ? <div className="p-10 text-center"><Trophy className="mx-auto h-10 w-10 text-muted-foreground" /><p className="mt-3 font-semibold">{loading ? "Loading…" : "No XP yet"}</p><p className="mt-1 text-sm text-muted-foreground">{loading ? "" : "Finish a learning game to be the first on the board."}</p></div>
         : <ol className="divide-y">{data.entries.map((entry) => <Row key={entry.rank} entry={entry} />)}</ol>}
-      {outsideTop && data.mine && <div className="border-t bg-muted/40"><p className="px-4 pt-3 text-xs font-semibold uppercase tracking-wide text-muted-foreground">Your place</p><ol><Row entry={data.mine} /></ol></div>}
+      {outsideTop && data.mine && <div className="border-t bg-muted/40"><p className="px-4 pt-3 text-xs font-medium text-muted-foreground">Your place</p><ol><Row entry={data.mine} /></ol></div>}
     </section>
     <p className="mt-4 flex items-center gap-2 text-xs text-muted-foreground"><Star className="h-3.5 w-3.5" />Names are shortened to protect children's privacy. A new level starts every 100 XP, and game XP is capped at 150 a day.</p>
   </div>;

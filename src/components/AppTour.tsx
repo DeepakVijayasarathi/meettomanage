@@ -180,7 +180,7 @@ export function AppTour({ role, roleLabel, sections, onPrepare, onFinish }: Prop
       ) : <div aria-hidden="true" className="absolute inset-0 bg-[rgba(8,12,24,0.62)]" />}
       <div className="absolute w-[min(340px,calc(100vw-24px))] rounded-xl bg-card p-5 text-card-foreground shadow-pop" style={cardStyle}>
         <button type="button" onClick={close} aria-label="Close tour" className="absolute end-3 top-3 rounded-md p-1 text-muted-foreground hover:bg-muted"><X className="h-4 w-4" /></button>
-        <p className="text-2xs font-bold uppercase tracking-wider text-primary">Step {i + 1} of {stops.length}</p>
+        <p className="text-2xs font-medium text-primary">Step {i + 1} of {stops.length}</p>
         <h3 className="mt-1 pe-6 text-base font-bold">{stop.label}</h3>
         <p className="mt-1.5 text-sm leading-relaxed text-muted-foreground">{stop.text}</p>
         <div className="mt-4 flex items-center justify-between gap-2">

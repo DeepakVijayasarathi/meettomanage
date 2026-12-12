@@ -90,7 +90,7 @@ function PlanManagement() {
         <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={draft.isActive} onChange={e => set({ isActive: e.target.checked })} />Plan is active</label>
       </div>
       <div>
-        <h3 className="mb-3 text-sm font-semibold uppercase tracking-[0.12em] text-muted-foreground">Limits &amp; features</h3>
+        <h3 className="mb-3 text-sm font-semibold text-muted-foreground">Limits &amp; features</h3>
         <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
           {catalog.data.filter(d => !isModuleKey(d.key)).map(def => def.type === "Bool"
             ? <label key={def.key} className="flex items-center gap-2 rounded-xl border border-border p-3 text-sm"><input type="checkbox" checked={draft.values[def.key] === 1} onChange={e => set({ values: { ...draft.values, [def.key]: e.target.checked ? 1 : 0 } })} />{def.label}</label>
@@ -99,7 +99,7 @@ function PlanManagement() {
         </div>
       </div>
       {catalog.data.some(d => isModuleKey(d.key)) && <div>
-        <h3 className="mb-1 text-sm font-semibold uppercase tracking-[0.12em] text-muted-foreground">Modules</h3>
+        <h3 className="mb-1 text-sm font-semibold text-muted-foreground">Modules</h3>
         <p className="mb-3 text-xs text-muted-foreground">Unticked modules are hidden from the sidebar and blocked for everyone in the tenant, Admins included.</p>
         <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
           {catalog.data.filter(d => isModuleKey(d.key)).map(def => <label key={def.key} className="flex items-center gap-2 rounded-xl border border-border p-3 text-sm">

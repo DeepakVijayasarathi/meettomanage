@@ -7,14 +7,15 @@ const FALLBACK_KEY = "trn.classroomEngine.fallback";
 /**
  * Which video engine a live class uses.
  *
- * - Teachers get the native lib-jitsi-meet engine (Meet-style screen) by default; students and
- *   parents stay on Jitsi's embedded page until the native one has more real-device mileage.
+ * - Everyone gets the native lib-jitsi-meet engine (our own white/orange screen) by default, so
+ *   teachers, students, parents and guests all see the same call. The iframe is Jitsi's own dark
+ *   page (black tiles, Jitsi's buttons), so it is only a fallback / kill switch now.
  * - `?engine=native` / `?engine=iframe` on any class link overrides this per browser (remembered).
  * - VITE_CLASSROOM_ENGINE=native|iframe sets the default for everyone in a deployment, e.g.
  *   `iframe` as a kill switch.
  * - If the native engine fails to start in this tab, the iframe is used for the rest of it.
  */
-export function classroomEngine(mode: "teacher" | "student" = "student"): ClassroomEngine {
+export function classroomEngine(_mode: "teacher" | "student" = "student"): ClassroomEngine {
   try {
     const fromUrl = new URLSearchParams(window.location.search).get("engine");
     if (fromUrl === "native" || fromUrl === "iframe") {
@@ -30,7 +31,7 @@ export function classroomEngine(mode: "teacher" | "student" = "student"): Classr
   }
   const env = import.meta.env.VITE_CLASSROOM_ENGINE;
   if (env === "native" || env === "iframe") return env;
-  return mode === "teacher" ? "native" : "iframe";
+  return "native";
 }
 
 /** The native engine couldn't start (library didn't load, etc.): use the iframe for this tab. */

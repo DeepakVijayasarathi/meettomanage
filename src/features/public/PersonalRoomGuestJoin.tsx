@@ -82,27 +82,27 @@ export default function PersonalRoomGuestJoin() {
   }
 
   return (
-    <div className="flex min-h-screen items-center justify-center bg-brand-navyDark px-4 text-center">
+    <div className="flex min-h-screen items-center justify-center bg-call-bg px-4 text-center">
       <div className="flex w-full max-w-sm flex-col items-center gap-4">
-        <Logo variant="light" />
+        <Logo />
 
         {phase === "loading" && (
           <>
-            <Loader2 className="h-6 w-6 animate-spin text-white/70" />
-            <p className="text-sm text-white/70">Checking your link…</p>
+            <Loader2 className="h-6 w-6 animate-spin text-call-ink/70" />
+            <p className="text-sm text-call-ink/70">Checking your link…</p>
           </>
         )}
 
         {phase === "error" && (
           <>
-            <p className="text-lg font-semibold text-white">Can't join this room</p>
-            <p className="text-sm text-white/70">{error}</p>
+            <p className="text-lg font-semibold text-call-ink">Can't join this room</p>
+            <p className="text-sm text-call-ink/70">{error}</p>
           </>
         )}
 
         {phase === "name-entry" && join && (
           <form
-            className="flex w-full flex-col gap-4 rounded-xl bg-white/5 p-5 text-left"
+            className="flex w-full flex-col gap-4 rounded-xl border border-call-ink/10 bg-call-surface p-5 shadow-sm text-left"
             onSubmit={(e) => {
               e.preventDefault();
               if (!typedName.trim()) return;
@@ -115,11 +115,11 @@ export default function PersonalRoomGuestJoin() {
             }}
           >
             <div>
-              <p className="text-base font-semibold text-white">Join {join.ownerName}'s room</p>
-              <p className="mt-1 text-sm text-white/70">What's your name? Everyone in the room will see this.</p>
+              <p className="text-base font-semibold text-call-ink">Join {join.ownerName}'s room</p>
+              <p className="mt-1 text-sm text-call-ink/70">What's your name? Everyone in the room will see this.</p>
             </div>
             <div className="grid gap-1.5">
-              <Label htmlFor="guest-name" className="text-white/80">
+              <Label htmlFor="guest-name" className="text-call-ink/80">
                 Your name
               </Label>
               <Input

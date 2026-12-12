@@ -133,13 +133,13 @@ export default function ResetPin() {
             <span className="mx-auto mb-4 flex h-12 w-12 items-center justify-center rounded-full bg-destructive/10 text-destructive">
               <AlertCircle className="h-6 w-6" />
             </span>
-            <h2 style={{ fontFamily: HEADLINE_FONT }} className="text-lg font-semibold tracking-tight text-brand-ink sm:text-xl">
+            <h1 style={{ fontFamily: HEADLINE_FONT }} className="text-lg font-semibold tracking-tight text-brand-ink sm:text-xl">
               This link is missing information
-            </h2>
+            </h1>
             <p className="mt-1.5 text-sm text-brand-ink/70">
               Open the reset link exactly as it arrived in your email, or request a new one.
             </p>
-            <Button asChild size="lg" className="mt-6 !bg-brand-green !text-white hover:!bg-brand-greenDark">
+            <Button asChild size="lg" className="mt-6 !bg-brand-greenDark !text-white hover:!bg-brand-greenDark/90">
               <Link to="/forgot-pin">Request a new link</Link>
             </Button>
           </>
@@ -148,9 +148,9 @@ export default function ResetPin() {
             <span className="mx-auto mb-4 flex h-12 w-12 items-center justify-center rounded-full bg-success/15 text-success">
               <CheckCircle2 className="h-6 w-6" />
             </span>
-            <h2 style={{ fontFamily: HEADLINE_FONT }} className="text-lg font-semibold tracking-tight text-brand-ink sm:text-xl">
+            <h1 style={{ fontFamily: HEADLINE_FONT }} className="text-lg font-semibold tracking-tight text-brand-ink sm:text-xl">
               Your PIN is updated
-            </h2>
+            </h1>
             <p className="mt-1.5 text-sm text-brand-ink/70">Taking you to sign in…</p>
           </>
         ) : (
@@ -158,9 +158,9 @@ export default function ResetPin() {
             <span className="mx-auto mb-4 flex h-12 w-12 items-center justify-center rounded-full bg-brand-green/10 text-brand-green">
               <KeyRound className="h-6 w-6" />
             </span>
-            <h2 style={{ fontFamily: HEADLINE_FONT }} className="text-lg font-semibold tracking-tight text-brand-ink sm:text-xl">
+            <h1 style={{ fontFamily: HEADLINE_FONT }} className="text-lg font-semibold tracking-tight text-brand-ink sm:text-xl">
               Set a new PIN
-            </h2>
+            </h1>
             <p className="mt-1.5 text-sm text-brand-ink/70">Choose a 4-digit PIN you'll use to sign in from now on.</p>
 
             <form onSubmit={handleSubmit} className="mt-5 flex flex-col gap-4 text-left">
@@ -185,7 +185,7 @@ export default function ResetPin() {
                 type="submit"
                 size="lg"
                 disabled={submitting || !canSubmit}
-                className="mt-1 !bg-brand-green !text-white hover:!bg-brand-greenDark"
+                className="mt-1 !bg-brand-greenDark !text-white hover:!bg-brand-greenDark/90"
               >
                 {submitting ? (
                   <>

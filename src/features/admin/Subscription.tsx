@@ -169,7 +169,7 @@ export default function AdminSubscription() {
     <Card><CardContent className="p-6">
       <h2 className="mb-4 text-lg font-semibold">Invoices</h2>
       {invoices.length === 0 ? <p className="text-sm text-muted-foreground">No invoices yet.</p> :
-        <div className="overflow-x-auto"><table className="w-full text-left text-sm"><thead className="text-xs uppercase tracking-wider text-muted-foreground"><tr><th className="py-2 pr-4">Invoice</th><th className="py-2 pr-4">Period</th><th className="py-2 pr-4">Total</th><th className="py-2 pr-4">Status</th><th className="py-2" /></tr></thead>
+        <div className="overflow-x-auto"><table className="w-full text-left text-sm"><thead className="text-xs text-muted-foreground"><tr><th className="py-2 pr-4">Invoice</th><th className="py-2 pr-4">Period</th><th className="py-2 pr-4">Total</th><th className="py-2 pr-4">Status</th><th className="py-2" /></tr></thead>
           <tbody className="divide-y">{invoices.map(i => <tr key={i.id}>
             <td className="py-2 pr-4 font-mono text-xs">{i.invoiceNumber}</td><td className="py-2 pr-4">{formatDay(i.periodStartUtc)} – {formatDay(i.periodEndUtc)}</td>
             <td className="py-2 pr-4">{formatMoney(i.total, i.currency)}</td>

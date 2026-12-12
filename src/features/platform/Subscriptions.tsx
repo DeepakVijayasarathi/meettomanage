@@ -49,14 +49,14 @@ function SubscriptionManagement() {
     </div>
 
     {tab === "subs" && <section className={`${panel} overflow-hidden`}><div className="overflow-x-auto"><table className="w-full text-left text-sm">
-      <thead className="bg-muted/40 text-xs uppercase tracking-[0.12em] text-muted-foreground"><tr>
+      <thead className="bg-muted/40 text-xs text-muted-foreground"><tr>
         <th className={th}>Tenant</th><th className={th}>Plan</th><th className={th}>Status</th><th className={th}>Renews / ends</th><th className={th}>Usage</th><th className={th}>Open</th><th className={th} /></tr></thead>
       <tbody className="divide-y divide-border">{subs.data.map(s => <tr key={s.id} className="hover:bg-muted/40">
         <td className={td}><div className="font-medium">{s.tenantName}</div><div className="font-mono text-xs text-muted-foreground">{s.tenantCode}</div></td>
         <td className={td}>{s.planName}{s.price && <div className="text-xs text-muted-foreground">{formatMoney(s.price.amount, s.price.currency)}/{s.price.interval === "Month" ? "mo" : "yr"}</div>}</td>
         <td className={td}><Pill value={s.status} />{s.cancelAtPeriodEnd && <div className="mt-1 text-xs text-warning-foreground">ending</div>}{s.tenantStatus === "Suspended" && <div className="mt-1 text-xs text-destructive">tenant suspended</div>}</td>
         <td className={td}>{s.status === "Trialing" ? `Trial ends ${formatDay(s.trialEndsAtUtc)}` : s.status === "PastDue" ? `Grace until ${formatDay(s.graceEndsAtUtc)}` : s.currentPeriodEndUtc ? formatDay(s.currentPeriodEndUtc) : "No renewal"}</td>
-        <td className={`${td} text-xs text-muted-foreground`}>{s.usage ? <>{s.usage.activeStudents} students · {s.usage.staffCount} staff<br />{s.usage.sessionsMonth} sessions · {s.usage.recordingsMonth} recordings<br />{s.usage.storageMb} MB · {s.usage.sessionMinutesMonth} live min<br /><span className="text-2xs opacity-80" title="Daily snapshot. Run billing cycle on Revenue to refresh now.">as of {formatDay(s.usage.date)}</span></> : "-"}</td>
+        <td className={`${td} text-xs text-muted-foreground`}>{s.usage ? <>{s.usage.activeStudents} students · {s.usage.staffCount} staff<br />{s.usage.sessionsMonth} sessions · {s.usage.recordingsMonth} recordings<br />{s.usage.storageMb} MB · {s.usage.sessionMinutesMonth} live min<br /><span className="text-2xs" title="Daily snapshot. Run billing cycle on Revenue to refresh now.">as of {formatDay(s.usage.date)}</span></> : "-"}</td>
         <td className={td}>{s.openInvoices > 0 ? <span className="font-medium text-warning-foreground">{s.openInvoices} · {formatMoney(s.openAmount)}</span> : "-"}</td>
         <td className={td}><button className={smallButton} onClick={() => setSelected(s.tenantId)}>Manage</button></td></tr>)}</tbody>
     </table></div>
@@ -64,7 +64,7 @@ function SubscriptionManagement() {
       {subs.loaded && subs.data.length === 0 && <p className="p-8 text-center text-sm text-muted-foreground">No subscriptions match.</p>}</section>}
 
     {tab === "invoices" && <section className={`${panel} overflow-hidden`}><div className="overflow-x-auto"><table className="w-full text-left text-sm">
-      <thead className="bg-muted/40 text-xs uppercase tracking-[0.12em] text-muted-foreground"><tr>
+      <thead className="bg-muted/40 text-xs text-muted-foreground"><tr>
         <th className={th}>Invoice</th><th className={th}>Tenant</th><th className={th}>Total</th><th className={th}>Status</th><th className={th}>Due</th><th className={th}>Actions</th></tr></thead>
       <tbody className="divide-y divide-border">{invoices.data.map(i => <tr key={i.id} className="hover:bg-muted/40">
         <td className={`${td} font-mono text-xs`}>{i.invoiceNumber}<div className="font-sans text-muted-foreground">{formatDay(i.periodStartUtc)} → {formatDay(i.periodEndUtc)}</div></td>
@@ -120,7 +120,7 @@ function Detail({ tenantId, token, plans, busy, run, onClose }: {
     {d && <>
       <div className="grid gap-6 lg:grid-cols-2">
         <div className="space-y-3">
-          <h3 className="text-sm font-semibold uppercase tracking-[0.12em] text-muted-foreground">Assign a plan</h3>
+          <h3 className="text-sm font-semibold text-muted-foreground">Assign a plan</h3>
           <TabBar tabs={[{ id: "invoice", label: "Invoice" }, { id: "complimentary", label: "Complimentary" }, { id: "trial", label: "Trial" }]} value={mode} onChange={setMode} />
           {mode !== "trial" && <label className={labelClass}><span>Plan &amp; price</span>
             <select className={inputClass} value={priceId} onChange={e => setPriceId(e.target.value)}><option value="">{mode === "complimentary" ? "Choose a priced plan, or pick a plan code below" : "Choose…"}</option>{priced.map(p => <option key={p.id} value={p.id}>{p.label}</option>)}</select></label>}
@@ -132,14 +132,14 @@ function Detail({ tenantId, token, plans, busy, run, onClose }: {
             {busy && <Loader2 className="h-3 w-3 animate-spin" />}Apply</button>
         </div>
         <div className="space-y-3">
-          <h3 className="text-sm font-semibold uppercase tracking-[0.12em] text-muted-foreground">Actions</h3>
+          <h3 className="text-sm font-semibold text-muted-foreground">Actions</h3>
           <div className="flex flex-wrap gap-2">
             <button disabled={busy} className={smallButton} onClick={() => { const v = window.prompt("Extend the trial by how many days? (1-365)", "7"); const n = Number(v); if (v && (!Number.isInteger(n) || n < 1 || n > 365)) { window.alert("Enter a whole number of days between 1 and 365."); return; } if (v) void withReload(() => saasPlatform.extendTrial(token, tenantId, Number(v)), "Trial extended."); }}>Extend trial</button>
             <button disabled={busy} className={smallButton} onClick={() => { void withReload(() => saasPlatform.resume(token, tenantId), "Subscription resumed."); }}>Resume</button>
             <button disabled={busy} className={smallButton} onClick={() => { if (window.confirm("Cancel at the end of the current period?")) void withReload(() => saasPlatform.cancel(token, tenantId, false), "Cancellation scheduled."); }}>Cancel at period end</button>
             <button disabled={busy} className={smallButton} onClick={() => { if (window.confirm("Cancel NOW and suspend this tenant? Its data is kept.")) void withReload(() => saasPlatform.cancel(token, tenantId, true), "Subscription cancelled."); }}>Cancel now</button>
           </div>
-          <h3 className="pt-2 text-sm font-semibold uppercase tracking-[0.12em] text-muted-foreground">Limit &amp; feature overrides</h3>
+          <h3 className="pt-2 text-sm font-semibold text-muted-foreground">Limit &amp; feature overrides</h3>
           <ul className="space-y-1 text-sm">{d.overrides.length === 0 && <li className="text-muted-foreground">None. The tenant gets exactly what its plan includes.</li>}
             {d.overrides.map(o => <li key={o.key} className="flex items-center justify-between gap-2"><span><b>{catalog.data.find(c => c.key === o.key)?.label ?? o.key}</b>: {o.value}{o.reason ? ` (${o.reason})` : ""}</span>
               <button className={smallButton} disabled={busy} onClick={() => { void withReload(() => saasPlatform.setOverrides(token, tenantId, d.overrides.filter(x => x.key !== o.key)), "Override removed."); }}>Remove</button></li>)}</ul>
@@ -152,7 +152,7 @@ function Detail({ tenantId, token, plans, busy, run, onClose }: {
           <p className="text-xs text-muted-foreground">Features: 1 = on, 0 = off. Limits: -1 = unlimited.</p>
         </div>
       </div>
-      <div><h3 className="mb-2 text-sm font-semibold uppercase tracking-[0.12em] text-muted-foreground">History</h3>
+      <div><h3 className="mb-2 text-sm font-semibold text-muted-foreground">History</h3>
         <ul className="max-h-64 divide-y divide-border overflow-y-auto text-sm">{d.events.map((e, i) => <li key={i} className="flex flex-wrap items-baseline justify-between gap-2 py-2">
           <span><b>{e.eventType.replace(/_/g, " ")}</b>{e.detail ? <span className="text-muted-foreground"> · {e.detail}</span> : null}</span><span className="text-xs text-muted-foreground">{e.actor} · {new Date(e.createdAtUtc).toLocaleString("en-IN")}</span></li>)}</ul></div>
     </>}

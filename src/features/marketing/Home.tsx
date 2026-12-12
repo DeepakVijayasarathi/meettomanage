@@ -387,56 +387,22 @@ export default function MarketingHome() {
         <section aria-labelledby={lang === "en" ? "ngo-offer-mobile" : "ngo-offer"} className="bg-white pt-[clamp(40px,5vw,72px)]">
           <div className="mx-auto max-w-[1200px] px-5">
             {lang === "en" && (
-              <Reveal className="md:hidden">
+              <Reveal>
                 <Link
                   to="/get-started?offer=ngo"
-                  className="group block overflow-hidden rounded-3xl bg-[#C2410C] text-white shadow-[0_24px_60px_-30px_rgba(194,65,12,0.55)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#C2410C]"
+                  className="group grid overflow-hidden rounded-3xl bg-[#C2410C] text-white shadow-[0_24px_60px_-30px_rgba(194,65,12,0.55)] transition-transform duration-300 hover:-translate-y-1 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#C2410C] md:grid-cols-[48%_52%]"
                 >
-                  <div className="p-6 sm:p-8">
+                  <div className="p-6 sm:p-8 lg:p-10">
                     <p className="text-xs font-bold uppercase tracking-wider text-orange-50">{c.ngo.eyebrow}</p>
-                    <h2 id="ngo-offer-mobile" className="font-display mt-4 text-3xl font-extrabold leading-tight tracking-tight">Free for <span className="text-[#FEF08A]">NGOs.</span></h2>
-                    <p className="mt-3 text-base leading-relaxed text-orange-50">{c.ngo.body}</p>
-                    <p className="mt-3 text-sm font-semibold text-white">{c.ngo.note}</p>
-                    <span className="mt-5 inline-flex min-h-12 items-center gap-3 rounded-full bg-white px-5 py-3 text-sm font-bold text-[#C2410C]">{c.ngo.cta} <ArrowRight aria-hidden="true" className="h-4 w-4 transition-transform group-hover:translate-x-1" /></span>
-                  </div>
-                  <img
-                    loading="lazy"
-                    src="/product/ngo-mobile-v2.webp"
-                    srcSet="/product/ngo-mobile-v2-480.webp 480w, /product/ngo-mobile-v2.webp 960w"
-                    sizes="(min-width: 768px) 0px, calc(100vw - 40px)"
-                    alt="Volunteer teacher helping three children learn together using a laptop."
-                    width={960}
-                    height={720}
-                    decoding="async"
-                    className="block h-auto w-full"
-                  />
-                </Link>
-              </Reveal>
-            )}
-            {lang === "en" && (
-              <Reveal className="hidden md:block">
-                <Link
-                  to="/get-started?offer=ngo"
-                  className="group relative isolate block overflow-hidden rounded-3xl bg-[#C2410C] text-white shadow-[0_24px_60px_-30px_rgba(194,65,12,0.55)] transition-transform duration-300 hover:-translate-y-1 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#C2410C]"
-                >
-                  <div className="relative z-10 w-[48%] p-8 lg:p-10">
-                    <p className="text-xs font-bold uppercase tracking-wider text-orange-50">{c.ngo.eyebrow}</p>
-                    <h2 className="font-display mt-3 text-4xl font-extrabold leading-tight tracking-tight">Free for <span className="text-[#FEF08A]">NGOs.</span></h2>
+                    <h2 id="ngo-offer-mobile" className="font-display mt-3 text-3xl font-extrabold leading-tight tracking-tight lg:text-4xl">Free for <span className="text-[#FEF08A]">NGOs.</span></h2>
                     <p className="mt-3 text-base leading-relaxed text-orange-50">{c.ngo.body}</p>
                     <p className="mt-3 text-sm font-semibold">{c.ngo.note}</p>
                     <span className="mt-5 inline-flex min-h-12 items-center gap-3 rounded-full bg-white px-5 py-3 text-sm font-bold text-[#C2410C]">{c.ngo.cta} <ArrowRight aria-hidden="true" className="h-4 w-4 transition-transform group-hover:translate-x-1" /></span>
                   </div>
-                  <img
-                    loading="lazy"
-                    src="/product/ngo-children-desktop.webp"
-                    srcSet="/product/ngo-children-desktop-1200.webp 1200w, /product/ngo-children-desktop.webp 2170w"
-                    sizes="(min-width: 1200px) 1160px, calc(100vw - 40px)"
-                    alt="Three children learning together using a laptop."
-                    width={2170}
-                    height={725}
-                    decoding="async"
-                    className="absolute inset-x-0 top-0 -z-10 h-[116%] w-full object-cover object-right-top"
-                  />
+                  <picture className="min-h-64 overflow-hidden md:min-h-full">
+                    <source media="(min-width: 768px)" srcSet="/product/ngo-children-desktop-1200.webp 1200w, /product/ngo-children-desktop.webp 2170w" />
+                    <img loading="lazy" src="/product/ngo-mobile-v2.webp" srcSet="/product/ngo-mobile-v2-480.webp 480w, /product/ngo-mobile-v2.webp 960w" alt="Volunteer teacher helping three children learn together using a laptop." width={960} height={720} decoding="async" className="h-full w-full object-cover object-center" />
+                  </picture>
                 </Link>
               </Reveal>
             )}

@@ -245,18 +245,18 @@ export function ClassPlanBlock({ value }: { value: unknown }) {
       <div className="grid gap-3 sm:grid-cols-2">
         {plan.objectives.length > 0 && (
           <div>
-            <p className="mb-1 text-2xs font-semibold uppercase tracking-wide text-muted-foreground">Objectives</p>
+            <p className="mb-1 text-2xs font-medium text-muted-foreground">Objectives</p>
             <ul className="space-y-1 text-sm">{plan.objectives.map((o, i) => <li key={i} className="flex gap-1.5"><Check className="mt-0.5 h-3.5 w-3.5 shrink-0 text-success" />{o}</li>)}</ul>
           </div>
         )}
         {plan.materials.length > 0 && (
           <div>
-            <p className="mb-1 text-2xs font-semibold uppercase tracking-wide text-muted-foreground">Materials</p>
+            <p className="mb-1 text-2xs font-medium text-muted-foreground">Materials</p>
             <div className="flex flex-wrap gap-1.5">{plan.materials.map((m, i) => <span key={i} className="rounded-full border bg-muted/50 px-2 py-0.5 text-xs">{m}</span>)}</div>
           </div>
         )}
       </div>
-      <p className="mb-2 mt-4 text-2xs font-semibold uppercase tracking-wide text-muted-foreground">Timeline</p>
+      <p className="mb-2 mt-4 text-2xs font-medium text-muted-foreground">Timeline</p>
       <ol className="relative space-y-3 border-l-2 border-primary/20 pl-4">
         {plan.steps.map((s, i) => (
           <li key={i} className="relative">

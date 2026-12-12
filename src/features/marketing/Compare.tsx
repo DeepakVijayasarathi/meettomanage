@@ -1,3 +1,4 @@
+import { Fragment } from "react";
 import { Link } from "react-router-dom";
 import { ArrowRight, Check, X } from "lucide-react";
 import { useApiData } from "@/api/hooks";
@@ -196,7 +197,7 @@ export default function Compare() {
               </thead>
               <tbody>
                 {FEATURE_ROWS.map((group, gi) => (
-                  <>
+                  <Fragment key={gi}>
                     {group.rows.map((row) => (
                       <tr
                         key={row.name}
@@ -218,12 +219,12 @@ export default function Compare() {
                         <td colSpan={5} className="p-0"></td>
                       </tr>
                     )}
-                  </>
+                  </Fragment>
                 ))}
               </tbody>
             </table>
           </div>
-          <p className="mt-4 text-xs text-[#9CA3AF]">Pro plan shown as most popular. All paid plans include a 14-day trial with every module unlocked. Prices exclude applicable taxes.</p>
+          <p className="mt-4 text-xs text-[#6B7280]">Pro plan shown as most popular. All paid plans include a 14-day trial with every module unlocked. Prices exclude applicable taxes.</p>
         </div>
 
         {/* Add-ons */}

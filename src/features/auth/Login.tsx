@@ -282,7 +282,7 @@ export default function Login({ mode = "login" }: { mode?: "login" | "demo" }) {
               // The shared /login and /demo-login pages always show the Meet to Manage mark, never an uploaded platform logo.
               <img src="/logo-full.webp" alt="Meet to Manage" width={420} height={150} className="h-16 w-auto object-contain mix-blend-multiply [@media(max-height:760px)]:h-12" />
             )}
-            <h2 className={`font-display mt-2.5 text-3xl font-extrabold tracking-[-0.02em] text-[#1C1917] [@media(max-height:760px)]:mt-1.5 [@media(max-height:760px)]:text-2xl`}>{demo ? "Try the live demo" : "Welcome back"}</h2>
+            <h1 className={`font-display mt-2.5 text-3xl font-extrabold tracking-[-0.02em] text-[#1C1917] [@media(max-height:760px)]:mt-1.5 [@media(max-height:760px)]:text-2xl`}>{demo ? "Try the live demo" : "Welcome back"}</h1>
             <p className={`mt-1 text-sm text-[#57534E] [@media(max-height:760px)]:hidden`}>{demo ? "Pick a role to explore a sample academy. No sign-up needed." : "Sign in to your account and continue"}</p>
           </div>
 
@@ -305,7 +305,7 @@ export default function Login({ mode = "login" }: { mode?: "login" | "demo" }) {
                       </span>
                       {/* No truncation: "Coordinator"/"Management" were cut to "Coor…" on phones. The arrow is dropped there to make room. */}
                       <span className="min-w-0 flex-1 break-words text-[13px] font-bold leading-tight text-[#1C1917] sm:text-sm">{DEMO_LABEL[account.role] ?? meta.shortLabel}</span>
-                      <ArrowRight className="hidden h-4 w-4 shrink-0 text-[#C2410C] min-[400px]:block" />
+                      <ArrowRight className="hidden h-4 w-4 shrink-0 text-[#C2410C] sm:block" />
                     </button>
                   );
                 })}

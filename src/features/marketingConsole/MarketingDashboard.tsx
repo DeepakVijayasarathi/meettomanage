@@ -350,7 +350,7 @@ export default function MarketingDashboard() {
       <Card className="mt-6 overflow-hidden shadow-soft">
         <CardHeader className="border-b bg-muted/20">
           <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-end">
-            <div><p className="text-xs font-semibold uppercase tracking-[0.14em] text-primary">Visitor → demo analysis</p><CardTitle className="mt-1 text-xl">Where prospective customers stop</CardTitle><p className="mt-1 text-sm text-muted-foreground">Unique visitors in {exactRange}; rates compare each stage with the stage immediately before it.</p></div>
+            <div><p className="text-xs font-medium text-primary">Visitor → demo analysis</p><CardTitle className="mt-1 text-xl">Where prospective customers stop</CardTitle><p className="mt-1 text-sm text-muted-foreground">Unique visitors in {exactRange}; rates compare each stage with the stage immediately before it.</p></div>
             <div className="rounded-xl border bg-background px-4 py-2 text-end"><p className="text-xs text-muted-foreground">Overall visitor → saved lead</p><p className="text-2xl font-bold tabular-nums">{conversion.visitors === 0 ? "0%" : `${((conversion.totalSavedLeadVisitors ?? 0) * 100 / conversion.visitors).toFixed(1)}%`}</p></div>
           </div>
         </CardHeader>
@@ -400,7 +400,7 @@ export default function MarketingDashboard() {
         </CardContent>
       </Card>
 
-      <div className="mb-3 mt-8"><p className="text-xs font-semibold uppercase tracking-[0.14em] text-primary">Trend</p><h2 className="mt-1 text-xl font-bold">Performance over time</h2></div>
+      <div className="mb-3 mt-8"><p className="text-xs font-medium text-primary">Trend</p><h2 className="mt-1 text-xl font-bold">Performance over time</h2></div>
       <ChartCard
         className="shadow-soft"
         title="Visitors & page views"
@@ -419,7 +419,7 @@ export default function MarketingDashboard() {
         {showTable ? (
           <div className="h-full overflow-auto" tabIndex={0} aria-label="Daily visitors and conversion data">
             <table className="w-full text-sm">
-              <thead className="sticky top-0 bg-card text-left text-xs uppercase tracking-wide text-muted-foreground">
+              <thead className="sticky top-0 bg-card text-left text-xs text-muted-foreground">
                 <tr>
                   <th className="py-2 pe-3 font-semibold">Date</th>
                   <th className="py-2 pe-3 text-right font-semibold">Visitors</th>
@@ -488,7 +488,7 @@ export default function MarketingDashboard() {
         </CardContent>
       </Card>}
 
-      <div className="mb-3 mt-8"><p className="text-xs font-semibold uppercase tracking-[0.14em] text-primary">Operations</p><h2 className="mt-1 text-xl font-bold">ROI and automation</h2></div>
+      <div className="mb-3 mt-8"><p className="text-xs font-medium text-primary">Operations</p><h2 className="mt-1 text-xl font-bold">ROI and automation</h2></div>
       <div className="grid gap-4 xl:grid-cols-2">
         <Card><CardHeader><CardTitle className="text-base">Tagged campaign link</CardTitle><p className="text-sm text-muted-foreground">Use this link in every advertisement and social post so visitors and leads are assigned to the right campaign.</p></CardHeader><CardContent className="space-y-3">
           <div className="grid gap-2 sm:grid-cols-3"><input aria-label="Campaign source" placeholder="Source, e.g. meta" value={campaignLink.source} onChange={e => setCampaignLink({ ...campaignLink, source: e.target.value })} className="h-10 rounded-md border bg-background px-3 text-sm" /><input aria-label="Campaign medium" placeholder="Medium, e.g. paid-social" value={campaignLink.medium} onChange={e => setCampaignLink({ ...campaignLink, medium: e.target.value })} className="h-10 rounded-md border bg-background px-3 text-sm" /><input aria-label="Campaign name for link" placeholder="Campaign, e.g. academy owners" value={campaignLink.campaign} onChange={e => setCampaignLink({ ...campaignLink, campaign: e.target.value })} className="h-10 rounded-md border bg-background px-3 text-sm" /></div>
@@ -506,7 +506,7 @@ export default function MarketingDashboard() {
         </CardContent></Card>
       </div>
 
-      <div className="mb-3 mt-8"><p className="text-xs font-semibold uppercase tracking-[0.14em] text-primary">Breakdown</p><h2 className="mt-1 text-xl font-bold">What drives growth</h2></div>
+      <div className="mb-3 mt-8"><p className="text-xs font-medium text-primary">Breakdown</p><h2 className="mt-1 text-xl font-bold">What drives growth</h2></div>
       <div className="grid gap-4 lg:grid-cols-2 xl:grid-cols-3">
         <PerformanceList title="Source quality" items={data.sourceQuality} />
         <PerformanceList title="Campaign conversion" items={data.campaignPerformance} />

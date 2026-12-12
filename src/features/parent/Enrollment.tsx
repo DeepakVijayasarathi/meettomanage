@@ -415,7 +415,7 @@ export default function ParentEnrollment() {
           </span>
           <h2 className="text-lg font-bold text-foreground">{displayFirstName}'s enrollment is complete!</h2>
           <p className="mt-2 text-sm text-muted-foreground">Taking you to the dashboard…</p>
-          <Button className="mt-6 !bg-brand-green !text-white hover:!bg-brand-greenDark" onClick={() => navigate("/parent")}>
+          <Button className="mt-6" onClick={() => navigate("/parent")}>
             Go to Dashboard now
           </Button>
         </Card>
@@ -451,17 +451,17 @@ export default function ParentEnrollment() {
                       the midpoint between the two circles, and both read the same
                       "is the step between them done" condition so the color always agrees. */}
                   {i > 0 && (
-                    <div className={cn("absolute left-0 right-1/2 top-4 h-0.5", i - 1 < step ? "bg-brand-green" : "bg-border")} />
+                    <div className={cn("absolute left-0 right-1/2 top-4 h-0.5", i - 1 < step ? "bg-primary" : "bg-border")} />
                   )}
                   {i < STEPS.length - 1 && (
-                    <div className={cn("absolute left-1/2 right-0 top-4 h-0.5", i < step ? "bg-brand-green" : "bg-border")} />
+                    <div className={cn("absolute left-1/2 right-0 top-4 h-0.5", i < step ? "bg-primary" : "bg-border")} />
                   )}
                   <span
                     aria-current={isCurrent ? "step" : undefined}
                     className={cn(
                       "relative z-10 mx-auto flex h-8 w-8 items-center justify-center rounded-full border-2 bg-card text-xs font-bold transition-colors",
                       isCompleted
-                        ? "border-brand-green bg-brand-green text-white"
+                        ? "border-primary bg-primary text-primary-foreground"
                         : isCurrent
                           ? "border-brand-green text-brand-green"
                           : "border-border text-muted-foreground"
@@ -823,14 +823,13 @@ export default function ParentEnrollment() {
                 <ArrowLeft className="h-4 w-4" /> Back
               </Button>
               {step < STEPS.length - 1 ? (
-                <Button type="button" onClick={handleNext} className="!bg-brand-green !text-white hover:!bg-brand-greenDark">
+                <Button type="button" onClick={handleNext}>
                   Next <ArrowRight className="h-4 w-4" />
                 </Button>
               ) : (
                 <Button
                   type="submit"
                   disabled={submitting}
-                  className="!bg-brand-green !text-white hover:!bg-brand-greenDark"
                 >
                   {submitting ? <Loader2 className="h-4 w-4 animate-spin" /> : <CheckCircle2 className="h-4 w-4" />}{submitting ? "Submitting…" : (<><span className="sm:hidden">Submit</span><span className="hidden sm:inline">Submit &amp; Unlock Dashboard</span></>)}
                 </Button>

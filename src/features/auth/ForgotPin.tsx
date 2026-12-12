@@ -55,9 +55,9 @@ export default function ForgotPin() {
             <span className="mx-auto mb-4 flex h-12 w-12 items-center justify-center rounded-full bg-brand-green/10 text-brand-green">
               <ShieldQuestion className="h-6 w-6" />
             </span>
-            <h2 style={{ fontFamily: HEADLINE_FONT }} className="text-lg font-semibold tracking-tight text-brand-ink sm:text-xl">
+            <h1 style={{ fontFamily: HEADLINE_FONT }} className="text-lg font-semibold tracking-tight text-brand-ink sm:text-xl">
               Forgot your PIN?
-            </h2>
+            </h1>
             <p className="mt-1.5 text-sm text-brand-ink/70">
               Demo mode — connect the API (VITE_API_BASE_URL) to try the real self-service reset flow.
             </p>
@@ -67,9 +67,9 @@ export default function ForgotPin() {
             <span className="mx-auto mb-4 flex h-12 w-12 items-center justify-center rounded-full bg-success/15 text-success">
               <CheckCircle2 className="h-6 w-6" />
             </span>
-            <h2 style={{ fontFamily: HEADLINE_FONT }} className="text-lg font-semibold tracking-tight text-brand-ink sm:text-xl">
+            <h1 style={{ fontFamily: HEADLINE_FONT }} className="text-lg font-semibold tracking-tight text-brand-ink sm:text-xl">
               {isPhone ? "Request sent" : "Check your email"}
-            </h2>
+            </h1>
             <p className="mt-1.5 text-sm text-brand-ink/70">
               {isPhone ? (
                 <>
@@ -89,9 +89,9 @@ export default function ForgotPin() {
             <span className="mx-auto mb-4 flex h-12 w-12 items-center justify-center rounded-full bg-brand-green/10 text-brand-green">
               <ShieldQuestion className="h-6 w-6" />
             </span>
-            <h2 style={{ fontFamily: HEADLINE_FONT }} className="text-lg font-semibold tracking-tight text-brand-ink sm:text-xl">
+            <h1 style={{ fontFamily: HEADLINE_FONT }} className="text-lg font-semibold tracking-tight text-brand-ink sm:text-xl">
               Forgot your PIN?
-            </h2>
+            </h1>
             <p className="mt-1.5 text-sm text-brand-ink/70">
               Enter the email or mobile number you log in with and we'll help you set a new PIN.
             </p>
@@ -124,7 +124,7 @@ export default function ForgotPin() {
                 type="submit"
                 size="lg"
                 disabled={submitting || !email.trim()}
-                className="mt-1 !bg-brand-green !text-white hover:!bg-brand-greenDark"
+                className="mt-1 !bg-brand-greenDark !text-white hover:!bg-brand-greenDark/90"
               >
                 {submitting && <Loader2 className="h-3.5 w-3.5 animate-spin" />} {submitting ? "Sending…" : "Send reset link"}
               </Button>
