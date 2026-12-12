@@ -20,6 +20,7 @@ export interface ApiInvoice {
   /** Resolved display name for the invoicing parent — the account holder, not the child. */
   parentName: string | null;
   parentEmail: string | null;
+  parentPhone: string | null;
   departmentId: string;
   departmentName: string;
   amount: number;
@@ -32,6 +33,10 @@ export interface ApiInvoice {
   dueDate: string;
   issuedAtUtc: string;
   paidAtUtc: string | null;
+  promiseToPayOn: string | null;
+  promisedAmount: number | null;
+  recoveryNotes: string | null;
+  lastRecoveryContactAtUtc: string | null;
 }
 
 export interface ApiPackagePlan {
@@ -169,6 +174,16 @@ export async function createInvoice(input: CreateInvoiceInput): Promise<{ id: st
 
 export async function createPaymentLink(invoiceId: string): Promise<ApiPaymentLink> {
   return apiFetch<ApiPaymentLink>(`/api/invoices/${invoiceId}/payment-link`, { method: "POST" });
+}
+
+export async function updateInvoiceRecovery(
+  invoiceId: string,
+  input: { promiseToPayOn?: string | null; promisedAmount?: number | null; notes?: string | null; contacted?: boolean }
+): Promise<ApiInvoice> {
+  return apiFetch<ApiInvoice>(`/api/invoices/${invoiceId}/recovery`, {
+    method: "PUT",
+    body: JSON.stringify(input),
+  });
 }
 
 /** Downloads the "Bill of Supply" PDF for one invoice, matching the org's own template. */

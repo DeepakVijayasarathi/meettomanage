@@ -93,7 +93,7 @@ export const ADMIN_NAV: NavSection[] = [
   },
   {
     title: "Games & Activities",
-    items: [{ label: "Learning Games & Activities", to: "/admin/learning-plugins", icon: Gamepad2 }],
+    items: [{ label: "Learning Game Centre", to: "/admin/learning-plugins", icon: Gamepad2 }],
   },
   {
     title: "People",
@@ -219,7 +219,7 @@ export const TEACHER_NAV: NavSection[] = [
   },
   {
     title: "Games & Activities",
-    items: [{ label: "Learning Games & Activities", to: "/teacher/learning-plugins", icon: Gamepad2 }],
+    items: [{ label: "Learning Game Centre", to: "/teacher/learning-plugins", icon: Gamepad2 }],
   },
   {
     title: "My Account",
@@ -293,6 +293,7 @@ export const ADMISSION_NAV: NavSection[] = [
       { label: "Demo Scheduling", to: "/admission/demo-scheduling", icon: CalendarClock },
       { label: "Teacher Assignment", to: "/admission/demo-teacher-assignment", icon: UserCog },
       { label: "Demo Feedback", to: "/admission/demo-feedback", icon: ClipboardCheck },
+      { label: "Conversion Autopilot", to: "/admission/autopilot", icon: Sparkles },
       { label: "Conversion Board", to: "/admission/conversion", icon: KanbanSquare },
       { label: "Academic Calendar", to: "/admission/calendar", icon: CalendarDays },
       { label: "Sessions", to: "/admission/sessions", icon: CalendarClock },
@@ -305,6 +306,7 @@ export const ADMISSION_NAV: NavSection[] = [
       { label: "Leads & Parents", to: "/admission/leads", icon: UserSearch },
       { label: "Search Users", to: "/admission/search-users", icon: UserSearch },
       { label: "Payment Tracking", to: "/admission/payments", icon: Link2 },
+      { label: "Fee Recovery", to: "/admission/fee-recovery", icon: Wallet },
     ],
   },
   {

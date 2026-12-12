@@ -65,6 +65,7 @@ export function MarketingFooter() {
             <li><Link to="/free-games" className={LINK}>Free alphabet & phonics games</Link></li>
             <li><Link to="/docs" className={LINK}>Documentation</Link></li>
             <li><Link to="/careers" className={LINK}>{f.careers}</Link></li>
+            <li><Link to="/affiliates" className={LINK}>Affiliate programme</Link></li>
           </ul>
         </nav>
 

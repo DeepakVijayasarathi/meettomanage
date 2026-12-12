@@ -19,6 +19,7 @@ const T = {
     title: "Before you go: want a price for your academy?",
     sub: "Tell us where to send it. We'll reply within one business day with the right plan for your student count, and answer any pricing questions.",
     name: "Your name",
+    namePlaceholder: "e.g. Priya Sharma",
     contact: "Email or WhatsApp number",
     contactPlaceholder: "you@academy.com or +91 98765 43210",
     submit: "Send me pricing",
@@ -36,6 +37,7 @@ const T = {
     title: "قبل أن تغادر: هل تريد سعرًا مناسبًا لأكاديميتك؟",
     sub: "أخبرنا أين نرسله. سنرد خلال يوم عمل واحد بالخطة المناسبة لعدد طلابك، ونجيب عن أي أسئلة حول الأسعار.",
     name: "اسمك",
+    namePlaceholder: "مثال: بريا شارما",
     contact: "البريد الإلكتروني أو رقم واتساب",
     contactPlaceholder: "you@academy.com أو ‎+91 98765 43210",
     submit: "أرسل لي الأسعار",
@@ -158,7 +160,7 @@ export function PricingExitIntent() {
             <form onSubmit={handleSubmit} className="mt-2 flex flex-col gap-4">
               <div className="grid gap-1.5">
                 <Label htmlFor="exit-name" className="font-semibold">{t.name}</Label>
-                <Input id="exit-name" autoComplete="name" className={field} value={name} onChange={(e) => setName(e.target.value)} />
+                <Input id="exit-name" autoComplete="name" className={field} value={name} onChange={(e) => setName(e.target.value)} placeholder={t.namePlaceholder} maxLength={150} />
               </div>
               <div className="grid gap-1.5">
                 <Label htmlFor="exit-contact" className="font-semibold">{t.contact}</Label>

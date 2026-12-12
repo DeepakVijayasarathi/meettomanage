@@ -253,6 +253,12 @@
     <priority>0.5</priority>
   </url>
   <url>
+    <loc>https://meettomanage.cloud/affiliates</loc>
+    <lastmod>2026-12-12T00:00:00+05:30</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.6</priority>
+  </url>
+  <url>
     <loc>https://meettomanage.cloud/security</loc>
     <lastmod>2026-11-22T00:00:00+05:30</lastmod>
     <changefreq>monthly</changefreq>

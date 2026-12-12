@@ -183,7 +183,7 @@ const T = {
     own: {
       eyebrow: "Own it outright",
       name: "Own Brand, Own Software",
-      price: "Custom quote",
+      price: "₹1.5 lakh",
       note: "one-time licence + annual maintenance",
       description: "For multi-branch institutes that want the platform under their own name and domain, hosted where they choose, with no per-seat cost.",
       features: ["Your brand, logo and domain", "Hosted on infrastructure you choose", "Everything in Growth", "Annual maintenance: updates, fixes and support"],
@@ -277,7 +277,7 @@ const T = {
     own: {
       eyebrow: "امتلكه بالكامل",
       name: "علامتك، برنامجك",
-      price: "عرض سعر مخصص",
+      price: "₹1.5 lakh",
       note: "ترخيص لمرة واحدة + صيانة سنوية",
       description: "للمؤسسات متعددة الفروع التي ترغب في تشغيل المنصة باسمها ونطاقها، على بنية تحتية تختارها، دون تكلفة لكل مقعد.",
       features: ["علامتك التجارية وشعارك ونطاقك", "استضافة على بنية تحتية تختارها", "كل ما في خطة Growth", "صيانة سنوية: تحديثات وإصلاحات ودعم"],
@@ -310,7 +310,7 @@ function ToggleGroup<V extends string>({ options, value, onChange }: { options: 
             role="tab"
             aria-selected={active}
             onClick={() => onChange(opt.value)}
-            className={cn("rounded-full px-4 py-2 text-xs font-semibold transition-colors", active ? "bg-[#111] text-white" : "text-[#5B6472] hover:text-[#111]")}
+            className={cn("rounded-full px-4 py-2 text-xs font-semibold transition-colors", active ? "bg-[#C2410C] text-white" : "text-[#6B4A3A] hover:text-[#4A2718]")}
           >
             {opt.label}
           </button>
@@ -351,13 +351,13 @@ function PlanCard({ name, price, priceNote, ribbon, saving, description, highlig
     <article className={cn(CARD, "relative flex h-full min-w-0 flex-col overflow-hidden p-6 transition-[transform,box-shadow,border-color] duration-300 hover:-translate-y-1 hover:shadow-[0_24px_60px_-34px_rgba(194,65,12,.42)] sm:p-7", compact && "lg:p-6", highlighted && "border-[#EA580C] ring-2 ring-[#EA580C]/20")}>
       {highlighted && <span aria-hidden="true" className="absolute inset-x-0 top-0 h-1.5" style={{ background: ACCENT_GRADIENT }} />}
       <div className="flex min-h-[3rem] items-start justify-between gap-3">
-        <h2 className="font-display min-w-0 text-[1.4rem] font-extrabold leading-tight tracking-[-0.025em] text-[#111] rtl:tracking-normal">{name}</h2>
-        {ribbon && <span className={cn("mt-0.5 shrink-0 rounded-full px-2.5 py-1 text-[10px] font-extrabold uppercase tracking-[0.06em] rtl:tracking-normal", highlighted ? "bg-[#111] text-white" : "bg-[#ECFDF3] text-[#047857]")}>{ribbon}</span>}
+        <h2 className="font-display min-w-0 text-[1.4rem] font-extrabold leading-tight tracking-[-0.025em] text-[#4A2718] rtl:tracking-normal">{name}</h2>
+        {ribbon && <span className={cn("mt-0.5 shrink-0 rounded-full px-2.5 py-1 text-[10px] font-extrabold uppercase tracking-[0.06em] rtl:tracking-normal", highlighted ? "bg-[#C2410C] text-white" : "bg-[#ECFDF3] text-[#047857]")}>{ribbon}</span>}
       </div>
       {/* A blank line is kept only when some sibling plan has a description, so prices stay aligned; with none it collapses. */}
       {description !== undefined && <p className="mt-2 min-h-[3.25rem] text-sm leading-relaxed text-[#5B6472]">{description || <span aria-hidden="true">&nbsp;</span>}</p>}
       <div className="mt-5 flex min-h-[3.25rem] flex-wrap items-baseline gap-x-2 gap-y-1">
-        <span className={cn("font-display font-extrabold leading-none tracking-[-0.03em] text-[#111] rtl:tracking-normal", compact ? "text-[clamp(2rem,2.5vw,2.6rem)]" : "text-[clamp(2.4rem,3.6vw,3.1rem)]")}>{price}</span>
+        <span className={cn("font-display font-extrabold leading-none tracking-[-0.03em] text-[#4A2718] rtl:tracking-normal", compact ? "text-[clamp(2rem,2.5vw,2.6rem)]" : "text-[clamp(2.4rem,3.6vw,3.1rem)]")}>{price}</span>
         <span className="text-sm font-semibold text-[#5B6472]">{priceNote}</span>
       </div>
       <p className={cn("mt-2 h-6 text-xs font-semibold", saving ? "text-[#C2410C]" : "text-transparent")} aria-hidden={!saving}>{saving ?? "."}</p>
@@ -396,7 +396,7 @@ function Row({ on, label, locked }: { on: boolean; label: string; locked?: boole
   return (
     <li className="flex min-h-[2.5rem] items-start gap-2.5">
       {on ? <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-[#EA580C]" /> : <Off className="mt-0.5 h-4 w-4 shrink-0 text-[#A8A29E]" />}
-      <span className={cn("text-sm leading-relaxed", on ? "text-[#111]" : "text-[#6B645E]")}>{!on && <span className="sr-only">Not included: </span>}{label}</span>
+      <span className={cn("text-sm leading-relaxed", on ? "text-[#4A2718]" : "text-[#6B645E]")}>{!on && <span className="sr-only">Not included: </span>}{label}</span>
     </li>
   );
 }
@@ -515,17 +515,17 @@ export default function Pricing() {
 
       <section className="mx-auto max-w-[1280px] px-5 pb-[clamp(72px,8vw,120px)]">
         {loading && <p className="mb-4 text-center text-sm text-[#5B6472]" aria-live="polite">{t.loading}</p>}
-        {lang === "en" && <div className={cn(HERO_OVERLAP, "mb-6 overflow-hidden rounded-3xl border border-[#F0B98C] bg-[#1C1917] p-6 text-white shadow-[0_28px_70px_-38px_rgba(28,25,23,0.8)] sm:p-8")}>
+        {lang === "en" && <div className={cn(HERO_OVERLAP, "mb-6 overflow-hidden rounded-3xl border border-[#F0B98C] bg-gradient-to-br from-[#FFF7ED] via-[#FFF1E6] to-[#FFE4D1] p-6 text-[#4A2718] shadow-[0_28px_70px_-42px_rgba(154,52,18,0.35)] sm:p-8")}>
           <div className="grid gap-7 lg:grid-cols-[1.25fr_.75fr] lg:items-center">
             <div>
-              <p className="text-xs font-bold uppercase tracking-[0.14em] text-orange-300">Founding customer package · first 5 coaching institutes</p>
+              <p className="text-xs font-bold uppercase tracking-[0.14em] text-[#C2410C]">Founding customer package · first 5 coaching institutes</p>
               <h2 className="font-display mt-3 text-2xl font-extrabold tracking-[-0.025em] sm:text-3xl">Move fee collection and daily administration into one system.</h2>
-              <p className="mt-3 max-w-2xl text-sm leading-6 text-white/75">Built for institutes managing 100–500 active students. Your first year includes spreadsheet migration, fee-plan configuration, staff setup and guided training—not just software access.</p>
+              <p className="mt-3 max-w-2xl text-sm leading-6 text-[#6B4A3A]">Built for institutes managing 100–500 active students. Your first year includes spreadsheet migration, fee-plan configuration, staff setup and guided training—not just software access.</p>
               <ul className="mt-5 grid gap-2 text-sm sm:grid-cols-2">
-                {["Up to 500 active students", "Admissions, fees, attendance and reports", "Student and prospect spreadsheet migration", "Two live staff-training sessions", "30-day guided launch", "Named onboarding contact"].map((item) => <li key={item} className="flex items-start gap-2"><CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-orange-300" />{item}</li>)}
+                {["Up to 500 active students", "Admissions, fees, attendance and reports", "Student and prospect spreadsheet migration", "Two live staff-training sessions", "30-day guided launch", "Named onboarding contact"].map((item) => <li key={item} className="flex items-start gap-2"><CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-[#EA580C]" />{item}</li>)}
               </ul>
             </div>
-            <div className="rounded-2xl bg-white p-5 text-[#1C1917] sm:p-6">
+            <div className="rounded-2xl border border-[#F2C7A7] bg-white/90 p-5 text-[#4A2718] shadow-sm sm:p-6">
               <p className="text-xs font-bold uppercase tracking-[0.1em] text-[#C2410C]">Founding annual price</p>
               <p className="font-display mt-2 text-4xl font-extrabold">₹24,999</p>
               <p className="text-sm text-[#5B6472]">for the first year · plus GST</p>
@@ -543,7 +543,7 @@ export default function Pricing() {
             { stage: "Tuition centre", plan: plans.find((plan) => plan.code === "basic")?.name ?? academyPricing.basic.name, reason: "Online fees, your branding and class recordings for up to 75 students." },
             { stage: "Growing academy", plan: "Pro", reason: "Add admissions, reports, payouts and WhatsApp for up to 250 students." },
             { stage: "Multi-batch institute", plan: "Growth", reason: "Larger teams, server recording, a 90-day archive and API access." },
-          ].map((item) => <div key={item.plan} className="rounded-2xl bg-white p-4"><p className="text-xs font-bold uppercase tracking-[0.08em] text-[#C2410C]">{item.stage}</p><p className="mt-1 font-display text-lg font-extrabold text-[#111]">Choose {item.plan}</p><p className="mt-1 text-sm leading-relaxed text-[#5B6472]">{item.reason}</p></div>)}
+          ].map((item) => <div key={item.plan} className="rounded-2xl bg-white p-4"><p className="text-xs font-bold uppercase tracking-[0.08em] text-[#C2410C]">{item.stage}</p><p className="mt-1 font-display text-lg font-extrabold text-[#4A2718]">Choose {item.plan}</p><p className="mt-1 text-sm leading-relaxed text-[#5B6472]">{item.reason}</p></div>)}
         </div>}
         <div className={cn("grid grid-cols-1 gap-5 md:grid-cols-2 lg:auto-rows-fr lg:items-stretch", lang !== "en" && HERO_OVERLAP, fourUp ? "xl:grid-cols-4" : visible.length >= 3 ? "lg:grid-cols-3" : "lg:grid-cols-2")}>
           {visible.map((plan) => {
@@ -602,19 +602,19 @@ export default function Pricing() {
           })}
         </div>
 
-        {/* Own brand: a wide strip under the self-service plans, since it is sold by quote, not signup. */}
-        <div className="mt-6 grid gap-6 rounded-3xl bg-[#111] p-7 text-white sm:p-9 lg:grid-cols-[1.2fr_1fr] lg:items-center">
+        {/* Own brand: a wide strip under the self-service plans, sold through a contact-first sales flow. */}
+        <div className="mt-6 grid gap-6 rounded-3xl border border-[#F0B98C] bg-gradient-to-br from-[#FFF7ED] via-[#FFF1E6] to-[#FFE4D1] p-7 text-[#4A2718] shadow-[0_24px_60px_-42px_rgba(154,52,18,.4)] sm:p-9 lg:grid-cols-[1.2fr_1fr] lg:items-center">
           <div>
-            <p className="flex items-center gap-2 text-xs font-bold uppercase tracking-[0.08em] text-orange-300 rtl:tracking-normal"><Building2 className="h-4 w-4" />{t.own.eyebrow}</p>
+            <p className="flex items-center gap-2 text-xs font-bold uppercase tracking-[0.08em] text-[#C2410C] rtl:tracking-normal"><Building2 className="h-4 w-4" />{t.own.eyebrow}</p>
             <h2 className="font-display mt-2 text-2xl font-extrabold tracking-[-0.02em] rtl:tracking-normal sm:text-3xl">{t.own.name}</h2>
-            <p className="mt-3 max-w-xl text-sm leading-relaxed text-white/75">{t.own.description}</p>
-            <p className="mt-4 text-sm"><span className="font-display text-xl font-extrabold">{t.own.price}</span> <span className="text-white/60">· {t.own.note}</span></p>
+            <p className="mt-3 max-w-xl text-sm leading-relaxed text-[#6B4A3A]">{t.own.description}</p>
+            <p className="mt-4 text-sm"><span className="font-display text-xl font-extrabold">{t.own.price}</span> <span className="text-[#7C5A49]">· {t.own.note}</span></p>
           </div>
           <div className="flex flex-col gap-5">
             <ul className="grid gap-2.5 sm:grid-cols-2 lg:grid-cols-1">
-              {t.own.features.map((f) => <li key={f} className="flex items-start gap-2.5 text-sm text-white/90"><CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-orange-300" />{f}</li>)}
+              {t.own.features.map((f) => <li key={f} className="flex items-start gap-2.5 text-sm text-[#5C3828]"><CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-[#EA580C]" />{f}</li>)}
             </ul>
-            <Link to="/get-started" className="inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-2xl bg-white px-6 py-3.5 text-sm font-bold uppercase text-[#111] transition-colors hover:bg-orange-50 sm:w-fit">
+            <Link to="/get-started?intent=enterprise&from=pricing-own-brand" onClick={() => trackMarketingEvent("sales_cta_clicked", "/pricing", "own-brand:contact")} className="inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-2xl bg-[#C2410C] px-6 py-3.5 text-sm font-bold uppercase text-white shadow-sm transition-colors hover:bg-[#9A3412] sm:w-fit">
               {t.own.cta} <ArrowRight className="h-4 w-4 rtl:-scale-x-100" />
             </Link>
           </div>
@@ -624,7 +624,7 @@ export default function Pricing() {
         <div className="mt-6 rounded-3xl border border-[#EFE3D7] bg-[#FFF8F2] p-7 sm:p-9">
           <div className="flex flex-col gap-2 sm:flex-row sm:items-end sm:justify-between">
             <div>
-              <h2 className="font-display text-xl font-extrabold text-[#111] sm:text-2xl">{t.addons.title}</h2>
+              <h2 className="font-display text-xl font-extrabold text-[#4A2718] sm:text-2xl">{t.addons.title}</h2>
               <p className="mt-1 max-w-xl text-sm leading-relaxed text-[#5B6472]">{t.addons.body}</p>
             </div>
             <a
@@ -640,7 +640,7 @@ export default function Pricing() {
           <ul className="mt-5 grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
             {t.addons.items.map((a) => (
               <li key={a.name} className="rounded-2xl bg-white p-4 ring-1 ring-[#EFE3D7]">
-                <p className="text-sm font-semibold text-[#111]">{a.name}</p>
+                <p className="text-sm font-semibold text-[#4A2718]">{a.name}</p>
                 <p className="mt-1 text-sm text-[#C2410C]">{a.price}</p>
               </li>
             ))}
@@ -658,7 +658,7 @@ export default function Pricing() {
                   <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-[#FFF3EA] text-[#EA580C]"><Icon className="h-5 w-5" /></span>
                   <span>
                     <span className="block text-xs font-bold text-[#C2410C]">{i + 1}</span>
-                    <span className="block font-display text-base font-extrabold text-[#111]">{step.title}</span>
+                    <span className="block font-display text-base font-extrabold text-[#4A2718]">{step.title}</span>
                     <span className="mt-1 block text-sm leading-relaxed text-[#5B6472]">{step.body}</span>
                   </span>
                 </li>
@@ -687,7 +687,7 @@ export default function Pricing() {
         </div>
 
         <div className="mx-auto mt-12 flex max-w-2xl flex-col items-center gap-3 rounded-2xl border border-[#EFE3D7] bg-[#FFF8F2] px-6 py-6 text-center">
-          <p className="font-display text-lg font-extrabold text-[#111] rtl:tracking-normal">{t.help.title}</p>
+          <p className="font-display text-lg font-extrabold text-[#4A2718] rtl:tracking-normal">{t.help.title}</p>
           <p className="text-sm text-[#5B6472]">{t.help.body}</p>
           <a
             href="https://wa.me/919344773231?text=Which%20Meet%20to%20Manage%20plan%20fits%20my%20academy%3F"

@@ -108,6 +108,7 @@ const PlatformPrivacy = lazy(() => import("@/features/marketing/PlatformPrivacy"
 const SecurityPage = lazy(() => import("@/features/marketing/SecurityPage"));
 const PricingCalculator = lazy(() => import("@/features/marketing/PricingCalculator"));
 const EnterprisePage = lazy(() => import("@/features/marketing/Enterprise"));
+const Affiliates = lazy(() => import("@/features/marketing/Affiliates"));
 
 const AdminDashboard = lazy(() => import("@/features/admin/Dashboard"));
 const AdminOperationsHub = lazy(() => import("@/features/admin/OperationsHub"));
@@ -227,6 +228,8 @@ const AdmissionDemoTeacherAssignment = lazy(() => import("@/features/admission/D
 const AdmissionDemoFeedback = lazy(() => import("@/features/admission/DemoFeedback"));
 const AdmissionLeads = lazy(() => import("@/features/admission/Leads"));
 const AdmissionPayments = lazy(() => import("@/features/admission/Payments"));
+const AdmissionsAutopilot = lazy(() => import("@/features/admission/AdmissionsAutopilot"));
+const FeeRecovery = lazy(() => import("@/features/admission/FeeRecovery"));
 const AdmissionConversion = lazy(() => import("@/features/admission/Conversion"));
 const AdmissionReports = lazy(() => import("@/features/admission/Reports"));
 
@@ -320,6 +323,7 @@ export default function App() {
             <Route path="/legal/terms" element={<MarketingTranslationLayer><PlatformTerms /></MarketingTranslationLayer>} />
             <Route path="/pricing-calculator" element={<MarketingTranslationLayer><PricingCalculator /></MarketingTranslationLayer>} />
             <Route path="/enterprise" element={<MarketingTranslationLayer><EnterprisePage /></MarketingTranslationLayer>} />
+            <Route path="/affiliates" element={<MarketingTranslationLayer><Affiliates /></MarketingTranslationLayer>} />
             <Route path="/login" element={<Login />} />
             <Route path="/demo-login" element={<Login mode="demo" />} />
             {/* Desktop app only: these screens render NotFound unless window.desktop exists (Electron preload).

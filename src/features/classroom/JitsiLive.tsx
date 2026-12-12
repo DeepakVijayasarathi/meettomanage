@@ -3070,7 +3070,7 @@ export default function JitsiLive({
               // re-parented, so the call doesn't reconnect.
               boardMaximized &&
                 cn(
-                  "fixed bottom-4 right-4 z-50 min-h-0 flex-none ring-2 ring-primary/60 transition-[width,height] duration-200",
+                  "fixed bottom-4 right-4 z-50 min-h-0 flex-none transition-[width,height] duration-200",
                   // Below roughly 320px tall Jitsi drops every participant tile and shows only its control
                   // bar (confirmed on a phone: a blank dark box with mic/camera buttons and no faces), so
                   // there is no useful "small" size -- only normal (enough for a few faces) and large. To

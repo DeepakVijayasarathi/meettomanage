@@ -1,7 +1,7 @@
 import { MarketingLogo } from "./MarketingLogo";
 import { useEffect, useRef, useState } from "react";
 import { Link, useLocation } from "react-router-dom";
-import { ArrowRight, CalendarClock, Menu, X } from "lucide-react";
+import { ArrowRight, CalendarClock, CirclePlay, Menu, X } from "lucide-react";
 import { LanguageToggle } from "@/components/LanguageToggle";
 import { useLang } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
@@ -106,7 +106,7 @@ export function MarketingNav({ home = false, hideMobileSalesBar = false }: { hom
         <div className="flex items-center gap-2">
           <span aria-hidden="true" className="me-3 hidden h-8 w-px bg-[#EBD9C8] xl:block" />
           <LanguageToggle className="hidden sm:inline-flex" />
-          <Link to="/demo-login" className="nav-live-demo whitespace-nowrap rounded-full border border-[#E8C8AD] px-4 py-2 text-sm font-semibold text-[#9A3412] hover:bg-[#FFF6EE]">{c.nav.liveDemo}</Link>
+          <Link to="/demo-login" aria-label={lang === "ar" ? "شاهد المنتج مباشرة دون تسجيل" : "See the product working — no sign-up"} onClick={() => trackMarketingEvent("sales_cta_clicked", location.pathname, "header:live-demo")} className="nav-live-demo live-demo-cta relative items-center gap-2 overflow-hidden whitespace-nowrap rounded-full border-2 border-[#EA580C] bg-[#FFF1E6] px-4 py-2 text-sm font-extrabold text-[#9A3412] shadow-[0_8px_22px_-12px_rgba(194,65,12,.8)] transition-[transform,background-color,box-shadow] hover:-translate-y-0.5 hover:bg-[#FFE4D1] hover:shadow-[0_12px_28px_-12px_rgba(194,65,12,.75)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#C2410C]"><span className="live-demo-dot relative flex h-6 w-6 items-center justify-center rounded-full bg-[#C2410C] text-white"><CirclePlay className="h-3.5 w-3.5" /></span><span className="live-demo-label relative">{lang === "ar" ? "شاهده مباشرة" : "See it live"}</span></Link>
           <Link to="/login" onClick={() => trackMarketingEvent("signin_clicked")} className="hidden whitespace-nowrap px-3 py-2 text-sm font-semibold text-[#1C1917] hover:text-[#C2410C] sm:inline-flex">{c.nav.signIn}</Link>
           <Link to={bookingPath} className={cn(BTN_PRIMARY, "hidden whitespace-nowrap !rounded-full bg-gradient-to-r from-[#EA580C] to-[#C2410C] shadow-[0_12px_24px_-12px_rgba(194,65,12,0.8)] hover:from-[#C2410C] hover:to-[#9A3412] sm:inline-flex")}>
             {lang === "ar" ? "احجز عرضاً مجانياً" : "Book free demo"} <ArrowRight className="h-4 w-4 rtl:-scale-x-100" />
@@ -160,7 +160,7 @@ export function MarketingNav({ home = false, hideMobileSalesBar = false }: { hom
               <Link to={callPath} className="inline-flex min-h-[48px] w-full items-center justify-center gap-2 rounded-2xl border border-[#E8C8AD] text-sm font-bold text-[#9A3412] hover:bg-[#FFF6EE]" onClick={() => setOpen(false)}>
                 <CalendarClock className="h-4 w-4" />{lang === "ar" ? "حدد موعد مكالمة" : "Schedule a call"}
               </Link>
-              <Link to="/demo-login" className="inline-flex min-h-[48px] w-full items-center justify-center rounded-2xl border border-[#E8C8AD] text-sm font-bold text-[#9A3412] hover:bg-[#FFF6EE]" onClick={() => setOpen(false)}>{c.nav.liveDemo}</Link>
+              <Link to="/demo-login" className="inline-flex min-h-[48px] w-full items-center justify-center gap-2 rounded-2xl border-2 border-[#EA580C] bg-[#FFF1E6] text-sm font-extrabold text-[#9A3412] hover:bg-[#FFE4D1]" onClick={() => { trackMarketingEvent("sales_cta_clicked", location.pathname, "mobile-menu:live-demo"); setOpen(false); }}><CirclePlay className="h-5 w-5" />{c.nav.liveDemo}</Link>
               <div className="flex items-center gap-3">
                 <Link to="/login" className="inline-flex min-h-[48px] flex-1 items-center justify-center rounded-2xl border border-[#D9C9BA] text-sm font-bold text-[#1C1917] hover:bg-[#FFF6EE]" onClick={() => { trackMarketingEvent("signin_clicked"); setOpen(false); }}>{c.nav.signIn}</Link>
                 <LanguageToggle className="sm:hidden" />

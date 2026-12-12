@@ -68,7 +68,7 @@ export function AdminOperationsShowcase() {
   const active = GROUPS.find((group) => group.id === activeId) ?? GROUPS[0];
 
   return (
-    <section aria-labelledby="operations-suite-heading" className="relative overflow-hidden border-y border-[#F0DDCC] bg-[#FFF8F3] py-[clamp(64px,7vw,104px)] text-[#1C1917]">
+    <section aria-labelledby="operations-suite-heading" className="relative overflow-hidden border-y border-[#F0DDCC] bg-[#FFF8F3] py-[clamp(64px,7vw,104px)] text-[#3B2418]">
       <div aria-hidden="true" className="absolute -start-32 top-0 h-96 w-96 rounded-full bg-[#FED7AA]/55 blur-3xl" />
       <div aria-hidden="true" className="absolute -end-36 bottom-0 h-96 w-96 rounded-full bg-[#FFEDD5]/75 blur-3xl" />
       <div className="relative mx-auto max-w-[1200px] px-5">
@@ -92,13 +92,13 @@ export function AdminOperationsShowcase() {
             <div role="tablist" aria-label="Admin feature categories" className="space-y-2">
               {GROUPS.map((group, index) => {
                 const selected = group.id === active.id;
-                return <button key={group.id} type="button" role="tab" aria-selected={selected} aria-controls={`operations-panel-${group.id}`} onClick={() => setActiveId(group.id)} className={cn("w-full rounded-2xl border px-4 py-4 text-start transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F97316]", selected ? "border-[#F4B98C] bg-[#FFF3EA] text-[#1C1917] shadow-sm" : "border-transparent text-[#57534E] hover:border-[#EFE3D7] hover:bg-[#FFFAF6] hover:text-[#1C1917]")}>
+                return <button key={group.id} type="button" role="tab" aria-selected={selected} aria-controls={`operations-panel-${group.id}`} onClick={() => setActiveId(group.id)} className={cn("w-full rounded-2xl border px-4 py-4 text-start transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F97316]", selected ? "border-[#F4B98C] bg-[#FFF3EA] text-[#3B2418] shadow-sm" : "border-transparent text-[#6B4A3A] hover:border-[#EFE3D7] hover:bg-[#FFFAF6] hover:text-[#3B2418]")}>
                   <span className={cn("text-[10px] font-black uppercase tracking-[0.14em]", selected ? "text-[#C2410C]" : "text-[#A8A29E]")}>0{index + 1}</span>
                   <span className="mt-1 block font-display text-base font-extrabold">{group.label}</span>
                 </button>;
               })}
             </div>
-            <div className="mt-3 rounded-2xl bg-[#C2410C] p-5">
+            <div className="mt-3 rounded-2xl bg-[#C2410C] p-5 text-[#FFF7ED]">
               <p className="text-xs font-black uppercase tracking-[0.12em] text-orange-100">Designed for</p>
               <p className="mt-2 font-display text-xl font-extrabold">Coaching institutes with 100–500 students</p>
               <p className="mt-2 text-sm leading-relaxed text-orange-100">Migration, setup and team training can be included in your rollout plan.</p>
@@ -114,7 +114,7 @@ export function AdminOperationsShowcase() {
             <div className="mt-6 grid gap-4 sm:grid-cols-2">
               {active.features.map(({ icon: Icon, title, body, signal }) => <article key={title} className="group relative min-h-[218px] overflow-hidden rounded-3xl border border-[#EFE3D7] bg-[#FFFCF9] p-5 transition-all duration-300 hover:-translate-y-1 hover:border-[#F4B98C] hover:bg-white hover:shadow-[0_20px_45px_-32px_rgba(194,65,12,.55)] sm:p-6">
                 <div aria-hidden="true" className="absolute -end-10 -top-12 h-32 w-32 rounded-full bg-[#FFEDD5] blur-2xl transition-colors group-hover:bg-[#FED7AA]" />
-                <div className="relative"><span className="flex h-11 w-11 items-center justify-center rounded-2xl bg-[#C2410C] text-white shadow-lg shadow-orange-900/15"><Icon className="h-5 w-5" /></span><h3 className="font-display mt-5 text-xl font-extrabold text-[#1C1917]">{title}</h3><p className="mt-2 text-sm leading-relaxed text-[#57534E]">{body}</p><p className="mt-5 inline-flex items-center gap-2 text-[11px] font-extrabold uppercase tracking-[0.08em] text-[#9A3412]"><span className="h-1.5 w-1.5 rounded-full bg-[#EA580C]" />{signal}</p></div>
+                <div className="relative"><span className="flex h-11 w-11 items-center justify-center rounded-2xl bg-[#C2410C] text-white shadow-lg shadow-orange-900/15"><Icon className="h-5 w-5" /></span><h3 className="font-display mt-5 text-xl font-extrabold text-[#3B2418]">{title}</h3><p className="mt-2 text-sm leading-relaxed text-[#6B4A3A]">{body}</p><p className="mt-5 inline-flex items-center gap-2 text-[11px] font-extrabold uppercase tracking-[0.08em] text-[#9A3412]"><span className="h-1.5 w-1.5 rounded-full bg-[#EA580C]" />{signal}</p></div>
               </article>)}
             </div>
             </div>
@@ -122,7 +122,7 @@ export function AdminOperationsShowcase() {
         </div>
 
         <Reveal delay={160} className="mt-8 flex flex-col gap-4 rounded-[28px] border border-[#EBCFB7] bg-white p-5 shadow-[0_20px_55px_-42px_rgba(120,53,15,.55)] sm:flex-row sm:items-center sm:justify-between sm:p-7">
-          <div><p className="font-display text-xl font-extrabold text-[#1C1917]">Bring one real admin problem to the walkthrough.</p><p className="mt-1 text-sm text-[#57534E]">We will map the workflow using your institute size and operating process.</p></div>
+          <div><p className="font-display text-xl font-extrabold text-[#3B2418]">Bring one real admin problem to the walkthrough.</p><p className="mt-1 text-sm text-[#6B4A3A]">We will map the workflow using your institute size and operating process.</p></div>
           <div className="flex flex-col gap-3 sm:flex-row"><Link to="/demo-login" className="inline-flex min-h-12 items-center justify-center rounded-full border border-[#E8C8AD] bg-white px-6 text-sm font-bold text-[#9A3412] transition-colors hover:bg-[#FFF3EA]">Explore live product</Link><Link to="/get-started?intent=operations-hub" className={cn(BTN_PRIMARY, "min-h-12 justify-center !rounded-full px-7")} onClick={() => trackMarketingEvent("sales_cta_clicked", "/", "operations-hub:demo")}>Book a tailored walkthrough <ArrowRight className="h-4 w-4" /></Link></div>
         </Reveal>
       </div>

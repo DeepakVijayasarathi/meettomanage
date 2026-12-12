@@ -671,7 +671,7 @@ export default function NativeStage({ api, mode, canShareScreen, onLeave, hideLe
 
   return (
     <TooltipProvider delayDuration={200}>
-      <div className="relative flex h-full w-full flex-col bg-call-bg text-call-ink">
+      <div className="native-call-stage relative flex h-full w-full flex-col bg-call-bg text-call-ink">
         <RemoteAudio participants={s.participants} speakerId={s.speakerId} onBlocked={setAudioBlocked} />
 
         <div className="relative flex min-h-0 flex-1">
@@ -757,7 +757,7 @@ export default function NativeStage({ api, mode, canShareScreen, onLeave, hideLe
               </p>
             )}
             {s.deviceError && joined && !s.reconnecting && (
-              <p className="absolute left-1/2 top-3 z-20 -translate-x-1/2 rounded-full bg-call-surface px-4 py-2 text-xs text-call-ink/80 shadow-lg">{s.deviceError}</p>
+              <p className="absolute left-1/2 top-3 z-20 w-max max-w-[calc(100%-6rem)] -translate-x-1/2 rounded-2xl bg-call-surface px-4 py-2 text-center text-xs leading-4 text-call-ink/80 shadow-lg">{s.deviceError}</p>
             )}
 
             {/* Floating reactions, Meet-style: rise from the bottom-left and fade. */}
@@ -928,13 +928,13 @@ export default function NativeStage({ api, mode, canShareScreen, onLeave, hideLe
         </div>
 
         {/* Control bar: clock and class on the left, call controls in the middle, panels on the right. */}
-        <div className="flex h-[72px] shrink-0 items-center justify-center gap-2 px-2 pb-[env(safe-area-inset-bottom)] sm:grid sm:grid-cols-[1fr_auto_1fr] sm:px-4">
-          <div className="hidden min-w-0 items-center gap-3 text-sm md:flex">
+        <div className="native-call-controls flex h-[72px] min-w-0 shrink-0 items-center justify-center gap-2 px-2 pb-[env(safe-area-inset-bottom)]">
+          <div className="native-call-left-controls hidden min-w-0 items-center gap-3 text-sm">
             <span className="font-medium tabular-nums">{clock}</span>
             {title && <><span className="h-4 w-px bg-call-ink/20" /><span className="truncate text-call-ink/80">{title}</span></>}
             {(s.recording || s.localRecording || s.participants.some((p) => p.recordingLocally)) && <span className="flex items-center gap-1.5 rounded-full bg-call-danger/10 px-2 py-0.5 text-xs font-medium text-call-danger-ink"><span className="h-2 w-2 animate-pulse rounded-full bg-call-danger" /> REC</span>}
           </div>
-          <div className="col-start-2 flex items-center justify-center gap-2 sm:gap-2.5">
+          <div className="native-call-primary-controls col-start-2 flex min-w-0 max-w-full items-center justify-start gap-2 overflow-x-auto px-1 no-scrollbar">
             <ControlButton label={local?.audioMuted ? "Turn on microphone" : "Turn off microphone"} shortcut={`${MOD}+D`} state={local?.audioMuted ? "off" : "default"} onClick={() => api.executeCommand("toggleAudio")} disabled={!joined}>
               {local?.audioMuted ? <MicOff className="h-5 w-5" /> : <Mic className="h-5 w-5" />}
             </ControlButton>
@@ -986,13 +986,13 @@ export default function NativeStage({ api, mode, canShareScreen, onLeave, hideLe
                 <TooltipContent side="top" className="[@media(hover:none)]:hidden">More options</TooltipContent>
               </Tooltip>
               <DropdownMenuContent side="top" align="center" className="w-60">
-                <DropdownMenuItem className="sm:hidden" onClick={() => setPanel("people")}>
+                <DropdownMenuItem className="native-call-compact-menu-item" onClick={() => setPanel("people")}>
                   <Users /> People ({peopleCount}){isModerator && s.knocking.length > 0 && <span className="ml-auto text-xs font-medium text-brand-orange-ink">{s.knocking.length} waiting</span>}
                 </DropdownMenuItem>
-                <DropdownMenuItem className="sm:hidden" onClick={() => setPanel("chat")}>
+                <DropdownMenuItem className="native-call-compact-menu-item" onClick={() => setPanel("chat")}>
                   <MessageSquare /> Chat{unread > 0 && <span className="ml-auto text-xs font-medium text-brand-orange-ink">{unread} new</span>}
                 </DropdownMenuItem>
-                <DropdownMenuSeparator className="sm:hidden" />
+                <DropdownMenuSeparator className="native-call-compact-menu-item" />
                 <DropdownMenuItem onClick={() => setLayoutOpen(true)}><LayoutGrid /> Change layout</DropdownMenuItem>
                 <DropdownMenuItem onClick={() => setPrefs({ hideSelf: !prefs.hideSelf })}><EyeOff /> {prefs.hideSelf ? "Show me in the grid" : "Move me to the corner"}</DropdownMenuItem>
                 <DropdownMenuItem onClick={() => setSettingsOpen(true)}><Settings /> Settings</DropdownMenuItem>
@@ -1015,7 +1015,7 @@ export default function NativeStage({ api, mode, canShareScreen, onLeave, hideLe
               </Tooltip>
             )}
           </div>
-          <div className="col-start-3 hidden items-center justify-end gap-1 sm:flex">
+          <div className="native-call-side-controls col-start-3 hidden items-center justify-end gap-1">
             <ControlButton label="People" shortcut={`${MOD}+Alt+P`} state={panel === "people" ? "on" : "default"} onClick={() => setPanel((p) => (p === "people" ? null : "people"))} disabled={!joined} badge={isModerator && s.knocking.length ? s.knocking.length : undefined}>
               <Users className="h-5 w-5" />
             </ControlButton>

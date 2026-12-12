@@ -1,0 +1,11 @@
+Children's March Theme
+Creator: Cleyton Kauffman
+Source: https://opengameart.org/content/childrens-march-theme
+License: CC0 1.0 Universal (Public Domain Dedication)
+License text: https://creativecommons.org/publicdomain/zero/1.0/
+
+The source lists this as a seamless children's/casual-game loop and provides
+WAV, MP3 and OGG versions. This application uses the OGG version.
+
+Attribution is not required under CC0. Source and creator details are retained
+here for provenance.

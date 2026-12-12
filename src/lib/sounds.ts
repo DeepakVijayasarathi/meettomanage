@@ -7,7 +7,9 @@ let context: AudioContext | null = null;
 
 function getContext(): AudioContext | null {
   try {
-    context ??= new AudioContext();
+    const AudioContextClass = window.AudioContext ?? (window as typeof window & { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
+    if (!AudioContextClass) return null;
+    context ??= new AudioContextClass();
     if (context.state === "suspended") void context.resume();
     return context;
   } catch {
@@ -208,9 +210,100 @@ export function primeAudioUnlock(): () => void {
   const unlock = () => {
     if (unlocked) return;
     const ctx = getContext();
-    if (ctx && ctx.state !== "suspended") unlocked = true;
+    if (!ctx) return;
+    if (ctx.state === "running") unlocked = true;
+    else void ctx.resume().then(() => { unlocked = ctx.state === "running"; }).catch(() => undefined);
   };
   const events: Array<keyof WindowEventMap> = ["pointerdown", "keydown", "touchstart"];
   events.forEach((event) => window.addEventListener(event, unlock, { passive: true }));
   return () => events.forEach((event) => window.removeEventListener(event, unlock));
+}
+
+let gameMusicTimer: number | null = null;
+let gameMusicGain: GainNode | null = null;
+
+/**
+ * Gentle, low-volume background melody for child learning games. It only starts after
+ * a user gesture has unlocked WebAudio and returns a cleanup function for route/game changes.
+ */
+function startSynthGameMusic(): () => void {
+  const ctx = getContext();
+  if (!ctx) return () => undefined;
+  if (gameMusicTimer !== null) window.clearInterval(gameMusicTimer);
+  try { gameMusicGain?.disconnect(); } catch { /* already disconnected */ }
+  const master = ctx.createGain();
+  master.gain.value = 0.06;
+  master.connect(ctx.destination);
+  gameMusicGain = master;
+  let stopped = false;
+  const notes = [261.63, 329.63, 392, 329.63, 293.66, 349.23, 440, 349.23];
+  const schedule = () => {
+    const start = ctx.currentTime + 0.04;
+    notes.forEach((frequency, index) => {
+      const oscillator = ctx.createOscillator();
+      const envelope = ctx.createGain();
+      oscillator.type = "sine";
+      oscillator.frequency.value = frequency;
+      envelope.gain.setValueAtTime(0.0001, start + index * 0.48);
+      envelope.gain.exponentialRampToValueAtTime(0.7, start + index * 0.48 + 0.03);
+      envelope.gain.exponentialRampToValueAtTime(0.0001, start + index * 0.48 + 0.38);
+      oscillator.connect(envelope).connect(master);
+      oscillator.start(start + index * 0.48);
+      oscillator.stop(start + index * 0.48 + 0.42);
+    });
+  };
+  const begin = () => {
+    if (stopped) return;
+    schedule();
+    gameMusicTimer = window.setInterval(schedule, 4200);
+  };
+  if (ctx.state === "running") begin();
+  else void ctx.resume().then(begin).catch(() => undefined);
+  return () => {
+    stopped = true;
+    if (gameMusicTimer !== null) window.clearInterval(gameMusicTimer);
+    gameMusicTimer = null;
+    try {
+      master.gain.setValueAtTime(Math.max(master.gain.value, 0.0001), ctx.currentTime);
+      master.gain.exponentialRampToValueAtTime(0.0001, ctx.currentTime + 0.18);
+      window.setTimeout(() => master.disconnect(), 220);
+    } catch { master.disconnect(); }
+    if (gameMusicGain === master) gameMusicGain = null;
+  };
+}
+
+let gameMusicAudio: HTMLAudioElement | null = null;
+
+/**
+ * Plays the bundled CC0 children's game loop. Keeping the file in the app makes
+ * playback reliable in classrooms and avoids depending on a third-party API.
+ * The lightweight synthesized melody remains a fallback for unsupported codecs
+ * or a failed asset request.
+ */
+export function startGameMusic(): () => void {
+  if (typeof Audio === "undefined") return startSynthGameMusic();
+
+  gameMusicAudio?.pause();
+  const audio = new Audio("/audio/childrens-march-theme.ogg");
+  audio.loop = true;
+  audio.preload = "auto";
+  audio.volume = 0.13;
+  gameMusicAudio = audio;
+
+  let stopped = false;
+  let stopFallback: (() => void) | null = null;
+  const useFallback = () => {
+    if (!stopped && !stopFallback) stopFallback = startSynthGameMusic();
+  };
+  audio.addEventListener("error", useFallback, { once: true });
+  void audio.play().catch(useFallback);
+
+  return () => {
+    stopped = true;
+    audio.pause();
+    audio.currentTime = 0;
+    audio.removeEventListener("error", useFallback);
+    if (gameMusicAudio === audio) gameMusicAudio = null;
+    stopFallback?.();
+  };
 }

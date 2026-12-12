@@ -1,7 +1,7 @@
 import { lazy, Suspense, useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import { Helmet } from "react-helmet-async";
-import { ArrowRight, AudioLines, BarChart3, Bell, Smartphone, Tag, Video, BookOpenText, UserRound, Mail, MessageSquare, Calculator, CheckCircle2, ChevronDown, Code2, CreditCard, GraduationCap, Languages, ListChecks, Lock, Mic, ShieldCheck, Sparkles, Users, CalendarCheck2, IndianRupee, Upload, BrainCircuit, type LucideIcon } from "lucide-react";
+import { ArrowRight, BarChart3, Bell, Smartphone, Tag, Video, BookOpenText, UserRound, Mail, MessageSquare, Calculator, CheckCircle2, ChevronDown, CirclePlay, Code2, CreditCard, GraduationCap, Languages, ListChecks, Lock, Mic, ShieldCheck, Sparkles, Users, CalendarCheck2, IndianRupee, Upload, type LucideIcon } from "lucide-react";
 import { Seo } from "@/components/Seo";
 import { saasPublic } from "@/api/saas";
 import { apiEnabled } from "@/lib/api";
@@ -217,7 +217,7 @@ export default function MarketingHome() {
                   <Link to="/signup?plan=free" onClick={() => trackMarketingEvent("sales_cta_clicked", "/", "sales-intent:free")} className="inline-flex min-h-11 items-center gap-2 rounded-full border border-[#E8C8AD] bg-white px-5 text-sm font-bold text-[#9A3412] transition-colors hover:bg-[#FFF3EA] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#C2410C]"><Sparkles aria-hidden="true" className="h-4 w-4" />{c.hero.startFree}</Link>
                   <Link to="/get-started?intent=migration&from=home-hero" onClick={() => trackMarketingEvent("sales_cta_clicked", "/", "sales-intent:migration")} className="inline-flex min-h-11 items-center gap-2 rounded-full border border-[#E8C8AD] bg-white px-5 text-sm font-bold text-[#9A3412] transition-colors hover:bg-[#FFF3EA] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#C2410C]"><Upload aria-hidden="true" className="h-4 w-4" />{c.hero.migrate}</Link>
                 </div>
-                <Link to="/demo-login" className="mt-3 inline-flex items-center gap-1.5 text-sm font-semibold text-[#9A3412] underline-offset-4 hover:underline">{c.hero.liveDemo} <ArrowRight className="h-3.5 w-3.5 rtl:-scale-x-100" /></Link>
+                <Link to="/demo-login" onClick={() => trackMarketingEvent("sales_cta_clicked", "/", "hero:live-demo")} className="mt-3 inline-flex min-h-11 items-center gap-2 rounded-full border-2 border-[#EA580C] bg-[#FFF1E6] px-5 text-sm font-extrabold text-[#9A3412] shadow-sm transition-all hover:-translate-y-0.5 hover:bg-[#FFE4D1]"><CirclePlay className="h-4 w-4" />{lang === "ar" ? "شاهد المنتج مباشرة — دون تسجيل" : "See it working — no sign-up"}</Link>
               </div>
 
               <ul className="mx-fade-up mt-7 grid gap-x-5 gap-y-3 border-t border-[#EBD9CA] pt-5 text-xs font-medium text-[#57534E] sm:grid-cols-2" style={{ animationDelay: "0.85s" }}>
@@ -251,6 +251,10 @@ export default function MarketingHome() {
                 </a>
               </div>
             </div>
+
+            <Reveal className="mt-10 overflow-hidden rounded-[28px] border border-[#EBCFB7] bg-white shadow-[0_28px_70px_-42px_rgba(154,52,18,.45)]">
+              <img src="/marketing/connected-academy-team-real.png" alt="Coaching institute operations team reviewing live classes, attendance, admissions and fee collection in one platform" width="1774" height="887" loading="lazy" decoding="async" className="block h-auto w-full" />
+            </Reveal>
 
             <div className="mt-12 grid gap-4 md:grid-cols-3">
               <Link to="/solutions/live-class-software-for-institutes" className="group rounded-2xl border border-[#EFE3D7] bg-white p-6 shadow-[0_18px_40px_-30px_rgba(194,65,12,0.45)] transition-all hover:-translate-y-1 hover:border-[#F4B98C]">
@@ -312,7 +316,6 @@ export default function MarketingHome() {
                     <p className="mt-2 text-[15px] font-medium leading-relaxed text-[#57534E]">{step.detail}</p>
                     <p className="mt-4 inline-flex items-center gap-2 text-xs font-bold uppercase tracking-[0.08em] text-[#9A3412]"><CheckCircle2 className="h-4 w-4 text-[#EA580C]" />{step.note}</p>
                   </div>
-                  {index < JOURNEY.length - 1 && <span aria-hidden="true" className="absolute bottom-0 start-0 h-1 w-full origin-left scale-x-0 bg-gradient-to-r from-[#FB923C] to-[#C2410C] transition-transform duration-700 group-hover:scale-x-100" />}
                 </Reveal>;
               })}
             </ol>
@@ -327,24 +330,18 @@ export default function MarketingHome() {
         {lang === "en" && <section aria-labelledby="owner-briefing-heading" className="relative overflow-hidden bg-white py-[clamp(56px,6vw,96px)]">
           <div aria-hidden="true" className="absolute -end-32 top-12 h-96 w-96 rounded-full bg-[#FFF0E3] blur-3xl" />
           <div className="relative mx-auto grid max-w-[1200px] gap-10 px-5 lg:grid-cols-[0.9fr_1.1fr] lg:items-center">
-            <Reveal><p className={EYEBROW}>New · AI operations suite</p><h2 id="owner-briefing-heading" className={cn(H2, "mt-4")}>Run your academy by voice. Decide with live data.</h2><p className="mt-5 text-lg leading-relaxed text-[#57534E]">Aira gives owners a faster way to navigate operations, understand risks and build reports. Ask naturally, hear a response in your preferred language and keep every high-impact action under human control.</p>
+            <Reveal><p className={EYEBROW}>New · AI operations suite</p><h2 id="owner-briefing-heading" className={cn(H2, "mt-4 text-[#4A2718]")}>Run your academy by voice. Decide with live data.</h2><p className="mt-5 text-lg leading-relaxed text-[#6B4A3A]">Aira gives owners a faster way to navigate operations, understand risks and build reports. Ask naturally, hear a response in your preferred language and keep every high-impact action under human control.</p>
               <div className="mt-7 grid gap-3 sm:grid-cols-2">{[
                 { icon: Mic, title: "Multilingual voice agent", body: "Speak or type with 16 language and locale options." },
                 { icon: ListChecks, title: "Daily action board", body: "Prioritised actions grounded in academy records." },
                 { icon: BarChart3, title: "Dynamic report builder", body: "Filter, visualise, save, share and export views." },
                 { icon: ShieldCheck, title: "Human confirmation", body: "Sensitive record changes never run by voice." },
-              ].map(({ icon: Icon, title, body }) => <div key={title} className="flex gap-3 rounded-2xl border border-[#EFE3D7] bg-[#FFFCF9] p-4"><span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#FFF0E3] text-[#C2410C]"><Icon className="h-5 w-5" /></span><div><h3 className="text-sm font-extrabold text-[#292524]">{title}</h3><p className="mt-1 text-xs leading-relaxed text-[#6B625B]">{body}</p></div></div>)}</div>
+              ].map(({ icon: Icon, title, body }, index) => <div key={title} className="aira-feature-card flex gap-3 rounded-2xl border border-[#EFE3D7] bg-[#FFFCF9] p-4" style={{ animationDelay: `${index * 140}ms` }}><span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#FFF0E3] text-[#C2410C]"><Icon className="h-5 w-5" /></span><div><h3 className="text-sm font-extrabold text-[#4A2718]">{title}</h3><p className="mt-1 text-xs leading-relaxed text-[#6B625B]">{body}</p></div></div>)}</div>
               <div className="mt-7 flex flex-wrap items-center gap-4"><Link to="/get-started?intent=ai-voice-agent" className={BTN_PRIMARY} onClick={() => trackMarketingEvent("sales_cta_clicked", "/", "ai-suite:demo")}>See Aira in a demo <ArrowRight className="h-4 w-4" /></Link><Link to="/demo-login" className="text-sm font-bold text-[#9A3412] underline-offset-4 hover:underline">Explore the live product</Link></div>
               <p className="mt-4 text-xs leading-relaxed text-[#78716C]">Natural voice availability depends on the browser and device. AI recommendations use available academy records and should be reviewed before acting.</p>
             </Reveal>
-            <Reveal delay={120} className="rounded-[30px] border border-[#EBCFB7] bg-gradient-to-br from-[#FFF3EA] via-[#FFF9F5] to-white p-4 shadow-[0_35px_90px_-45px_rgba(194,65,12,.65)] sm:p-6">
-              <div className="overflow-hidden rounded-[24px] border border-[#EBD9CA] bg-white shadow-sm">
-                <div className="flex items-center justify-between border-b border-[#EFE3D7] bg-[#FFFAF6] px-5 py-4"><div className="flex items-center gap-3"><span className="flex h-10 w-10 items-center justify-center rounded-2xl bg-[#C2410C] text-white shadow-lg shadow-orange-900/15"><BrainCircuit className="h-5 w-5" /></span><div><p className="font-display font-extrabold">Aira · Admin Voice Agent</p><p className="flex items-center gap-1.5 text-[11px] font-semibold text-[#15803D]"><span className="h-1.5 w-1.5 rounded-full bg-[#22C55E]" />Ready for live analysis</p></div></div><span className="hidden rounded-full border border-[#E8C8AD] bg-white px-3 py-1 text-[10px] font-bold text-[#9A3412] sm:block">16 language options</span></div>
-                <div className="p-5 sm:p-7"><div className="flex flex-col items-center rounded-3xl border border-[#F1D5BE] bg-gradient-to-b from-[#FFF3EA] to-white px-5 py-6 text-center"><span className="relative flex h-24 w-24 items-center justify-center"><span className="absolute inset-0 animate-pulse rounded-full bg-[#FED7AA]" /><span className="absolute inset-2 rounded-full bg-gradient-to-br from-[#F97316] to-[#C2410C] shadow-xl shadow-orange-900/20" /><Mic className="relative h-8 w-8 text-white" /></span><p className="mt-3 font-display text-lg font-extrabold">What needs my attention today?</p><p className="mt-1 text-xs text-[#6B625B]">Aira reviews collections, students, classes and data gaps.</p><div className="mt-4 flex h-5 items-center gap-1" aria-hidden="true">{[9, 17, 12, 20, 14, 18, 10].map((height, index) => <span key={index} className="w-1 rounded-full bg-[#EA580C]" style={{ height }} />)}</div></div>
-                  <div className="mt-4 rounded-2xl border border-[#F1D5BE] bg-[#FFFCF9] p-4"><div className="flex items-center gap-2 text-[11px] font-extrabold uppercase tracking-wider text-[#9A3412]"><AudioLines className="h-4 w-4" />Grounded response</div><p className="mt-2 text-sm leading-relaxed text-[#44403C]">Your daily plan is ready. Review overdue collections first, then check students with declining attendance.</p></div>
-                  <div className="mt-4 grid gap-2 sm:grid-cols-3">{["Open billing", "Build attendance report", "Show today's priorities"].map((item) => <span key={item} className="rounded-xl border border-[#EFE3D7] bg-white px-3 py-2.5 text-center text-[11px] font-bold text-[#57534E]">{item}</span>)}</div>
-                </div>
-              </div>
+            <Reveal delay={120} className="aira-console overflow-hidden rounded-[30px] border border-[#EBCFB7] bg-[#FFF3EA] shadow-[0_35px_90px_-45px_rgba(194,65,12,.65)]">
+              <img src="/marketing/aira-ai-operations-interface.png" alt="Aira AI voice operations interface showing academy alerts, fees, attendance, schedules and reports" width="1122" height="1402" loading="lazy" decoding="async" className="block h-auto w-full" />
             </Reveal>
           </div>
         </section>}
@@ -714,11 +711,11 @@ export default function MarketingHome() {
             <p className="mt-5 text-lg leading-relaxed text-white">{c.cta.sub}</p>
             <div className="mt-9 flex flex-wrap items-center justify-center gap-3">
               <Link to="/get-started" className="inline-flex items-center justify-center gap-2 rounded-xl bg-white px-7 py-4 text-[15px] font-bold text-[#9A3412] transition-colors hover:bg-[#FFF3EA] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-white" onClick={() => trackMarketingEvent("sales_cta_clicked", "/", "home:bottom:demo")}>{c.cta.demo} <ArrowRight className="h-4 w-4 rtl:-scale-x-100" /></Link>
+              <Link to="/demo-login" onClick={() => trackMarketingEvent("sales_cta_clicked", "/", "home:bottom:live-demo")} className="inline-flex items-center justify-center gap-2 rounded-xl border-2 border-white bg-[#FFF7ED] px-7 py-4 text-[15px] font-extrabold text-[#9A3412] transition-all hover:-translate-y-0.5 hover:bg-white"><CirclePlay className="h-5 w-5" />{lang === "ar" ? "شاهده مباشرة" : "See it live"}</Link>
               <button type="button" onClick={() => { setChatReady(true); setAiOpenRequest((n) => n + 1); }} className="inline-flex items-center justify-center gap-2 rounded-xl border border-white/60 px-7 py-4 text-[15px] font-bold text-white transition-colors hover:bg-white/10 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-white"><Sparkles className="h-4 w-4" /> {c.cta.ask}</button>
             </div>
             <p className="mt-6 flex flex-wrap items-center justify-center gap-x-5 gap-y-2 text-sm">
               <Link to="/signup?plan=free" className="font-semibold text-white underline underline-offset-4" onClick={() => trackMarketingEvent("sales_cta_clicked", "/", "home:bottom:free")}>{c.cta.free}</Link>
-              <Link to="/demo-login" className="font-semibold text-white underline underline-offset-4">{c.nav.liveDemo}</Link>
               <Link to="/login" className="font-semibold text-white underline underline-offset-4">{c.cta.signIn}</Link>
             </p>
           </Reveal>
@@ -730,7 +727,8 @@ export default function MarketingHome() {
       <div role="region" aria-label="Quick contact actions" className="fixed inset-x-0 bottom-0 z-40 border-t border-[#EBD9C8] bg-white/95 p-3 shadow-[0_-12px_30px_-22px_rgba(28,25,23,0.7)] backdrop-blur sm:hidden">
         <div className="mx-auto flex max-w-lg gap-2">
           <Link to="/get-started" className="flex min-h-12 flex-1 items-center justify-center gap-2 rounded-xl bg-[#C2410C] px-4 text-sm font-bold text-white">{c.hero.demo} <ArrowRight className="h-4 w-4 rtl:-scale-x-100" /></Link>
-          <a href="https://wa.me/919344773231" target="_blank" rel="noopener noreferrer" aria-label="Chat with Meet to Manage on WhatsApp" className="flex min-h-12 items-center justify-center gap-2 rounded-xl border border-[#E8C8AD] bg-white px-4 text-sm font-bold text-[#9A3412]" onClick={() => trackMarketingEvent("whatsapp_clicked", "/", "footer:whatsapp")}><MessageSquare className="h-4 w-4" /> WhatsApp</a>
+          <Link to="/demo-login" onClick={() => trackMarketingEvent("sales_cta_clicked", "/", "mobile-bar:live-demo")} className="flex min-h-12 flex-1 items-center justify-center gap-1.5 rounded-xl border-2 border-[#EA580C] bg-[#FFF1E6] px-3 text-sm font-extrabold text-[#9A3412]"><CirclePlay className="h-4 w-4" />{lang === "ar" ? "مباشر" : "Live demo"}</Link>
+          <a href="https://wa.me/919344773231" target="_blank" rel="noopener noreferrer" aria-label="Chat with Meet to Manage on WhatsApp" className="flex min-h-12 items-center justify-center gap-2 rounded-xl border border-[#E8C8AD] bg-white px-3 text-sm font-bold text-[#9A3412]" onClick={() => trackMarketingEvent("whatsapp_clicked", "/", "footer:whatsapp")}><MessageSquare className="h-4 w-4" /><span className="hidden min-[420px]:inline">WhatsApp</span></a>
         </div>
       </div>
       {chatReady && (

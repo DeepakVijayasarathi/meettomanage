@@ -276,6 +276,39 @@
   }
 }
 
+@keyframes game-cat-dance {
+  0%, 100% { transform: translateY(0) rotate(-3deg); }
+  25% { transform: translateY(-7px) rotate(4deg); }
+  50% { transform: translateY(0) rotate(-1deg) scale(1.04); }
+  75% { transform: translateY(-4px) rotate(5deg); }
+}
+@keyframes game-music-float {
+  0% { transform: translateY(7px) scale(.8); opacity: 0; }
+  25% { opacity: 1; }
+  100% { transform: translateY(-14px) scale(1.08) rotate(10deg); opacity: 0; }
+}
+.game-cat-dance { animation: game-cat-dance 1.35s ease-in-out infinite; transform-origin: 50% 100%; }
+.game-music-note { animation: game-music-float 1.5s ease-out infinite; }
+.game-music-note-two { animation-delay: .65s; }
+@media (prefers-reduced-motion: reduce) {
+  .game-cat-dance, .game-music-note { animation: none; }
+}
+
+/* The call can sit beside a whiteboard or lesson panel, so viewport breakpoints are
+   misleading. Size its toolbar from the call container and never clip edge controls. */
+.native-call-stage { container-type: inline-size; }
+.native-call-compact-menu-item { display: flex; }
+@container (min-width: 720px) {
+  .native-call-controls {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+    padding-inline: 1rem;
+  }
+  .native-call-left-controls, .native-call-side-controls { display: flex; }
+  .native-call-compact-menu-item { display: none; }
+  .native-call-primary-controls { justify-content: center; overflow: visible; }
+}
+
 /* Motion stays refined for most users and disappears for anyone who has asked the OS to
    reduce it. This covers route entrances, dialogs, floating assistants and hover lifts. */
 @media (prefers-reduced-motion: reduce) {
@@ -400,6 +433,42 @@ html.shot-guard.shot-hidden #root { filter: blur(28px); }
 /* Marketing header "Live demo" button: shown only where the header has room for it
    (between the tablet menu and the full desktop nav, and on wide screens). */
 .nav-live-demo { display: none; }
-@media (min-width: 1024px) and (max-width: 1279px), (min-width: 1680px) {
+@media (min-width: 1024px) {
   .nav-live-demo { display: inline-flex; }
 }
+@media (min-width: 1280px) and (max-width: 1535px) {
+  .nav-live-demo { padding-inline: .5rem; }
+  .live-demo-label { display: none; }
+}
+
+/* Aira product preview: calm, staged motion that communicates listening → analysis → action. */
+@keyframes aira-console-float {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-6px); }
+}
+@keyframes aira-mic-breathe {
+  0%, 100% { transform: scale(.9); opacity: .48; }
+  50% { transform: scale(1.08); opacity: .9; }
+}
+@keyframes aira-wave-listen {
+  0%, 100% { transform: scaleY(.45); opacity: .55; }
+  50% { transform: scaleY(1.15); opacity: 1; }
+}
+@keyframes aira-rise {
+  from { transform: translateY(10px); opacity: 0; }
+  to { transform: translateY(0); opacity: 1; }
+}
+.aira-console { animation: aira-console-float 6s ease-in-out infinite; }
+.aira-mic-ring { animation: aira-mic-breathe 2.2s ease-in-out infinite; }
+.aira-visual { animation: aira-console-float 4.8s ease-in-out infinite; filter: drop-shadow(0 18px 24px rgb(154 52 18 / .14)); }
+.aira-wave-bar { transform-origin: center; animation: aira-wave-listen 1s ease-in-out infinite; }
+.aira-response { animation: aira-rise .7s .38s both ease-out; }
+.aira-action, .aira-feature-card { animation: aira-rise .55s both ease-out; }
+.aira-feature-card { transition: transform .25s ease, border-color .25s ease, box-shadow .25s ease; }
+.aira-feature-card:hover { transform: translateY(-3px); border-color: #f4b98c; box-shadow: 0 16px 34px -28px rgb(154 52 18 / .55); }
+
+@keyframes live-demo-pulse {
+  0%, 100% { box-shadow: 0 0 0 0 rgb(234 88 12 / .28); }
+  50% { box-shadow: 0 0 0 6px rgb(234 88 12 / 0); }
+}
+.live-demo-dot { animation: live-demo-pulse 2.4s ease-out infinite; }
