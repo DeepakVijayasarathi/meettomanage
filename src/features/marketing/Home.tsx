@@ -390,18 +390,18 @@ export default function MarketingHome() {
               <Reveal>
                 <Link
                   to="/get-started?offer=ngo"
-                  className="group grid overflow-hidden rounded-3xl bg-[#C2410C] text-white shadow-[0_24px_60px_-30px_rgba(194,65,12,0.55)] transition-transform duration-300 hover:-translate-y-1 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#C2410C] md:grid-cols-[48%_52%]"
+                  className="group relative isolate block overflow-hidden rounded-3xl bg-[#C2410C] text-white shadow-[0_24px_60px_-30px_rgba(194,65,12,0.55)] transition-transform duration-300 hover:-translate-y-1 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#C2410C]"
                 >
-                  <div className="p-6 sm:p-8 lg:p-10">
+                  <div className="relative z-10 p-6 sm:p-8 md:w-[48%] lg:p-10">
                     <p className="text-xs font-bold uppercase tracking-wider text-orange-50">{c.ngo.eyebrow}</p>
                     <h2 id="ngo-offer-mobile" className="font-display mt-3 text-3xl font-extrabold leading-tight tracking-tight lg:text-4xl">Free for <span className="text-[#FEF08A]">NGOs.</span></h2>
                     <p className="mt-3 text-base leading-relaxed text-orange-50">{c.ngo.body}</p>
                     <p className="mt-3 text-sm font-semibold">{c.ngo.note}</p>
                     <span className="mt-5 inline-flex min-h-12 items-center gap-3 rounded-full bg-white px-5 py-3 text-sm font-bold text-[#C2410C]">{c.ngo.cta} <ArrowRight aria-hidden="true" className="h-4 w-4 transition-transform group-hover:translate-x-1" /></span>
                   </div>
-                  <picture className="min-h-64 overflow-hidden md:min-h-full">
+                  <picture className="block overflow-hidden md:absolute md:inset-0 md:-z-10 md:h-full">
                     <source media="(min-width: 768px)" srcSet="/product/ngo-children-desktop-1200.webp 1200w, /product/ngo-children-desktop.webp 2170w" />
-                    <img loading="lazy" src="/product/ngo-mobile-v2.webp" srcSet="/product/ngo-mobile-v2-480.webp 480w, /product/ngo-mobile-v2.webp 960w" alt="Volunteer teacher helping three children learn together using a laptop." width={960} height={720} decoding="async" className="h-full w-full object-cover object-center" />
+                    <img loading="lazy" src="/product/ngo-mobile-v2.webp" srcSet="/product/ngo-mobile-v2-480.webp 480w, /product/ngo-mobile-v2.webp 960w" alt="Volunteer teacher helping three children learn together using a laptop." width={960} height={720} decoding="async" className="block h-auto w-full md:h-[116%] md:object-cover md:object-right-top" />
                   </picture>
                 </Link>
               </Reveal>
