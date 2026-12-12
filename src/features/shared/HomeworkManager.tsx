@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import { BookOpenCheck, CheckCircle2, ClipboardList, Download, FileUp, Megaphone, Pencil, Plus, Sparkles, Trash2 } from "lucide-react";
+import { BookOpenCheck, CheckCircle2, ClipboardList, Download, Eye, FileUp, Megaphone, Pencil, Plus, Sparkles, Trash2 } from "lucide-react";
 import { PageHeader } from "@/components/PageHeader";
 import { KpiCard } from "@/components/KpiCard";
 import { DataTable, type DataTableColumn } from "@/components/DataTable";
@@ -159,7 +159,7 @@ export default function HomeworkManager({ scope }: { scope: "teacher" | "staff" 
     { key: "dueAtUtc", header: "Due", sortable: true, accessor: (a) => a.dueAtUtc ?? "", render: (a) => <span className="text-sm text-muted-foreground">{a.dueAtUtc ? formatDate(a.dueAtUtc, "datetime") : "—"}</span> },
     { key: "status", header: "Progress", render: (a) => { const s = statusOf(a); return <Badge variant={s.tone}>{s.label}</Badge>; } },
     { key: "averageMarks", header: "Average", accessor: (a) => a.averageMarks ?? -1, sortable: true, render: (a) => <span className="text-sm">{a.averageMarks == null ? "—" : `${a.averageMarks}${a.maxMarks ? ` / ${a.maxMarks}` : ""}`}</span> },
-    { key: "open", header: "", render: (a) => <Button size="sm" variant="outline" onClick={() => setOpenId(a.id)}>Open</Button> },
+    { key: "open", header: "", render: (a) => <Button size="sm" variant="outline" onClick={() => setOpenId(a.id)} aria-label={`View ${a.title}`}><Eye className="mr-1.5 h-3.5 w-3.5" />View</Button> },
   ];
 
   return (

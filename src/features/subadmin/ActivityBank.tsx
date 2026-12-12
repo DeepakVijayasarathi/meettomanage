@@ -1,5 +1,6 @@
 import { useMemo, useState } from "react";
-import { Loader2, PencilRuler, Plus, Trash2 } from "lucide-react";
+import { Eye, Loader2, PencilRuler, Plus, Trash2 } from "lucide-react";
+import { ActivityPreviewDialog } from "@/components/BankPreviewDialogs";
 import { PageHeader } from "@/components/PageHeader";
 import { useToast } from "@/hooks/use-toast";
 import { InlineAlert } from "@/components/InlineAlert";
@@ -73,6 +74,7 @@ export default function SubAdminActivityBank() {
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
+  const [viewing, setViewing] = useState<ApiWhiteboardActivity | null>(null);
   const [deleteTarget, setDeleteTarget] = useState<ApiWhiteboardActivity | null>(null);
   const [deleting, setDeleting] = useState(false);
 
@@ -233,6 +235,9 @@ export default function SubAdminActivityBank() {
       header: "",
       render: (a) => (
         <div className="flex items-center justify-end gap-1">
+          <Button size="sm" variant="ghost" onClick={() => setViewing(a)} aria-label={`View "${a.prompt}"`}>
+            <Eye className="h-3.5 w-3.5" /> View
+          </Button>
           {canEdit && (
             <Button size="sm" variant="ghost" onClick={() => openEdit(a)}>
               Edit
@@ -430,6 +435,8 @@ export default function SubAdminActivityBank() {
           </DialogFooter>
         </DialogContent>
       </Dialog>
+
+      <ActivityPreviewDialog activity={viewing} onClose={() => setViewing(null)} />
 
       <ConfirmDialog
         open={!!deleteTarget}

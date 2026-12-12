@@ -1,5 +1,6 @@
 import { useMemo, useState } from "react";
-import { Loader2, Plus, Sparkles, Trash2 } from "lucide-react";
+import { Eye, Loader2, Plus, Sparkles, Trash2 } from "lucide-react";
+import { QuizQuestionPreviewDialog } from "@/components/BankPreviewDialogs";
 import { PageHeader } from "@/components/PageHeader";
 import { useToast } from "@/hooks/use-toast";
 import { InlineAlert } from "@/components/InlineAlert";
@@ -55,6 +56,7 @@ export default function AdminQuizQuestions() {
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
+  const [viewing, setViewing] = useState<ApiQuizQuestion | null>(null);
   const [deleteTarget, setDeleteTarget] = useState<ApiQuizQuestion | null>(null);
   const [deleting, setDeleting] = useState(false);
 
@@ -208,6 +210,9 @@ export default function AdminQuizQuestions() {
       header: "",
       render: (q) => (
         <div className="flex items-center justify-end gap-1">
+          <Button size="sm" variant="ghost" onClick={() => setViewing(q)} aria-label={`View "${q.prompt}"`}>
+            <Eye className="h-3.5 w-3.5" /> View
+          </Button>
           <Button size="sm" variant="ghost" onClick={() => openEdit(q)}>
             Edit
           </Button>
@@ -373,6 +378,8 @@ export default function AdminQuizQuestions() {
           </DialogFooter>
         </DialogContent>
       </Dialog>
+
+      <QuizQuestionPreviewDialog question={viewing} onClose={() => setViewing(null)} />
 
       <ConfirmDialog
         open={!!deleteTarget}
