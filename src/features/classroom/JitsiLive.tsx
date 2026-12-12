@@ -493,6 +493,9 @@ export default function JitsiLive({
   const [focusMode, setFocusMode] = useState(false);
   // The native call's chat / people panel (340px, right side): floating buttons step left of it.
   const [nativePanelOpen, setNativePanelOpen] = useState(false);
+  // Teacher tools (Celebrate, mark on screen, Focus Mode…) mean nothing on the "Ready to join?" screen.
+  const [nativePhase, setNativePhase] = useState("prejoin");
+  const onPrejoinScreen = engine === "native" && nativePhase === "prejoin";
   useEffect(() => {
     if (focusMode && pinnedParticipantId !== null && pinnedParticipantId !== selfParticipantId) setFocusMode(false);
   }, [focusMode, pinnedParticipantId, selfParticipantId]);
@@ -1851,6 +1854,19 @@ export default function JitsiLive({
         }
         addWaiting(knocker.name?.trim() || "Student", knocker.id);
       });
+      // The waiting room couldn't be switched (on or off) — usually because another person holds the
+      // host role in this room right now. Put the chip back so it never says "On" while guests can
+      // still walk straight in.
+      api.addListener("lobbyChangeFailed", (payload) => {
+        if (payload?.enabled === undefined) return;
+        setLobbyEnabled(!payload.enabled);
+        manualWaitingRoomRef.current = !payload.enabled;
+        toast({
+          variant: "error",
+          title: payload.enabled ? "Couldn't turn the waiting room on" : "Couldn't turn the waiting room off",
+          description: "Only the host of the call can change it, and someone else may hold that role right now. Ask them, or leave and rejoin.",
+        });
+      });
       api.addListener("dominantSpeakerChanged", (payload) => {
         const now = Date.now();
         if (payload?.id === media.selfId) {
@@ -2313,7 +2329,7 @@ export default function JitsiLive({
                 <span className={cn("relative inline-flex h-2 w-2 rounded-full", error ? "bg-call-ink/30" : "bg-destructive")} />
               </span>
               <p className={cn("truncate text-sm font-semibold tracking-tight text-call-ink", mode === "teacher" && "hidden sm:block")}>{title ?? "Live class"}</p>
-              {mode === "teacher" && <span className="hidden text-xs font-semibold text-call-ink/80 [@media(min-width:400px)]:inline sm:hidden">Live</span>}
+              {mode === "teacher" && <span className="hidden text-xs font-semibold text-call-ink/80 [@media(min-width:480px)]:inline sm:hidden">Live</span>}
             </div>
             <p className="hidden text-[10px] font-medium uppercase tracking-wide text-call-ink/40 sm:block">Live classroom</p>
           </div>
@@ -2357,7 +2373,7 @@ export default function JitsiLive({
         <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
           {/* Grouped as one segmented control (shared pill housing) instead of two
               independently-bordered chips — reads as one family of view toggles. */}
-          {(mode === "teacher" || interactive) && !error && (
+          {(mode === "teacher" || interactive) && !error && !onPrejoinScreen && (
             <div className="flex items-center gap-1 rounded-full border border-call-ink/15 bg-call-raised p-1">
               {/* Client report (2026-10-08): "no mute and unmute option." Jitsi's own mic button
                   auto-hides with its toolbar on a laptop, and "mute everyone" sits under its
@@ -3118,6 +3134,7 @@ export default function JitsiLive({
                   hideLeave={isRecordingObserver}
                   title={title}
                   onPanelChange={setNativePanelOpen}
+                  onPhaseChange={setNativePhase}
                 />
               )}
             </div>
@@ -3183,7 +3200,7 @@ export default function JitsiLive({
               color={annotateColor}
               onLocalOp={(op) => sendAnnotationRef.current?.(JSON.stringify(op))}
             />
-            {mode === "teacher" && !boardMaximized && (
+            {mode === "teacher" && !boardMaximized && !onPrejoinScreen && (
               // bottom-32, not bottom-20 — the Celebrate button below sits at bottom-20
               // right-3 too (same corner, same reasoning: clear of Jitsi's own toolbar and
               // its bottom-left lobby-knock notification). Both being teacher-only and both
@@ -3201,6 +3218,8 @@ export default function JitsiLive({
                 onClick={() => setAnnotateOn((o) => !o)}
                 className={cn(
                   "absolute bottom-32 right-3 z-30 flex h-10 items-center justify-center gap-1.5 rounded-full px-3 shadow-lg ring-1 ring-call-ink/20 transition-all hover:brightness-110 active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+                  // Phones: the bar's left and right ends are empty, so park the buttons there instead of over a tile's own menu.
+                  engine === "native" && "max-sm:bottom-7 max-sm:left-3 max-sm:right-auto",
                   focusMode && "right-28",
                   nativePanelOpen && "max-sm:hidden sm:right-[364px]",
                   annotateOn ? "bg-red-500 text-white shadow-red-500/40" : "bg-call-surface/90 text-call-ink/80 shadow-black/10 backdrop-blur-xl"
@@ -3211,7 +3230,7 @@ export default function JitsiLive({
                     option anywhere") — a plain floating circle with no label, away from the
                     main toolbar. A text label earns its width while it matters most: during an
                     actual screen share, which is also when the button has something to draw on. */}
-                {screenShareActive && <span className="text-xs font-semibold">{annotateOn ? "Marking" : "Annotate"}</span>}
+                {screenShareActive && <span className="hidden text-xs font-semibold sm:inline">{annotateOn ? "Marking" : "Annotate"}</span>}
               </button>
             )}
             {/* The empty room otherwise reads as broken rather than expected — every
@@ -3267,7 +3286,7 @@ export default function JitsiLive({
                 </p>
               </div>
             )}
-            {mode === "teacher" && interactive && (
+            {mode === "teacher" && interactive && !onPrejoinScreen && (
               // A labeled pill, not a bare icon circle — the earlier icon-only version was
               // the one a live screenshot showed getting missed entirely; text removes any
               // doubt about what the button does. bottom-20 (not bottom-3) clears Jitsi's
@@ -3284,7 +3303,7 @@ export default function JitsiLive({
                 aria-label="Send a celebration to the class"
                 onClick={() => (celebrateAllRef.current ?? celebrate)("Great job, everyone! 🎉")}
                 data-float-hide
-                className={cn("group absolute bottom-20 right-3 z-20 flex items-center gap-2 rounded-full bg-gradient-to-br from-brand-orange-from to-brand-orange-to p-3 text-sm font-bold sm:px-4 sm:py-2.5 text-white shadow-lg shadow-brand-orange/40 ring-1 ring-call-ink/20 transition-all hover:shadow-xl hover:shadow-brand-orange/50 hover:brightness-110 active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring", focusMode && "right-28", nativePanelOpen && "max-sm:hidden sm:right-[364px]")}
+                className={cn("group absolute bottom-20 right-3 z-20 flex items-center gap-2 max-sm:bottom-7 rounded-full bg-gradient-to-br from-brand-orange-from to-brand-orange-to p-3 text-sm font-bold sm:px-4 sm:py-2.5 text-white shadow-lg shadow-brand-orange/40 ring-1 ring-call-ink/20 transition-all hover:shadow-xl hover:shadow-brand-orange/50 hover:brightness-110 active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring", focusMode && "right-28", nativePanelOpen && "max-sm:hidden sm:right-[364px]")}
               >
                 <PartyPopper className="h-4 w-4 transition-transform group-hover:rotate-12" />
                 <span className="hidden sm:inline">Celebrate</span>

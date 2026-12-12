@@ -434,14 +434,17 @@ export interface NativeStageProps {
   title?: string;
   /** Reports whether the chat / people side panel is open, so floating buttons can stay clear of it. */
   onPanelChange?: (open: boolean) => void;
+  /** Reports the call phase ("prejoin", "joined", …) so the page can hide controls that mean nothing before joining. */
+  onPhaseChange?: (phase: string) => void;
 }
 
 /** Meet-style call view for the native engine: layouts, people, chat, waiting room and controls. */
-export default function NativeStage({ api, mode, canShareScreen, onLeave, hideLeave, title, onPanelChange }: NativeStageProps) {
+export default function NativeStage({ api, mode, canShareScreen, onLeave, hideLeave, title, onPanelChange, onPhaseChange }: NativeStageProps) {
   const s = useNativeState(api);
   const clock = useClock();
   const [panel, setPanel] = useState<"chat" | "people" | null>(null);
   useEffect(() => { onPanelChange?.(panel !== null); return () => onPanelChange?.(false); }, [panel, onPanelChange]);
+  useEffect(() => { onPhaseChange?.(s.phase); }, [s.phase, onPhaseChange]);
   const [prefs, setPrefsState] = useState(readPrefs);
   const [layoutOpen, setLayoutOpen] = useState(false);
   const [shortcutsOpen, setShortcutsOpen] = useState(false);

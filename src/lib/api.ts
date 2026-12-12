@@ -161,12 +161,23 @@ export function userMessage(err: unknown, fallback = "Something went wrong. Plea
   return raw;
 }
 
+/** A plain read that hasn't answered by now is stuck, not slow: say so instead of spinning forever. */
+export const GET_TIMEOUT_MS = 45_000;
+const SLOW_SERVER = "The server is taking too long to respond. Please check your connection and try again.";
+
 /** fetch() that turns a dropped connection ("Failed to fetch") into a readable ApiError. */
 async function safeFetch(url: string, init?: RequestInit): Promise<Response> {
+  // Only GETs without their own signal: a stalled read is safe to give up on and retry, while cutting
+  // off an upload or a write could leave it half-done on the server.
+  const method = (init?.method ?? "GET").toUpperCase();
+  const guard = method === "GET" && !init?.signal ? new AbortController() : null;
+  const timer = guard ? setTimeout(() => guard.abort(), GET_TIMEOUT_MS) : null;
   try {
-    return await fetch(url, init);
+    return await fetch(url, guard ? { ...init, signal: guard.signal } : init);
   } catch {
-    throw new ApiError(0, NETWORK_TROUBLE);
+    throw new ApiError(0, guard?.signal.aborted ? SLOW_SERVER : NETWORK_TROUBLE);
+  } finally {
+    if (timer) clearTimeout(timer);
   }
 }
 

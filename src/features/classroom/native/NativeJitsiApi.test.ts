@@ -265,6 +265,17 @@ describe("NativeJitsiApi", () => {
     expect(second.events).toContainEqual(["connectionFailed", { error: "connection.otherError" }]);
   });
 
+  it("reports a waiting-room change that failed, instead of pretending it worked", async () => {
+    const { api, conf } = await start(fake);
+    const failed: unknown[] = [];
+    api.addListener("lobbyChangeFailed", (p) => failed.push(p));
+    conf.enableLobby = async () => { throw new Error("The conference not started or user is not moderator"); };
+    api.executeCommand("toggleLobby", true);
+    await flush();
+    expect(failed).toEqual([{ enabled: true }]);
+    expect(api.getSnapshot().membersOnly).toBe(false);
+  });
+
   it("runs host commands: lobby, admit/deny, mute everyone, kick", async () => {
     fake.moderator = true;
     const { api, conf, events } = await start(fake);

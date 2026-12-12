@@ -1011,7 +1011,9 @@ export class NativeJitsiApi {
       await (enabled ? this.conference?.enableLobby?.() : this.conference?.disableLobby?.());
       this.update({ membersOnly: enabled });
     } catch {
-      /* not moderator yet — JitsiLive retries once the role lands */
+      // Not the host yet (JitsiLive retries the default once the role lands) or this server has no
+      // waiting room. Say so, so the "Waiting Room: On" chip never claims protection that isn't there.
+      this.emit("lobbyChangeFailed", { enabled });
     }
   }
 

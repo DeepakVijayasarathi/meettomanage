@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { ApiError, apiFetch, apiFetchGlobal, getAccessToken, setAccessToken, tenantApiBaseUrl } from "./api";
+import { ApiError, GET_TIMEOUT_MS, apiFetch, apiFetchGlobal, getAccessToken, setAccessToken, tenantApiBaseUrl } from "./api";
 
 function jsonResponse(body: unknown, status = 200) {
   return new Response(JSON.stringify(body), {
@@ -20,6 +20,29 @@ describe("apiFetch", () => {
   afterEach(() => {
     vi.unstubAllGlobals();
     vi.restoreAllMocks();
+  });
+
+  it("gives up on a read the server never answers, so the page can show an error", async () => {
+    vi.useFakeTimers();
+    try {
+      vi.mocked(fetch).mockImplementation((_url, init) => new Promise((_resolve, reject) => {
+        init?.signal?.addEventListener("abort", () => reject(new DOMException("aborted", "AbortError")));
+      }));
+      const pending = apiFetch("/api/sessions").catch((e) => e);
+      await vi.advanceTimersByTimeAsync(GET_TIMEOUT_MS + 1);
+      const err = await pending;
+      expect(err).toBeInstanceOf(ApiError);
+      expect((err as ApiError).message).toMatch(/taking too long/i);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("never puts a timeout on a write", async () => {
+    vi.mocked(fetch).mockResolvedValueOnce(jsonResponse({ ok: true }));
+    await apiFetch("/api/sessions", { method: "POST", body: "{}" });
+    const [, init] = vi.mocked(fetch).mock.calls[0];
+    expect(init?.signal).toBeUndefined();
   });
 
   it("attaches the stored bearer token to the request", async () => {
