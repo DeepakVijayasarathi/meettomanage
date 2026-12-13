@@ -58,3 +58,14 @@ export interface StatusPageComponentSetting { key: string; name: string; type: "
 export interface StatusPageSetting { enabled: boolean; title: string; description: string; supportUrl?: string | null; refreshSeconds: number; manualStatus?: ServiceStatus | null; incidentTitle?: string | null; incidentMessage?: string | null; incidentStartedAtUtc?: string | null; components: StatusPageComponentSetting[] }
 export const getStatusPageSettings = (token: string) => platformRequest<StatusPageSetting>("/status-page-settings", token);
 export const saveStatusPageSettings = (token: string, value: StatusPageSetting) => platformRequest<StatusPageSetting>("/status-page-settings", token, "PUT", value);
+
+export interface BackupItem { code: string; name: string; db: string; status: "pending" | "dumping" | "uploading" | "success" | "failed"; size?: number; error?: string; durationMs?: number }
+export interface BackupRun { id: string; trigger: "manual" | "scheduled"; status: "running" | "success" | "partial" | "failed"; startedAt: string; finishedAt: string | null; total: number; done: number; ok: number; failed: number; items: BackupItem[]; error?: string }
+export interface BackupStatus { settings: { cron: string; enabled: boolean }; timezone: string; keep: number; driveConfigured: boolean; running: boolean; current: BackupRun | null; runs: BackupRun[] }
+export interface BackupLogLine { t: string; level: "info" | "error"; msg: string }
+export interface BackupFile { id: string; name: string; size: number; createdTime: string; db: string }
+export const getBackupStatus = (token: string, signal?: AbortSignal) => platformRequest<BackupStatus>("/backups/status", token, "GET", undefined, signal);
+export const getBackupFiles = (token: string) => platformRequest<BackupFile[]>("/backups/files", token);
+export const getBackupRunLog = (token: string, id: string) => platformRequest<BackupLogLine[]>(`/backups/runs/${id}/log`, token);
+export const startBackupRun = (token: string) => platformRequest<{ started: boolean }>("/backups/run", token, "POST");
+export const saveBackupSettings = (token: string, value: { cron?: string; enabled?: boolean }) => platformRequest<{ cron: string; enabled: boolean }>("/backups/settings", token, "PUT", value);

@@ -27,6 +27,7 @@ const PlatformAuditLog = lazy(() => import("@/features/platform/AuditLog"));
 const PlatformTestRuns = lazy(() => import("@/features/platform/TestRuns"));
 const PlatformOperations = lazy(() => import("@/features/platform/Operations"));
 const PlatformMonitoring = lazy(() => import("@/features/platform/Monitoring"));
+const PlatformBackups = lazy(() => import("@/features/platform/Backups"));
 const PlatformMarketingBranding = lazy(() => import("@/features/platform/MarketingBranding"));
 const PlatformStatusSettings = lazy(() => import("@/features/platform/StatusSettings"));
 const PlatformLearningGames = lazy(() => import("@/features/platform/LearningGames"));
@@ -282,6 +283,7 @@ export default function App() {
             <Route path="/platform/test-runs" element={<PlatformTestRuns />} />
             <Route path="/platform/operations" element={<PlatformOperations />} />
             <Route path="/platform/monitoring" element={<PlatformMonitoring />} />
+            <Route path="/platform/backups" element={<PlatformBackups />} />
             <Route path="/platform/marketing-branding" element={<PlatformMarketingBranding />} />
             <Route path="/platform/status-settings" element={<PlatformStatusSettings />} />
             <Route path="/platform/learning-games" element={<PlatformLearningGames />} />

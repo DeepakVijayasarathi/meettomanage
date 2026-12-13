@@ -2,7 +2,7 @@ import { createContext, useContext, useEffect, useState, type FormEvent, type Re
 import { Link, NavLink, useLocation, useNavigate } from "react-router-dom";
 import { useConsoleView, type ConsoleView } from "./consoleView";
 import {
-  Activity, ArrowRight, FlaskConical, Gamepad2, AtSign, BellRing, Building2, ChevronDown, ChevronRight, Eye, EyeOff, Gauge, History, Image, Layers, LayoutDashboard, ListTree, Loader2, LogOut, Radio, Receipt, Settings2, ShieldCheck, SlidersHorizontal, Sparkles, TrendingUp, Users,
+  Activity, ArrowRight, DatabaseBackup, FlaskConical, Gamepad2, AtSign, BellRing, Building2, ChevronDown, ChevronRight, Eye, EyeOff, Gauge, History, Image, Layers, LayoutDashboard, ListTree, Loader2, LogOut, Radio, Receipt, Settings2, ShieldCheck, SlidersHorizontal, Sparkles, TrendingUp, Users,
   type LucideIcon,
 } from "lucide-react";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
@@ -28,6 +28,7 @@ const groups: { title: string; items: NavItem[] }[] = [
       { to: "/platform/email-mappings", label: "Simple SSO", icon: AtSign },
       { to: "/platform/operations", label: "Tenant operations", icon: Gauge },
       { to: "/platform/monitoring", label: "Server monitoring", icon: Activity },
+      { to: "/platform/backups", label: "Database backups", icon: DatabaseBackup, simple: true },
       { to: "/platform/marketing-branding", label: "Marketing branding", icon: Image, simple: true },
       { to: "/platform/status-settings", label: "Status page", icon: Radio },
       { to: "/platform/learning-games", label: "Learning games", icon: Gamepad2 },
