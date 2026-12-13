@@ -19,5 +19,9 @@ export default defineConfig({
     actionTimeout: 20_000,
     navigationTimeout: 60_000,
   },
-  projects: [{ name: "desktop", use: { ...devices["Desktop Chrome"] } }],
+  projects: [
+    { name: "desktop", use: { ...devices["Desktop Chrome"] } },
+    // Phones: run with --project=mobile (portals must be usable on a 412px screen).
+    { name: "mobile", use: { ...devices["Pixel 7"] } },
+  ],
 });

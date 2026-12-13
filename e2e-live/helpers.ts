@@ -65,6 +65,11 @@ const sessionFile = (id: string) => join(SESSION_DIR, `session-${id.replace(/\W/
  */
 export async function login(page: Page, id: string, pin: string, opts: { fresh?: boolean } = {}) {
   const file = sessionFile(id);
+  // The first-visit product tour would cover the page mid-test; mark it as already seen for every role.
+  await page.addInitScript(() => {
+    for (const r of ["admin", "teacher", "parent", "student", "subadmin", "admission", "coordinator", "management", "executive", "founder", "itadmin", "marketing", "prm"])
+      try { localStorage.setItem(`m2m-tour-done:${r}`, "1"); } catch { /* ignore */ }
+  });
   if (!opts.fresh && existsSync(file)) {
     const cached = JSON.parse(readFileSync(file, "utf8")) as { at: number; local: Record<string, string>; session: Record<string, string> };
     if (Date.now() - cached.at < 40 * 60_000) {
@@ -85,6 +90,12 @@ export async function login(page: Page, id: string, pin: string, opts: { fresh?:
   let lastError = "";
   for (let attempt = 1; attempt <= 3; attempt++) {
     if (attempt > 1 || !/\/login/.test(new URL(page.url()).pathname)) await page.goto("/login", { waitUntil: "domcontentloaded" });
+    // A still-valid session may redirect away from /login while we wait: that is a successful sign-in, not a missing form.
+    const seen = await Promise.race([
+      page.getByLabel("Email or Mobile Number").waitFor({ timeout: 30_000 }).then(() => "form", () => "none"),
+      pollLeftLogin(page, 30_000).then((left) => (left ? "left" : "none")),
+    ]);
+    if (seen === "left") { await skipTour(page); return; }
     await page.getByLabel("Email or Mobile Number").fill(id);
     await page.getByLabel("PIN", { exact: true }).fill(pin);
     await page.getByRole("button", { name: /Sign In/i }).click();
@@ -123,6 +134,7 @@ export function expectClean(issues: string[], testInfo?: TestInfo) {
 }
 
 export async function navLinks(page: Page, prefix: string): Promise<string[]> {
+  await page.locator(`a[href^='${prefix}']`).first().waitFor({ timeout: 20_000 }).catch(() => undefined); // the menu renders after the shell loads
   const links = await page.$$eval(`a[href^='${prefix}']`, (as) => [...new Set(as.map((a) => a.getAttribute("href") as string))]);
   return links.filter((h) => !h.includes("generate=") && !h.includes("logout"));
 }
