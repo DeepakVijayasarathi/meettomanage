@@ -176,7 +176,7 @@ export default function SubAdminAuditLog() {
         </InlineAlert>
       )}
 
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+      <div className="grid grid-cols-2 gap-3 sm:gap-4 sm:grid-cols-3 [&>:first-child]:col-span-2 sm:[&>:first-child]:col-span-1">
         <KpiCard label="Total Actions Logged" value={String(totalCount)} icon={History} tone="primary" loading={loadLoading} />
         <KpiCard label={`Modules Touched${pageScope}`} value={String(modulesTouched)} icon={History} tone="success" loading={loadLoading} />
         <KpiCard

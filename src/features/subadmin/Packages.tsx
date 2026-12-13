@@ -446,7 +446,7 @@ export default function SubAdminPackages() {
         description="The prices parents are billed: package plans set the amount and cycle; a subscription attaches a child to a plan and auto-generates their invoices."
       />
 
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+      <div className="grid grid-cols-2 gap-3 sm:gap-4 sm:grid-cols-3 [&>:first-child]:col-span-2 sm:[&>:first-child]:col-span-1">
         <KpiCard label="Active Plans" value={String(activePlans.length)} icon={CreditCard} tone="primary" loading={plansLoading} />
         <KpiCard label="Active Subscriptions" value={String(activeSubscriptions.length)} icon={PlayCircle} tone="success" loading={subscriptionsLoading} />
         <KpiCard

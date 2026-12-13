@@ -367,7 +367,7 @@ export default function SubAdminDashboard() {
           Reports, and a tile for a module with no grant would otherwise show a bare "0"
           indistinguishable from a genuine zero. */}
       {(canSeeBatches || canSeeSessions || canSeeReports) && (
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
           {canSeeBatches && (
             <KpiCard
               label="Active Batches"

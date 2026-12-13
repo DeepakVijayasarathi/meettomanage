@@ -99,7 +99,7 @@ export default function ItAdminDashboard() {
         description="A single, org-wide view across academics, finance and live-meeting activity — the same operating picture Admin has, scoped to whatever your role has been granted."
       />
 
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+      <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
         <KpiCard
           label="Active Batches"
           value={String(summary.activeBatches)}
@@ -135,7 +135,7 @@ export default function ItAdminDashboard() {
         />
       </div>
 
-      <div className="mt-5 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+      <div className="mt-5 grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
         <KpiCard
           label="Revenue Collected"
           value={formatCurrency(summary.revenueCollected)}

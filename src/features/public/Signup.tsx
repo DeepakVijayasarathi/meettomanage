@@ -37,7 +37,7 @@ function useFormFunnel() {
   };
 }
 
-const field = "w-full rounded-xl border border-brand-ink/15 bg-white px-4 py-3 text-sm text-brand-ink outline-none transition placeholder:text-brand-ink/40 focus:border-primary focus:ring-4 focus:ring-primary/20";
+const field = "w-full rounded-xl border border-brand-ink/15 bg-white px-4 py-3 text-sm text-brand-ink outline-none transition placeholder:text-brand-ink/40 focus:border-[#C2410C] focus:ring-4 focus:ring-[#C2410C]/20";
 
 /** Shown while self-service signup is switched off: the request goes to the team's lead queue, and the team creates the login. */
 function AccessRequest() {
@@ -84,9 +84,9 @@ function AccessRequest() {
       <label className="block space-y-1.5 text-sm font-medium text-brand-ink"><span>Phone / WhatsApp</span>
         <input type="tel" required autoComplete="tel" placeholder="+91 98765 43210" className={field} value={form.phone} onChange={e => setForm({ ...form, phone: e.target.value })} /></label>
     </div>
-    <button disabled={busy} className="flex w-full items-center justify-center gap-2 rounded-xl bg-primary px-4 py-3.5 text-sm font-semibold text-primary-foreground transition hover:opacity-90 disabled:opacity-60">
+    <button disabled={busy} className="flex w-full items-center justify-center gap-2 rounded-xl bg-[#C2410C] px-4 py-3.5 text-sm font-semibold text-white transition hover:bg-[#9A3412] disabled:opacity-60">
       {busy ? <><Loader2 className="h-4 w-4 animate-spin" />Sending…</> : "Send request"}</button>
-    <p className="text-center text-xs text-brand-ink/75">Prefer to talk first? <Link to="/demo" className="font-medium text-primary underline-offset-4 hover:underline">Book a free walkthrough</Link>.</p>
+    <p className="text-center text-xs text-brand-ink/75">Prefer to talk first? <Link to="/demo" className="font-medium text-[#C2410C] underline-offset-4 hover:underline">Book a free walkthrough</Link>.</p>
   </form>;
 }
 
@@ -180,7 +180,7 @@ export default function Signup() {
         <CheckCircle2 className="mx-auto h-12 w-12 text-success" />
         <h1 className="text-2xl font-semibold text-brand-ink">Your workspace is ready</h1>
         <p className="text-sm text-brand-ink/70">Sign in with the e-mail and PIN you just chose. {isFree ? `You're on the ${settings?.freePlanName ?? "Free"} plan: free forever, upgrade any time from Billing.` : `Your ${trialDays}-day free trial has started.`}</p>
-        <a href={created} className="inline-block rounded-xl bg-primary px-6 py-3 text-sm font-semibold text-primary-foreground">Go to sign in</a>
+        <a href={created} className="inline-block rounded-xl bg-[#C2410C] px-6 py-3 text-sm font-semibold text-white">Go to sign in</a>
       </div> : settings && !settings.enabled ? <AccessRequest /> : <form onSubmit={submit} onFocus={funnel.onStart} className="space-y-5">
         <div className="text-center"><h1 className="text-2xl font-semibold text-brand-ink sm:text-3xl">{settings?.freePlanCode ? "Create your free account" : "Start your free trial"}</h1>
           <p className="mt-2 text-sm text-brand-ink/70">{settings?.freePlanCode ? `Use ${name} free, no card needed.` : `${trialDays} days of ${name}, no card needed.`} Set up your academy in minutes.</p></div>
@@ -191,7 +191,7 @@ export default function Signup() {
               text: `Core modules${freeModules ? ` (${freeModules})` : ""}: students, courses, batches, live classes and content.${freeHighlights ? ` Up to ${freeHighlights}.` : ""}` },
             { code: "trial", title: `${trialDays}-day trial`, badge: "Everything",
               text: "Every module and feature, including fees, payouts, reports and recordings. Afterwards you stay on Free unless you pick a plan." },
-          ].map(option => <label key={option.code} className={`cursor-pointer rounded-xl border p-4 text-sm transition ${choice === option.code ? "border-primary bg-primary/5 ring-4 ring-primary/15" : "border-brand-ink/15 hover:border-brand-ink/30"}`}>
+          ].map(option => <label key={option.code} className={`cursor-pointer rounded-xl border p-4 text-sm transition ${choice === option.code ? "border-[#C2410C] bg-[#C2410C]/5 ring-4 ring-[#C2410C]/15" : "border-brand-ink/15 hover:border-brand-ink/30"}`}>
             <input type="radio" name="plan" className="sr-only" checked={choice === option.code} onChange={() => setChoice(option.code)} />
             <span className="flex items-center justify-between gap-2"><span className="font-semibold text-brand-ink">{option.title}</span>
               <span className="rounded-full bg-brand-ink/5 px-2 py-0.5 text-xs font-medium text-brand-ink/70">{option.badge}</span></span>
@@ -213,8 +213,8 @@ export default function Signup() {
             <input type="password" inputMode="numeric" required pattern="[0-9]{4}" maxLength={4} autoComplete="new-password" className={field} value={form.adminPin} onChange={e => setForm({ ...form, adminPin: e.target.value })} /></label>
         </div>
         <label className="flex items-start gap-2 text-sm text-brand-ink/80"><input type="checkbox" required className="mt-1" checked={form.acceptTerms} onChange={e => setForm({ ...form, acceptTerms: e.target.checked })} />
-          <span>I agree to the <Link to="/terms" className="font-medium text-primary underline-offset-4 hover:underline">Terms &amp; Conditions</Link> and the <Link to="/policy" className="font-medium text-primary underline-offset-4 hover:underline">Privacy Policy</Link>.</span></label>
-        <button disabled={busy || codeNote?.ok === false} className="flex w-full items-center justify-center gap-2 rounded-xl bg-primary px-4 py-3.5 text-sm font-semibold text-primary-foreground transition hover:opacity-90 disabled:opacity-60">
+          <span>I agree to the <Link to="/terms" className="font-medium text-[#C2410C] underline-offset-4 hover:underline">Terms &amp; Conditions</Link> and the <Link to="/policy" className="font-medium text-[#C2410C] underline-offset-4 hover:underline">Privacy Policy</Link>.</span></label>
+        <button disabled={busy || codeNote?.ok === false} className="flex w-full items-center justify-center gap-2 rounded-xl bg-[#C2410C] px-4 py-3.5 text-sm font-semibold text-white transition hover:bg-[#9A3412] disabled:opacity-60">
           {busy ? <><Loader2 className="h-4 w-4 animate-spin" />Creating your workspace… this can take a minute</> : "Create my workspace"}</button>
         {paidPrices.length > 0 && <p className="text-center text-xs text-brand-ink/60">{isFree ? "Need more? Paid" : "After the trial, paid"} plans start at {formatMoney(Math.min(...paidPrices))}/month + GST.</p>}
       </form>}

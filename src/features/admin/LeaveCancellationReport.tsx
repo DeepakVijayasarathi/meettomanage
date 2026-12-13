@@ -136,7 +136,7 @@ function MonthReport({ monthValue }: { monthValue: string }) {
         </InlineAlert>
       )}
 
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+      <div className="grid grid-cols-2 gap-3 sm:gap-4 sm:grid-cols-3 [&>:first-child]:col-span-2 sm:[&>:first-child]:col-span-1">
         <KpiCard label={`Classes cancelled — ${monthLabel(year, month)}`} value={String(report.totalCancelledClasses)} icon={FileBarChart2} tone="warning" loading={loading} />
         <KpiCard label="Teachers with cancellations" value={String(report.teachers.length)} icon={Users} tone="neutral" loading={loading} />
         <div className="flex items-center rounded-xl border border-border bg-card p-4 text-sm">

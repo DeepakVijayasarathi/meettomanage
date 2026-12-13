@@ -76,7 +76,7 @@ export default function FeeRecovery() {
   return <div>
     <PageHeader title="Fee Recovery Workspace" description="Work the daily overdue queue, record payment promises, share secure payment links and measure recovered revenue. Existing invoice reminders continue automatically from notification settings." />
     {error && <InlineAlert variant="warning" className="mb-4">Could not load invoices ({error}). Figures are unavailable. <button className="underline" onClick={reload}>Retry</button></InlineAlert>}
-    <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+    <div className="grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4">
       <KpiCard label="Open balance" value={formatCurrency(metrics.outstanding)} icon={Wallet} tone="destructive" loading={loading} />
       <KpiCard label="Promises tracked" value={String(metrics.promises)} icon={CalendarCheck2} tone="primary" loading={loading} />
       <KpiCard label="7-day promise forecast" value={formatCurrency(metrics.forecast)} icon={TrendingUp} tone="warning" loading={loading} />

@@ -82,7 +82,7 @@ export default function ParentFeedback() {
         description="How parents rated us after the demo class and after finishing a course."
       />
 
-      <div className="mb-6 grid grid-cols-1 gap-4 sm:grid-cols-3">
+      <div className="mb-6 grid grid-cols-2 gap-3 sm:gap-4 sm:grid-cols-3 [&>:first-child]:col-span-2 sm:[&>:first-child]:col-span-1">
         <KpiCard label="Demo class rating" value={average(demo)} detail={`${demo.length} response${demo.length === 1 ? "" : "s"}`} icon={Star} tone="warning" />
         <KpiCard label="Course rating" value={average(course)} detail={`${course.length} response${course.length === 1 ? "" : "s"}`} icon={Star} tone="success" />
         <KpiCard label="Total responses" value={String(rows.length)} icon={Star} tone="primary" />

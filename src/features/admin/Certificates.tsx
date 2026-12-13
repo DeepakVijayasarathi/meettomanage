@@ -65,7 +65,7 @@ export default function AdminCertificates() {
         description="Issued automatically to every student when their batch completes. Families download and share them; anyone can check one with its QR code."
         actions={<Button variant="outline" onClick={() => void issueDue()} disabled={busy}><RefreshCw className="h-4 w-4" />Issue for completed batches</Button>}
       />
-      <div className="mb-6 grid grid-cols-1 gap-4 sm:grid-cols-3">
+      <div className="mb-6 grid grid-cols-2 gap-3 sm:gap-4 sm:grid-cols-3 [&>:first-child]:col-span-2 sm:[&>:first-child]:col-span-1">
         <KpiCard label="Certificates issued" value={String(active.length)} icon={Award} tone="primary" />
         <KpiCard label="This month" value={String(thisMonth)} icon={BadgeCheck} tone="success" />
         <KpiCard label="Revoked" value={String(data.length - active.length)} icon={Ban} tone="neutral" />

@@ -797,7 +797,7 @@ export default function AdminUsers() {
         key: "childrenNames",
         header: "Children",
         accessor: (row) => row.childrenNames,
-        render: (row) => (row.childrenNames ? <span className="block max-w-40 text-sm">{row.childrenNames}</span> : <span className="text-muted-foreground">—</span>),
+        render: (row) => (row.childrenNames ? <span className="block w-40 whitespace-normal text-sm">{row.childrenNames}</span> : <span className="text-muted-foreground">—</span>),
       },
       userColumns[3],
       userColumns[4],

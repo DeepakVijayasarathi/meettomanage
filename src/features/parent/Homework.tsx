@@ -64,7 +64,7 @@ export default function ParentHomework() {
     <div>
       <PageHeader title="Homework & Tests" description="Work set by your child's teachers, what's been handed in, and results once they're shared." />
 
-      <div className="mb-6 grid grid-cols-1 gap-4 sm:grid-cols-3">
+      <div className="mb-6 grid grid-cols-2 gap-3 sm:gap-4 sm:grid-cols-3 [&>:first-child]:col-span-2 sm:[&>:first-child]:col-span-1">
         <KpiCard label="To do" value={String(groups.todo.length)} detail={overdue ? `${overdue} overdue` : "nothing overdue"} icon={CalendarClock} tone={overdue ? "destructive" : "primary"} />
         <KpiCard label="Handed in" value={String(groups.done.length)} detail="waiting for the teacher" icon={BookOpenCheck} tone="neutral" />
         <KpiCard label="Results" value={String(groups.results.length)} detail="checked or marked" icon={Trophy} tone="success" />

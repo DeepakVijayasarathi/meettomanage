@@ -139,7 +139,7 @@ export default function ResetPin() {
             <p className="mt-1.5 text-sm text-brand-ink/70">
               Open the reset link exactly as it arrived in your email, or request a new one.
             </p>
-            <Button asChild size="lg" className="mt-6 !bg-brand-greenDark !text-white hover:!bg-brand-greenDark/90">
+            <Button asChild size="lg" className="mt-6 !bg-[#C2410C] !text-white hover:!bg-[#9A3412]">
               <Link to="/forgot-pin">Request a new link</Link>
             </Button>
           </>
@@ -155,7 +155,7 @@ export default function ResetPin() {
           </>
         ) : (
           <>
-            <span className="mx-auto mb-4 flex h-12 w-12 items-center justify-center rounded-full bg-brand-green/10 text-brand-green">
+            <span className="mx-auto mb-4 flex h-12 w-12 items-center justify-center rounded-full bg-[#FFF1E6] text-[#C2410C]">
               <KeyRound className="h-6 w-6" />
             </span>
             <h1 style={{ fontFamily: HEADLINE_FONT }} className="text-lg font-semibold tracking-tight text-brand-ink sm:text-xl">
@@ -185,7 +185,7 @@ export default function ResetPin() {
                 type="submit"
                 size="lg"
                 disabled={submitting || !canSubmit}
-                className="mt-1 !bg-brand-greenDark !text-white hover:!bg-brand-greenDark/90"
+                className="mt-1 !bg-[#C2410C] !text-white hover:!bg-[#9A3412]"
               >
                 {submitting ? (
                   <>
@@ -200,7 +200,7 @@ export default function ResetPin() {
         )}
 
         {!done && (
-          <Link to="/login" className="mt-6 block text-sm font-semibold text-brand-greenDark hover:underline">
+          <Link to="/login" className="mt-6 block text-sm font-semibold text-[#C2410C] hover:underline">
             Back to login
           </Link>
         )}

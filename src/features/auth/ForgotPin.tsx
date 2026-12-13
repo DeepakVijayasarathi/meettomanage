@@ -52,7 +52,7 @@ export default function ForgotPin() {
 
         {!live ? (
           <>
-            <span className="mx-auto mb-4 flex h-12 w-12 items-center justify-center rounded-full bg-brand-green/10 text-brand-green">
+            <span className="mx-auto mb-4 flex h-12 w-12 items-center justify-center rounded-full bg-[#FFF1E6] text-[#C2410C]">
               <ShieldQuestion className="h-6 w-6" />
             </span>
             <h1 style={{ fontFamily: HEADLINE_FONT }} className="text-lg font-semibold tracking-tight text-brand-ink sm:text-xl">
@@ -86,7 +86,7 @@ export default function ForgotPin() {
           </>
         ) : (
           <>
-            <span className="mx-auto mb-4 flex h-12 w-12 items-center justify-center rounded-full bg-brand-green/10 text-brand-green">
+            <span className="mx-auto mb-4 flex h-12 w-12 items-center justify-center rounded-full bg-[#FFF1E6] text-[#C2410C]">
               <ShieldQuestion className="h-6 w-6" />
             </span>
             <h1 style={{ fontFamily: HEADLINE_FONT }} className="text-lg font-semibold tracking-tight text-brand-ink sm:text-xl">
@@ -124,7 +124,7 @@ export default function ForgotPin() {
                 type="submit"
                 size="lg"
                 disabled={submitting || !email.trim()}
-                className="mt-1 !bg-brand-greenDark !text-white hover:!bg-brand-greenDark/90"
+                className="mt-1 !bg-[#C2410C] !text-white hover:!bg-[#9A3412]"
               >
                 {submitting && <Loader2 className="h-3.5 w-3.5 animate-spin" />} {submitting ? "Sending…" : "Send reset link"}
               </Button>
@@ -137,7 +137,7 @@ export default function ForgotPin() {
 
         <Link
           to="/login"
-          className="mt-6 flex items-center justify-center gap-1.5 text-sm font-semibold text-brand-greenDark hover:underline"
+          className="mt-6 flex items-center justify-center gap-1.5 text-sm font-semibold text-[#C2410C] hover:underline"
         >
           <ArrowLeft className="h-4 w-4" /> Back to login
         </Link>

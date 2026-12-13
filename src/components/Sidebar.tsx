@@ -122,7 +122,7 @@ export function Sidebar({ sections, roleLabel, roleHex, mobileOpen, onClose, col
       <aside
         className={cn(
           "fixed inset-y-0 left-0 z-50 flex w-64 flex-col border-r border-sidebar-border bg-sidebar text-sidebar-foreground transition-all duration-200 lg:sticky lg:top-0 lg:h-screen lg:translate-x-0",
-          mobileOpen ? "translate-x-0" : "-translate-x-full",
+          mobileOpen ? "visible translate-x-0" : "invisible -translate-x-full lg:visible",
           collapsed ? "lg:w-[68px]" : "lg:w-64",
           // Tinted styles only override the sidebar tokens, so text, hover and borders follow automatically.
           style === "brand" && "[--sidebar:28_100%_95%] [--sidebar-accent:27_100%_89%] [--sidebar-border:27_80%_85%] dark:[--sidebar:22_30%_11%] dark:[--sidebar-accent:22_25%_17%] dark:[--sidebar-border:22_25%_20%]",

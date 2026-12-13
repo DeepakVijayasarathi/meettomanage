@@ -147,7 +147,7 @@ export default function PayoutApprovals() {
         description="Classes that ended before their scheduled duration. Decide whether each one is paid in full, partially, or not at all — the teacher's payout can't be finalized until you do."
       />
 
-      <div className="mb-6 grid grid-cols-1 gap-4 sm:grid-cols-3">
+      <div className="mb-6 grid grid-cols-2 gap-3 sm:gap-4 sm:grid-cols-3 [&>:first-child]:col-span-2 sm:[&>:first-child]:col-span-1">
         <KpiCard label="Awaiting decision" value={String(pending.length)} icon={Clock} tone="warning" />
         <KpiCard label="Minutes short (pending)" value={String(pendingShortfall)} icon={ClipboardCheck} tone="destructive" />
         <KpiCard label="Decided" value={String(decided.length)} icon={CheckCircle2} tone="success" />

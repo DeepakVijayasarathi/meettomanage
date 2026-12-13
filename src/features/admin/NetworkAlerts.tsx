@@ -109,7 +109,7 @@ export default function NetworkAlerts() {
         }
       />
 
-      <div className="mb-6 grid grid-cols-1 gap-4 sm:grid-cols-2">
+      <div className="mb-6 grid grid-cols-2 gap-3 sm:gap-4">
         <KpiCard
           label="People with poor connection"
           value={`${people.length}`}

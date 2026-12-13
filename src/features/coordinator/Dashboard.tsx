@@ -121,7 +121,7 @@ export default function CoordinatorDashboard() {
         }
       />
 
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+      <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
         <KpiCard label="Sessions Today" value={String(todaySessions.length)} icon={CalendarClock} tone="primary" loading={kpiLoading} error={kpiError} />
         <KpiCard label="Demos Today" value={String(demosToday.length)} icon={Sparkles} tone="success" loading={kpiLoading} error={kpiError} />
         <KpiCard label="Teachers on Leave Today" value={String(teachersOnLeaveToday)} icon={CalendarOff} tone="neutral" loading={kpiLoading} error={kpiError} />

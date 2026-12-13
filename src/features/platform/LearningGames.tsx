@@ -56,7 +56,7 @@ function Manager() {
     <Notices error={error || list.error} notice={notice} />
     {!editing && <SubjectAccess token={token} onError={setError} onNotice={setNotice} />}
     {editing ? <GameForm game={editing} isNew={isNew} busy={busy} onChange={setEditing} onCancel={() => setEditing(null)} onSubmit={save} /> : (
-      <div className={`${panel} overflow-x-auto`}>
+      <div className={`${panel} relative overflow-x-auto`}>
         <table className="w-full text-left text-sm">
           <thead className={tableHead}><tr><th className={th}>Game</th><th className={th}>Subject</th><th className={th}>Type</th><th className={th}>Rounds</th><th className={th}>Order</th><th className={th}>Status</th><th className={th}><span className="sr-only">Actions</span></th></tr></thead>
           <tbody className="divide-y divide-border">
@@ -89,7 +89,7 @@ function SubjectAccess({ token, onError, onNotice }: { token: string; onError: (
     } catch (err) { onError(err instanceof Error ? err.message : "Could not change the subjects."); }
     finally { setSaving(""); }
   }
-  return <section className={`${panel} overflow-x-auto`} aria-labelledby="subject-access-title">
+  return <section className={`${panel} relative overflow-x-auto`} aria-labelledby="subject-access-title">
     <div className="border-b border-border px-5 py-4"><h2 id="subject-access-title" className="text-base font-semibold">Subjects by academy</h2><p className="mt-1 text-sm text-muted-foreground">Choose what each academy sees in its Learning Game Centre. A new academy gets every subject. You can also switch a subject off for a whole plan under Plans, in Modules.</p></div>
     <table className="w-full text-left text-sm">
       <thead className={tableHead}><tr><th className={th}>Academy</th>{access.data.subjects.map((s) => <th key={s} className={th}>{s}</th>)}</tr></thead>

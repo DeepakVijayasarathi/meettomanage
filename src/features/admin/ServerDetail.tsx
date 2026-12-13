@@ -467,7 +467,7 @@ export default function AdminServerDetail() {
         )
       ) : (
         <>
-          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+          <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
             <KpiCard label="CPU Usage" value={`${Math.round(num(server.cpuUsagePercent))}%`} detail={`${num(server.cpuCores)} cores · load ${num(server.loadAverage1m).toFixed(2)}`} icon={Cpu} tone={usageTone(num(server.cpuUsagePercent))} />
             <KpiCard
               label="Memory Usage"

@@ -170,7 +170,7 @@ export default function HomeworkManager({ scope }: { scope: "teacher" | "staff" 
         actions={<Button onClick={() => setForm(emptyForm(batchFilter === ALL ? batches[0]?.id ?? "" : batchFilter))} disabled={!batches.length}><Plus className="h-4 w-4" />Set homework or test</Button>}
       />
 
-      <div className="mb-6 grid grid-cols-1 gap-4 sm:grid-cols-3">
+      <div className="mb-6 grid grid-cols-2 gap-3 sm:gap-4 sm:grid-cols-3 [&>:first-child]:col-span-2 sm:[&>:first-child]:col-span-1">
         <KpiCard label="Due soon" value={String(upcoming)} detail="with a future due date" icon={ClipboardList} tone="primary" />
         <KpiCard label="Waiting to check" value={String(toCheck)} detail="homework handed in" icon={CheckCircle2} tone={toCheck ? "warning" : "success"} />
         <KpiCard label="Tests to release" value={String(toRelease)} detail="results not yet shared" icon={Megaphone} tone={toRelease ? "warning" : "neutral"} />

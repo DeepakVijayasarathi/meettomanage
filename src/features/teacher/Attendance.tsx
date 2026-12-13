@@ -317,7 +317,7 @@ export default function TeacherAttendance() {
         </InlineAlert>
       )}
 
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+      <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
         <KpiCard label="Sessions Delivered" value={String(completed.length)} icon={ClipboardList} tone="primary" loading={apiLoading} error={apiError} />
         <KpiCard label="Average Attendance" value={avgAttendance ? `${avgAttendance}%` : "—"} icon={CheckCircle2} tone="success" loading={apiLoading} error={apiError} />
         <KpiCard label="Students Taught" value={String(uniqueStudents)} icon={Users} tone="primary" loading={apiLoading} error={apiError} />

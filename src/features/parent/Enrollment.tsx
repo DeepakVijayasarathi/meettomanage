@@ -463,7 +463,7 @@ export default function ParentEnrollment() {
                       isCompleted
                         ? "border-primary bg-primary text-primary-foreground"
                         : isCurrent
-                          ? "border-brand-green text-brand-green"
+                          ? "border-primary text-primary"
                           : "border-border text-muted-foreground"
                     )}
                   >

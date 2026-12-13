@@ -78,7 +78,7 @@ export default function AdmissionsAutopilot() {
   return <div>
     <PageHeader title="Conversion Autopilot" description="A transparent, action-first queue using live enquiry, demo, follow-up and payment signals. Priority is rule-based—not an invented AI probability." />
     {error && <InlineAlert variant="warning" className="mb-4">Could not load the admissions queue ({error}). <button className="underline" onClick={reload}>Retry</button></InlineAlert>}
-    <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+    <div className="grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4">
       <KpiCard label="Open opportunities" value={String(ranked.length)} icon={Target} tone="primary" loading={loading} />
       <KpiCard label="Follow-up overdue" value={String(counts.overdue)} icon={AlertTriangle} tone="destructive" loading={loading} />
       <KpiCard label="No next follow-up" value={String(counts.unattended)} icon={CalendarClock} tone="warning" loading={loading} />

@@ -126,7 +126,7 @@ export default function Discounts() {
         actions={<Button onClick={() => setForm({ ...empty })}><Plus className="h-4 w-4" />New code</Button>}
       />
 
-      <div className="mb-6 grid grid-cols-1 gap-4 sm:grid-cols-3">
+      <div className="mb-6 grid grid-cols-2 gap-3 sm:gap-4 sm:grid-cols-3 [&>:first-child]:col-span-2 sm:[&>:first-child]:col-span-1">
         <KpiCard label="Active codes" value={String(active.length)} icon={BadgePercent} tone="primary" />
         <KpiCard label="Total discounted" value={formatCurrency(totalSaved)} detail="through promo codes" icon={Percent} tone="neutral" />
         <KpiCard label="Sibling discount" value={Number(siblingSaved) > 0 ? `${siblingSaved}%` : "Off"} detail="on recurring invoices" icon={Users} tone={Number(siblingSaved) > 0 ? "success" : "neutral"} />

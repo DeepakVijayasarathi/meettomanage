@@ -45,7 +45,7 @@ export default function AdmissionDemoFeedback() {
         </InlineAlert>
       )}
 
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+      <div className="grid grid-cols-2 gap-3 sm:gap-4 sm:grid-cols-3 [&>:first-child]:col-span-2 sm:[&>:first-child]:col-span-1">
         <KpiCard label="Total Demo Feedback" value={formatNumber(feedbacks.length)} icon={Users2} tone="primary" loading={loading} />
         <KpiCard label="Submitted" value={formatNumber(submitted.length)} icon={ClipboardCheck} tone="success" loading={loading} />
         <KpiCard label="Awaiting Teacher" value={formatNumber(pending.length)} icon={Hourglass} tone="warning" loading={loading} />

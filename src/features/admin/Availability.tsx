@@ -151,7 +151,7 @@ export default function AdminAvailability() {
         </InlineAlert>
       )}
 
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+      <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
         <KpiCard label="Active Teachers Today" value={String(activeTeachersToday)} icon={UserCheck} tone="primary" loading={kpiLoading} />
         <KpiCard label="Pending Leave Requests" value={String(pendingCount)} icon={Clock} tone="warning" loading={kpiLoading} />
         <KpiCard label="Approved Leave (Upcoming)" value={String(approvedUpcomingCount)} icon={CheckCircle2} tone="success" loading={kpiLoading} />

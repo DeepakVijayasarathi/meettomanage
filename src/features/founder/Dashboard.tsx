@@ -198,7 +198,7 @@ export default function FounderDashboard() {
       />
 
       {/* Business snapshot — the handful of numbers a founder checks first */}
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+      <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
         <KpiCard
           label="Total Students"
           value={formatNumber(summary.totalStudents)}
@@ -255,7 +255,7 @@ export default function FounderDashboard() {
         </div>
       </Card>}
 
-      <div className="mt-6 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4 [@media(min-width:1360px)]:grid-cols-5">
+      <div className="mt-6 grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4 [@media(min-width:1360px)]:grid-cols-5">
         <KpiCard
           label="Active Enrollments"
           value={formatNumber(summary.totalEnrollments)}

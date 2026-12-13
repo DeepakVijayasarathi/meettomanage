@@ -80,7 +80,7 @@ export default function Waitlist() {
         </>}
       />
 
-      <div className="mb-6 grid grid-cols-1 gap-4 sm:grid-cols-3">
+      <div className="mb-6 grid grid-cols-2 gap-3 sm:gap-4 sm:grid-cols-3 [&>:first-child]:col-span-2 sm:[&>:first-child]:col-span-1">
         <KpiCard label="Students waiting" value={String(entries.data.length)} icon={Users} tone="primary" />
         <KpiCard label="Seat offered" value={String(offered)} detail="ready to enrol" icon={UserCheck} tone={offered ? "warning" : "neutral"} />
         <KpiCard label="Batches with a queue" value={String(groups.length)} icon={ListOrdered} tone="neutral" />
