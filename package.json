@@ -15,7 +15,9 @@
     "test": "vitest",
     "test:coverage": "vitest run --coverage",
     "test:e2e": "playwright test",
-    "test:e2e:headed": "playwright test --headed"
+    "test:e2e:headed": "playwright test --headed",
+    "qa:modules:gen": "node scripts/gen-module-specs.mjs",
+    "qa:modules": "playwright test -c playwright.modules.config.ts"
   },
   "dependencies": {
     "@microsoft/signalr": "^10.0.0",

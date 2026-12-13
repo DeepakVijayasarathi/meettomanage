@@ -129,7 +129,7 @@ export function parsePlaywrightJson(report) {
         const last = test.results?.at(-1);
         const status = test.status === "skipped" ? "skipped" : last?.status === "passed" ? "passed" : test.status === "expected" ? "passed" : "failed";
         results.push({
-          area: "e2e", module: titleCase((file ?? suite.file ?? "e2e").replace(/\.spec\.[a-z]+$/, "").replace(/^\d+-/, "")), level: playwrightLevel(spec), name: spec.title.replace(/\s*@\w+/g, ""), status,
+          area: "e2e", module: titleCase((file ?? suite.file ?? "e2e").replace(/\\/g, "/").split("/").pop().replace(/\.spec\.[a-z]+$/, "").replace(/^\d+-/, "")), level: playwrightLevel(spec), name: spec.title.replace(/\s*@\w+/g, ""), status,
           durationMs: Math.round(last?.duration ?? 0), message: last?.error?.message,
         });
       }

@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { spawnSync } from "node:child_process";
 import { backendModule, buildPayload, durationToMs, groupSuites, mobileModule, parseJUnit, parsePlaywrightJson, playwrightLevel, parseTrx, parseVitestJson, webModule } from "./qa-lib.mjs";
 
 const trx = `<?xml version="1.0"?><TestRun><Results>
@@ -91,5 +92,11 @@ describe("qa-lib", () => {
     expect([uat.total, uat.passed, uat.failed]).toEqual([2, 1, 1]);
     expect(uat.cases.map((c) => [c.name, c.status])).toEqual([["journey ok", "passed"], ["journey bad", "failed"]]);
     expect(uat.cases[1].message).toBe("boom");
+  });
+
+  it("has a generated Playwright script for every menu entry (run `npm run qa:modules:gen` after changing src/lib/nav.ts)", () => {
+    const r = spawnSync(process.execPath, ["scripts/gen-module-specs.mjs", "--check"], { encoding: "utf8" });
+    expect(r.stderr + r.stdout).toContain("up to date");
+    expect(r.status).toBe(0);
   });
 });
