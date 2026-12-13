@@ -3150,6 +3150,13 @@ export default function JitsiLive({
                 pointer-events-none while dragging: the cross-origin iframe would otherwise swallow
                 pointer moves that pass over it. */}
             <div ref={containerRef} className={cn("isolate h-full w-full", floatDragging && "pointer-events-none")}>
+              {/* The video library and the camera check take a few seconds (longer on a slow phone): never leave a blank page. */}
+              {engine === "native" && !nativeApi && !error && (
+                <div className="flex h-full min-h-[240px] flex-col items-center justify-center gap-3 text-call-ink/70" role="status">
+                  <Loader2 className="h-8 w-8 animate-spin text-brand-orange-ink" aria-hidden />
+                  <p className="text-sm">Getting your class ready…</p>
+                </div>
+              )}
               {engine === "native" && nativeApi && (
                 <NativeStage
                   api={nativeApi}

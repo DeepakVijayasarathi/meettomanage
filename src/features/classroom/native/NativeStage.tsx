@@ -713,8 +713,10 @@ export default function NativeStage({ api, mode, canShareScreen, onLeave, hideLe
     if (page > pages - 1) setPage(Math.max(0, pages - 1));
   }, [page, pages]);
   const grid = bestGrid(pageItems.length, Math.max(0, size.width - 16), Math.max(0, size.height - 16), gap);
-  const tileW = grid.tileW;
-  const tileH = tileW / grid.aspect;
+  // One-to-one on an upright phone: the other person fills the whole stage (Meet/Zoom), not a boxed tile.
+  const fillStage = oneToOne && phoneUpright && pageItems.length === 1 && size.width > 16 && size.height > 16;
+  const tileW = fillStage ? size.width - 16 : grid.tileW;
+  const tileH = fillStage ? size.height - 16 : tileW / grid.aspect;
 
   // Tell the bridge exactly which videos are on screen and how big: HD for the stage, small layers
   // for thumbnails, nothing for people on other gallery pages.
