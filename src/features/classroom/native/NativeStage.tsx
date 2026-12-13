@@ -594,7 +594,11 @@ export default function NativeStage({ api, mode, canShareScreen, onLeave, hideLe
   }, [s.participants]);
 
   // With "hide self view", your own camera leaves the grid and floats small in the corner instead.
-  const selfFloats = prefs.hideSelf && s.participants.length > 1;
+  // Like Meet and Zoom on a phone held upright: in a one-to-one call the other person fills the screen
+  // and you are a small upright picture in the corner, instead of two stacked boxes.
+  const phoneUpright = size.width > 0 && size.width < 640 && size.height > size.width;
+  const oneToOne = phoneUpright && s.participants.length === 2 && !items.some((i) => i.screen);
+  const selfFloats = (prefs.hideSelf || oneToOne) && s.participants.length > 1;
   const gridItems = selfFloats ? items.filter((i) => !(i.participant.isLocal && !i.screen)) : items;
 
   // Main stage: a pin wins; a share or Speaker layout puts one person on stage; otherwise the gallery.
@@ -758,7 +762,7 @@ export default function NativeStage({ api, mode, canShareScreen, onLeave, hideLe
               ))}
 
             {joined && selfFloats && local && (
-              <div className="absolute bottom-3 right-3 z-20 aspect-video w-40 overflow-hidden rounded-xl shadow-xl ring-1 ring-black/10 sm:w-52">
+              <div className={cn("absolute bottom-3 right-3 z-20 overflow-hidden rounded-xl shadow-xl ring-1 ring-black/10", phoneUpright ? "aspect-[3/4] w-28" : "aspect-video w-40 sm:w-52")}>
                 <Tile {...tileProps({ key: local.id, participant: local, screen: false }, true)} />
               </div>
             )}
@@ -1148,7 +1152,7 @@ function PreJoin({ api, state, title, mode, onSettings, onLeave }: {
   return (
     <div className="flex h-full w-full items-center justify-center overflow-y-auto bg-call-bg p-4 text-call-ink">
       <div className="grid w-full max-w-4xl items-center gap-6 md:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)] md:gap-10">
-        <div className="relative aspect-video w-full overflow-hidden rounded-2xl border border-call-ink/10 bg-call-surface shadow-sm">
+        <div className="relative aspect-video w-full overflow-hidden rounded-2xl border border-call-ink/10 bg-call-surface shadow-sm max-sm:aspect-auto max-sm:h-[50dvh]">
           {videoOn && preview?.videoTrack ? (
             <TrackVideo track={preview.videoTrack} mirror />
           ) : (
