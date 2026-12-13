@@ -97,4 +97,14 @@ describe("blog post navigation", () => {
     expect(screen.queryByRole("heading", { name: "Article first" })).not.toBeInTheDocument();
     expect(screen.getByTestId("seo")).toHaveAttribute("data-noindex", "false");
   });
+
+  it("renders safe internal Markdown links as navigable site links", async () => {
+    mocks.getBlogPost.mockResolvedValueOnce({
+      ...post("first"),
+      content: "Compare the [live classroom features](/solutions/live-class-software-for-institutes) before you choose.",
+    });
+    renderPost();
+    const link = await screen.findByRole("link", { name: "live classroom features" });
+    expect(link).toHaveAttribute("href", "/solutions/live-class-software-for-institutes");
+  });
 });

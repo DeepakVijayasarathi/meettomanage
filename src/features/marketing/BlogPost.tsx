@@ -160,14 +160,18 @@ function parseMarkdownLite(content: string): Block[] {
   return blocks;
 }
 
-const INLINE = /(\*\*[^*]+\*\*|meettomanage\.cloud\/get-started|\+91 93447 73231)/g;
+const INLINE = /(\*\*[^*]+\*\*|\[[^\]]+\]\(\/[a-z0-9\-/?=&]+\)|meettomanage\.cloud\/get-started|\+91 93447 73231)/gi;
 const INLINE_LINK = "font-semibold text-[#C2410C] underline decoration-[#F97316]/40 underline-offset-4 hover:decoration-[#C2410C]";
 
-/** **bold**, plus the demo URL and WhatsApp number posts close with, become real formatting/links. */
+/** **bold**, safe site-relative Markdown links, the demo URL and WhatsApp number become real links. */
 function renderInline(text: string): ReactNode {
   return text.split(INLINE).map((part, i) => {
     if (part.startsWith("**") && part.endsWith("**") && part.length > 4) {
       return <strong key={i} className="font-bold text-[#111]">{part.slice(2, -2)}</strong>;
+    }
+    const internalLink = part.match(/^\[([^\]]+)\]\((\/[a-z0-9\-/?=&]+)\)$/i);
+    if (internalLink) {
+      return <Link key={i} to={internalLink[2]} className={INLINE_LINK}>{internalLink[1]}</Link>;
     }
     if (part === "meettomanage.cloud/get-started") {
       return <Link key={i} to="/get-started" className={INLINE_LINK}>{part}</Link>;
