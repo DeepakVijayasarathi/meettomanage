@@ -503,7 +503,6 @@ export default function NativeStage({ api, mode, canShareScreen, onLeave, hideLe
   const s = useNativeState(api);
   const clock = useClock();
   const [panel, setPanel] = useState<"chat" | "people" | null>(null);
-  useEffect(() => { onPanelChange?.(panel !== null); return () => onPanelChange?.(false); }, [panel, onPanelChange]);
   useEffect(() => { onPhaseChange?.(s.phase); }, [s.phase, onPhaseChange]);
   const [prefs, setPrefsState] = useState(readPrefs);
   const [layoutOpen, setLayoutOpen] = useState(false);
@@ -660,6 +659,11 @@ export default function NativeStage({ api, mode, canShareScreen, onLeave, hideLe
     if (speaker) return { key: speaker.id, participant: speaker, screen: false };
     return undefined;
   }, [s.pinnedId, s.spotlightId, s.tileView, s.participants, s.dominantId, sharers, prefs.layout]);
+
+  // The right-hand side is taken by the chat/people panel, or on a wide screen by the strip of small
+  // tiles beside a presenter. Tell the page so its floating buttons keep clear instead of covering a tile.
+  const stripShown = Boolean(stage) && gridItems.length > 1 && size.width >= 720;
+  useEffect(() => { onPanelChange?.(panel !== null || stripShown); return () => onPanelChange?.(false); }, [panel, stripShown, onPanelChange]);
 
   const pinToggle = (p: NativeParticipant) => api.executeCommand("pinParticipant", s.pinnedId === p.id ? null : p.id);
   const mute = (p: NativeParticipant) => api.executeCommand("muteRemoteParticipant", p.id, "audio");
