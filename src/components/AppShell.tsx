@@ -9,7 +9,7 @@ import { DoubtChatbot } from "@/components/DoubtChatbot";
 import { ParentFeedbackPrompt } from "@/components/ParentFeedbackPrompt";
 import { PageTransition } from "@/components/PageTransition";
 import { NAV_BY_ROLE, type NavSection } from "@/lib/nav";
-import { Bot, UserCog } from "lucide-react";
+import { Bot, ShieldAlert, UserCog } from "lucide-react";
 import { getDesktop } from "@/features/desktop/desktopBridge";
 import { ROLE_META } from "@/lib/roles";
 import { useSession } from "@/state/session";
@@ -31,6 +31,7 @@ import { SubscriptionBanner } from "@/components/SubscriptionBanner";
 import type { Role } from "@/types";
 import { getMitoConfiguration, type MitoConfiguration } from "@/api/mito";
 import { getPublicSettings, type ApiSetting } from "@/api/settings";
+import { isOperatorOnlyPath } from "@/lib/operatorOnly";
 import { isTenantAiPath, TENANT_AI_SETTING_KEY, TenantAiProvider } from "@/lib/tenantAi";
 
 const AdminVoiceController = lazy(() => import("@/components/AdminVoiceController").then((module) => ({ default: module.AdminVoiceController })));
@@ -260,7 +261,7 @@ export function AppShell({ role, children }: AppShellProps) {
 
   // With a live API, the built-in list is only a fallback for a menu that failed to load (not
   // a placeholder while it loads), so a page the academy cannot use is never offered.
-  const navSections: NavSection[] = (apiSections ?? (!apiEnabled() || menuFailed ? NAV_BY_ROLE[role] : [])).map(section => ({ ...section, items: section.items.filter(item => (mitoConfiguration?.enabled !== false || !item.to.endsWith("/mito")) && (tenantAiEnabled || !isTenantAiPath(item.to))) })).filter(section => section.items.length > 0);
+  const navSections: NavSection[] = (apiSections ?? (!apiEnabled() || menuFailed ? NAV_BY_ROLE[role] : [])).map(section => ({ ...section, items: section.items.filter(item => (mitoConfiguration?.enabled !== false || !item.to.endsWith("/mito")) && (tenantAiEnabled || !isTenantAiPath(item.to)) && !(apiEnabled() && isOperatorOnlyPath(item.to))) })).filter(section => section.items.length > 0);
 
   // Desktop app only (window.desktop comes from the Electron preload): AI workspace + Claude account.
   // Admin portal only, since the shell syncs the session role from this prop.
@@ -315,7 +316,7 @@ export function AppShell({ role, children }: AppShellProps) {
           <TimezoneMismatchBanner />
           {role === "admin" && <SubscriptionBanner />}
           {role === "admin" && usageNudge && !lockedLabel && <UsageNudge nudge={usageNudge} onUpgrade={() => navigate("/admin/subscription")} />}
-          {!tenantAiEnabled && isTenantAiPath(location.pathname) ? <div className="mx-auto max-w-xl rounded-xl border bg-card p-8 text-center shadow-card"><Bot className="mx-auto h-10 w-10 text-muted-foreground" /><h1 className="mt-4 text-xl font-bold">AI is disabled for this academy</h1><p className="mt-2 text-sm text-muted-foreground">AI features are turned off for this academy. All standard portal tools remain available.</p></div> : lockedLabel ? <PlanLockedScreen label={lockedLabel} /> : <PageTransition>{children}</PageTransition>}
+          {apiEnabled() && isOperatorOnlyPath(location.pathname) ? <div className="mx-auto max-w-xl rounded-xl border bg-card p-8 text-center shadow-card"><ShieldAlert className="mx-auto h-10 w-10 text-muted-foreground" /><h1 className="mt-4 text-xl font-bold">Server Monitoring isn't available for your academy</h1><p className="mt-2 text-sm text-muted-foreground">Infrastructure monitoring is run by the Meet to Manage service team for every academy, so there's nothing for you to manage here. Live classes, sessions and recordings are in the other menus.</p><button type="button" className="mt-4 text-sm font-medium text-primary hover:underline" onClick={() => navigate(`/${role}`)}>Back to dashboard</button></div> : !tenantAiEnabled && isTenantAiPath(location.pathname) ? <div className="mx-auto max-w-xl rounded-xl border bg-card p-8 text-center shadow-card"><Bot className="mx-auto h-10 w-10 text-muted-foreground" /><h1 className="mt-4 text-xl font-bold">AI is disabled for this academy</h1><p className="mt-2 text-sm text-muted-foreground">AI features are turned off for this academy. All standard portal tools remain available.</p></div> : lockedLabel ? <PlanLockedScreen label={lockedLabel} /> : <PageTransition>{children}</PageTransition>}
         </main>
       </div>
       <AppTour
