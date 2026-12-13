@@ -74,8 +74,11 @@ export async function login(page: Page, id: string, pin: string, opts: { fresh?:
     const cached = JSON.parse(readFileSync(file, "utf8")) as { at: number; local: Record<string, string>; session: Record<string, string> };
     if (Date.now() - cached.at < 40 * 60_000) {
       await page.addInitScript((c) => {
-        for (const [k, v] of Object.entries(c.local)) localStorage.setItem(k, v);
-        for (const [k, v] of Object.entries(c.session)) sessionStorage.setItem(k, v);
+        if (window.top !== window) return; // sandboxed preview frames (e.g. email template preview) have no storage
+        try {
+          for (const [k, v] of Object.entries(c.local)) localStorage.setItem(k, v);
+          for (const [k, v] of Object.entries(c.session)) sessionStorage.setItem(k, v);
+        } catch { /* storage unavailable */ }
       }, cached);
       await page.goto("/login", { waitUntil: "domcontentloaded" });
       // A valid cached session redirects away from /login; an expired one shows the form. Wait for whichever happens first.
@@ -119,7 +122,7 @@ export const loginAdmin = (page: Page) => login(page, ADMIN.email, ADMIN.pin);
 export function watch(page: Page) {
   const issues: string[] = [];
   page.on("pageerror", (e) => issues.push(`pageerror: ${e.message.slice(0, 200)}`));
-  page.on("console", (m) => { if (m.type() === "error" && !/favicon|Failed to load resource: the server responded with a status of 4\d\d/.test(m.text())) issues.push(`console: ${m.text().slice(0, 200)}`); });
+  page.on("console", (m) => { if (m.type() === "error" && !/favicon|Failed to load resource: the server responded with a status of 4\d\d|Blocked script execution in 'about:srcdoc'/.test(m.text())) issues.push(`console: ${m.text().slice(0, 200)}`); });
   page.on("response", (r) => {
     const u = r.url();
     if (/\/api\//.test(u) && r.status() >= 500) issues.push(`HTTP ${r.status()} ${r.request().method()} ${new URL(u).pathname}`);
