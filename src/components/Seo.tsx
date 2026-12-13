@@ -1,6 +1,6 @@
 import { useEffect, useRef } from "react";
 import { Helmet } from "react-helmet-async";
-import { useSeoOverride } from "@/lib/seoSettings";
+import { seoKeyForPath, useSeoOverride } from "@/lib/seoSettings";
 import { trackMarketingPageView } from "@/lib/analytics";
 
 const SITE_URL = "https://meettomanage.cloud";
@@ -26,8 +26,9 @@ interface SeoProps {
 
 /** Per-route title, description, canonical and social-share tags (index.html carries the site-wide defaults a crawler sees before JS runs). */
 export function Seo({ pageKey, title: titleFallback, description: descriptionFallback, path, image = DEFAULT_IMAGE, type = "website", noindex = false, trackNoindex = false, jsonLd }: SeoProps) {
-  const title = useSeoOverride(pageKey ?? "", "title", titleFallback);
-  const description = useSeoOverride(pageKey ?? "", "description", descriptionFallback);
+  const overrideKey = pageKey ?? seoKeyForPath(path);
+  const title = useSeoOverride(overrideKey, "title", titleFallback);
+  const description = useSeoOverride(overrideKey, "description", descriptionFallback);
   const url = `${SITE_URL}${path}`;
 
   // One analytics page view per marketing page (only public marketing pages render <Seo>).

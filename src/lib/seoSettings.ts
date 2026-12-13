@@ -31,6 +31,13 @@ export function useSeoOverride(key: string, field: "title" | "description", fall
   return value || fallback;
 }
 
+/** Stable settings key for any public route. Existing top-level pages keep their
+ * historic keys; nested routes use dots so the Marketing Console can manage them. */
+export function seoKeyForPath(path: string): string {
+  if (path === "/") return "home";
+  return path.replace(/^\/+|\/+$/g, "").replace(/\//g, ".");
+}
+
 /**
  * Applies SEO values straight from the Settings screen's in-memory form state, the same
  * way saveAll() applies brand.* fields via setBrand() — so a save is visible immediately
