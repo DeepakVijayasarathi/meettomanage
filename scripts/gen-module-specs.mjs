@@ -24,7 +24,7 @@ const expected = new Map(modules.map((m) => [m.file, render(m)]));
 
 if (process.argv.includes("--check")) {
   const have = existsSync(dir) ? readdirSync(dir).filter((f) => f.endsWith(".spec.ts")) : [];
-  const bad = [...expected.keys()].filter((f) => !have.includes(f) || readFileSync(join(dir, f), "utf8") !== expected.get(f)).concat(have.filter((f) => !expected.has(f)));
+  const bad = [...expected.keys()].filter((f) => !have.includes(f) || readFileSync(join(dir, f), "utf8").replace(/\r\n/g, "\n") !== expected.get(f)).concat(have.filter((f) => !expected.has(f)));
   if (bad.length) { console.error(`Module scripts out of date: ${bad.join(", ")}\nRun: node scripts/gen-module-specs.mjs`); process.exit(1); }
   console.log(`gen-module-specs: ${modules.length} module scripts up to date`);
 } else {
