@@ -30,6 +30,7 @@ import {
   Volume2,
   WifiOff,
   X,
+  SwitchCamera,
 } from "lucide-react";
 import { cn, getInitials } from "@/lib/utils";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
@@ -144,6 +145,43 @@ function useClock() {
     return () => window.clearInterval(t);
   }, []);
   return now.toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
+}
+
+/** The rear camera of a phone shows the world, not a mirror image, so it must not be flipped like a selfie. */
+function isRearCamera(track?: JitsiTrack): boolean {
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const facing = (track as any)?.getTrack?.()?.getSettings?.().facingMode;
+  return facing === "environment";
+}
+
+/** Flip between the front and rear camera on a phone (Meet and Zoom both have this on the self picture). */
+function FlipCameraButton({ api, state, className }: { api: NativeJitsiApi; state: NativeState; className?: string }) {
+  const [count, setCount] = useState(0);
+  useEffect(() => {
+    if (!window.matchMedia?.("(pointer: coarse)").matches || !navigator.mediaDevices?.enumerateDevices) return;
+    let live = true;
+    const load = () => navigator.mediaDevices.enumerateDevices().then((d) => live && setCount(d.filter((x) => x.kind === "videoinput").length)).catch(() => undefined);
+    void load();
+    navigator.mediaDevices.addEventListener?.("devicechange", load);
+    return () => {
+      live = false;
+      navigator.mediaDevices.removeEventListener?.("devicechange", load);
+    };
+  }, []);
+  if (count < 2) return null;
+  const flip = async () => {
+    const cams = (await navigator.mediaDevices.enumerateDevices()).filter((d) => d.kind === "videoinput" && d.deviceId);
+    if (cams.length < 2) return;
+    const local = state.participants.find((p) => p.isLocal);
+    const current = state.cameraId ?? (local?.videoTrack ?? state.preview?.videoTrack)?.getDeviceId?.();
+    const at = cams.findIndex((d) => d.deviceId === current);
+    api.executeCommand("setCameraDevice", cams[(at + 1) % cams.length].deviceId);
+  };
+  return (
+    <button type="button" onClick={() => void flip()} aria-label="Switch camera" className={cn("flex h-8 w-8 items-center justify-center rounded-full bg-black/45 text-white hover:bg-black/65", className)}>
+      <SwitchCamera className="h-4 w-4" />
+    </button>
+  );
 }
 
 function TrackVideo({ track, mirror, contain, fallback }: { track: JitsiTrack; mirror?: boolean; contain?: boolean; fallback?: ReactNode }) {
@@ -316,7 +354,7 @@ function Tile({ participant: p, screen, speaking, pinned, compact, handOrder, is
           <p className={cn("font-medium", compact ? "text-xs" : "text-base")}>You're presenting to everyone</p>
           {!compact && <p className="text-sm text-call-ink/60">Use the Present button below to stop.</p>}
         </div>
-      ) : track ? <TrackVideo track={track} mirror={p.isLocal && !screen} contain={screen} fallback={screen ? undefined : <Avatar p={p} size={compact ? "md" : "lg"} />} /> : <Avatar p={p} size={compact ? "md" : "lg"} />}
+      ) : track ? <TrackVideo track={track} mirror={p.isLocal && !screen && !isRearCamera(track)} contain={screen} fallback={screen ? undefined : <Avatar p={p} size={compact ? "md" : "lg"} />} /> : <Avatar p={p} size={compact ? "md" : "lg"} />}
 
       <span className={cn("pointer-events-none absolute inset-0 rounded-xl border-[3px] transition-colors", speaking && !screen ? "border-brand-orange" : "border-transparent")} />
 
@@ -597,7 +635,8 @@ export default function NativeStage({ api, mode, canShareScreen, onLeave, hideLe
   // Like Meet and Zoom on a phone held upright: in a one-to-one call the other person fills the screen
   // and you are a small upright picture in the corner, instead of two stacked boxes.
   const phoneUpright = size.width > 0 && size.width < 640 && size.height > size.width;
-  const oneToOne = phoneUpright && s.participants.length === 2 && !items.some((i) => i.screen);
+  const smallStage = size.width > 0 && size.width < 480; // a phone, or the small floating window over a whiteboard
+  const oneToOne = (phoneUpright || smallStage) && s.participants.length === 2 && !items.some((i) => i.screen);
   const selfFloats = (prefs.hideSelf || oneToOne) && s.participants.length > 1;
   const gridItems = selfFloats ? items.filter((i) => !(i.participant.isLocal && !i.screen)) : items;
 
@@ -762,8 +801,9 @@ export default function NativeStage({ api, mode, canShareScreen, onLeave, hideLe
               ))}
 
             {joined && selfFloats && local && (
-              <div className={cn("absolute bottom-3 right-3 z-20 overflow-hidden rounded-xl shadow-xl ring-1 ring-black/10", phoneUpright ? "aspect-[3/4] w-28" : "aspect-video w-40 sm:w-52")}>
+              <div className={cn("absolute bottom-3 right-3 z-20 overflow-hidden rounded-xl shadow-xl ring-1 ring-black/10", phoneUpright || smallStage ? "aspect-[3/4] w-24 min-[400px]:w-28" : "aspect-video w-40 sm:w-52")}>
                 <Tile {...tileProps({ key: local.id, participant: local, screen: false }, true)} />
+                <FlipCameraButton api={api} state={s} className="absolute bottom-1.5 right-1.5 z-10 h-7 w-7" />
               </div>
             )}
 
@@ -1154,7 +1194,7 @@ function PreJoin({ api, state, title, mode, onSettings, onLeave }: {
       <div className="grid w-full max-w-4xl items-center gap-6 md:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)] md:gap-10">
         <div className="relative aspect-video w-full overflow-hidden rounded-2xl border border-call-ink/10 bg-call-surface shadow-sm max-sm:aspect-auto max-sm:h-[50dvh]">
           {videoOn && preview?.videoTrack ? (
-            <TrackVideo track={preview.videoTrack} mirror />
+            <TrackVideo track={preview.videoTrack} mirror={!isRearCamera(preview.videoTrack)} />
           ) : (
             <p className="absolute inset-0 flex items-center justify-center px-4 text-center text-sm text-call-ink/70">
               {opening ? "Starting your camera…" : preview?.videoTrack ? "Camera is off" : "No camera found"}
@@ -1181,6 +1221,7 @@ function PreJoin({ api, state, title, mode, onSettings, onLeave }: {
               {videoOn ? <Video className="h-5 w-5" /> : <VideoOff className="h-5 w-5" />}
             </button>
           </div>
+          <FlipCameraButton api={api} state={state} className="absolute bottom-3 left-3 h-10 w-10 [&>svg]:h-5 [&>svg]:w-5" />
           <button onClick={onSettings} aria-label="Settings" className={cn("absolute bottom-3 right-3 flex h-10 w-10 items-center justify-center rounded-full transition-colors", videoOn ? "bg-black/30 text-white hover:bg-black/50" : "bg-call-hover text-call-ink hover:bg-call-muted")}>
             <Settings className="h-5 w-5" />
           </button>
