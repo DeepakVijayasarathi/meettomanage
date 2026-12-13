@@ -8,6 +8,8 @@ import {
   Hand,
   Keyboard,
   LayoutGrid,
+  Maximize,
+  Minimize,
   Loader2,
   MessageSquare,
   Mic,
@@ -1063,6 +1065,12 @@ export default function NativeStage({ api, mode, canShareScreen, onLeave, hideLe
                 </DropdownMenuItem>
                 <DropdownMenuSeparator className="native-call-compact-menu-item" />
                 <DropdownMenuItem onClick={() => setLayoutOpen(true)}><LayoutGrid /> Change layout</DropdownMenuItem>
+                {/* Browsers without the Fullscreen API (iPhone Safari) simply don't get this entry. */}
+                {document.fullscreenEnabled && (
+                  <DropdownMenuItem onClick={() => (document.fullscreenElement ? void document.exitFullscreen() : void document.documentElement.requestFullscreen().catch(() => undefined))}>
+                    {document.fullscreenElement ? <Minimize /> : <Maximize />} {document.fullscreenElement ? "Exit full screen" : "Full screen"}
+                  </DropdownMenuItem>
+                )}
                 <DropdownMenuItem onClick={() => setPrefs({ hideSelf: !prefs.hideSelf })}><EyeOff /> {prefs.hideSelf ? "Show me in the grid" : "Move me to the corner"}</DropdownMenuItem>
                 <DropdownMenuItem onClick={() => setSettingsOpen(true)}><Settings /> Settings</DropdownMenuItem>
                 {isModerator && (
