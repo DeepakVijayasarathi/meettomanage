@@ -98,7 +98,7 @@ export default function GuestJoin() {
           <>
             <p className="text-lg font-semibold text-call-ink">You left the call</p>
             <p className="text-sm text-call-ink/70">You can close this tab, or rejoin if you left by mistake.</p>
-            <Button onClick={() => window.location.reload()}>Rejoin</Button>
+            <Button className="rounded-full bg-brand-orange-deep px-6 text-white hover:bg-brand-orange-to disabled:opacity-60" onClick={() => window.location.reload()}>Rejoin</Button>
           </>
         )}
 
@@ -133,7 +133,7 @@ export default function GuestJoin() {
                 onChange={(e) => setTypedName(e.target.value)}
               />
             </div>
-            <Button type="submit" disabled={!typedName.trim()}>
+            <Button className="rounded-full bg-brand-orange-deep px-6 text-white hover:bg-brand-orange-to disabled:opacity-60" type="submit" disabled={!typedName.trim()}>
               Join Class
             </Button>
           </form>

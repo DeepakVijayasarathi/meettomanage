@@ -813,7 +813,7 @@ export default function NativeStage({ api, mode, canShareScreen, onLeave, hideLe
               ))}
 
             {joined && selfFloats && local && (
-              <div className={cn("absolute bottom-3 right-3 z-20 overflow-hidden rounded-xl shadow-xl ring-1 ring-black/10", phoneUpright || smallStage ? "aspect-[3/4] w-24 min-[400px]:w-28" : "aspect-video w-40 sm:w-52")}>
+              <div className={cn("absolute bottom-3 right-3 z-20 overflow-hidden rounded-xl shadow-xl ring-1 ring-black/10", phoneUpright || smallStage ? "bottom-14 aspect-[3/4] w-24 min-[400px]:w-28" : "aspect-video w-40 sm:w-52")}>
                 <Tile {...tileProps({ key: local.id, participant: local, screen: false }, true)} />
                 <FlipCameraButton api={api} state={s} className="absolute bottom-1.5 right-1.5 z-10 h-7 w-7" />
               </div>
