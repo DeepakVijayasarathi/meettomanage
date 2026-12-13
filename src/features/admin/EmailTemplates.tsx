@@ -15,6 +15,7 @@ import { Badge } from "@/components/ui/badge";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { cn, formatDate } from "@/lib/utils";
 import { apiEnabled, userMessage } from "@/lib/api";
+import { useSession } from "@/state/session";
 import {
   listEmailTemplates,
   updateEmailTemplate,
@@ -74,8 +75,15 @@ function insertAtCursor(
   });
 }
 
-export default function EmailTemplates() {
+/**
+ * Shared by the admin portals and the delegated ones (features/subadmin/EmailTemplates). `delegated` applies the
+ * account's own Communication: Edit grant, matching EmailTemplatesController's [HasPermission] checks; viewing is
+ * already gated by the menu.
+ */
+export default function AdminEmailTemplates({ delegated = false }: { delegated?: boolean }) {
   const { toast } = useToast();
+  const { hasPermission } = useSession();
+  const canEdit = !delegated || !apiEnabled() || hasPermission("Communication", "Edit");
   const [templates, setTemplates] = useState<ApiEmailTemplate[]>([]);
   const [loaded, setLoaded] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -255,7 +263,7 @@ export default function EmailTemplates() {
                   <Label htmlFor="template-active" className="text-xs text-muted-foreground">
                     Active
                   </Label>
-                  <Switch id="template-active" checked={isActive} onCheckedChange={setIsActive} />
+                  <Switch id="template-active" checked={isActive} onCheckedChange={setIsActive} disabled={!canEdit} />
                 </div>
               </CardHeader>
               <CardContent className="flex flex-col gap-4">
@@ -268,8 +276,9 @@ export default function EmailTemplates() {
                       <button
                         key={p}
                         type="button"
+                        disabled={!canEdit}
                         onClick={() => insertPlaceholder(p)}
-                        className="rounded-full border border-border bg-card px-2 py-0.5 font-mono text-2xs text-foreground hover:border-primary hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                        className="rounded-full border border-border bg-card px-2 py-0.5 font-mono text-2xs text-foreground hover:border-primary hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-50"
                       >
                         {`{{${p}}}`}
                       </button>
@@ -283,6 +292,7 @@ export default function EmailTemplates() {
                     id="template-subject"
                     ref={subjectRef}
                     value={subject}
+                    disabled={!canEdit}
                     onFocus={() => (lastFocused.current = "subject")}
                     onChange={(e) => setSubject(e.target.value)}
                   />
@@ -310,6 +320,7 @@ export default function EmailTemplates() {
                     <Textarea
                       ref={bodyRef}
                       value={htmlBody}
+                      disabled={!canEdit}
                       onFocus={() => (lastFocused.current = "body")}
                       onChange={(e) => setHtmlBody(e.target.value)}
                       className="min-h-[360px] font-mono text-xs"
@@ -354,15 +365,19 @@ export default function EmailTemplates() {
 
                 <div className="flex items-center justify-between border-t border-border pt-4">
                   <p className="text-xs text-muted-foreground">
-                    {savedAt
-                      ? "Saved just now."
-                      : selected.updatedAtUtc
-                        ? `Last updated ${formatDate(selected.updatedAtUtc)}`
-                        : "Not edited since it was seeded."}
+                    {!canEdit
+                      ? "View only — this role hasn't been granted Communication: Edit."
+                      : savedAt
+                        ? "Saved just now."
+                        : selected.updatedAtUtc
+                          ? `Last updated ${formatDate(selected.updatedAtUtc)}`
+                          : "Not edited since it was seeded."}
                   </p>
-                  <Button onClick={save} disabled={busy}>
-                    <Save className="h-3.5 w-3.5" /> Save Template
-                  </Button>
+                  {canEdit && (
+                    <Button onClick={save} disabled={busy}>
+                      <Save className="h-3.5 w-3.5" /> Save Template
+                    </Button>
+                  )}
                 </div>
               </CardContent>
             </Card>

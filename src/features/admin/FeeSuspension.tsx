@@ -14,6 +14,7 @@ import { CHILDREN } from "@/data/children";
 import { getParentById } from "@/data/users";
 import { INVOICES } from "@/data/invoices";
 import { apiEnabled, userMessage } from "@/lib/api";
+import { useSession } from "@/state/session";
 import { useApiData } from "@/api/hooks";
 import { listSuspensions, liftSuspension, type ApiFeeSuspension } from "@/api/billing";
 import type { Child } from "@/types";
@@ -26,8 +27,16 @@ function daysOverdue(dueOn: string) {
   return Math.max(0, Math.round(diff / (1000 * 60 * 60 * 24)));
 }
 
-export default function AdminFeeSuspension() {
+/**
+ * Shared by the admin portals and the delegated ones (features/subadmin/FeeSuspension). `delegated` applies the
+ * account's own BillingFinance: Approve grant, matching InvoicesController's [HasPermission] checks; viewing is
+ * already gated by the menu.
+ */
+export default function AdminFeeSuspension({ delegated = false }: { delegated?: boolean }) {
   const { toast } = useToast();
+  const { hasPermission } = useSession();
+  const canRestore = !delegated || !apiEnabled() || hasPermission("BillingFinance", "Approve");
+
   const [statusOverride, setStatusOverride] = useState<Record<string, Child["feeStatus"]>>({});
   const [suspendTarget, setSuspendTarget] = useState<Child | null>(null);
   const [restoreTarget, setRestoreTarget] = useState<Child | null>(null);
@@ -112,10 +121,16 @@ export default function AdminFeeSuspension() {
                   </div>
                   <div className="flex items-center gap-4">
                     <FeeStatusBadge status="suspended" />
-                    <Button variant="outline" disabled={liftingId === suspension.id} onClick={() => handleLift(suspension)}>
-                      <Undo2 className="h-4 w-4" />
-                      {liftingId === suspension.id ? "Restoring…" : "Restore Access"}
-                    </Button>
+                    {canRestore ? (
+                      <Button variant="outline" disabled={liftingId === suspension.id} onClick={() => handleLift(suspension)}>
+                        <Undo2 className="h-4 w-4" />
+                        {liftingId === suspension.id ? "Restoring…" : "Restore Access"}
+                      </Button>
+                    ) : (
+                      <span className="text-xs text-muted-foreground">
+                        Ask your Admin for Approve access on Billing &amp; Finance to act on this.
+                      </span>
+                    )}
                   </div>
                 </CardContent>
               </Card>

@@ -16,6 +16,7 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import { ConfirmDialog } from "@/components/ConfirmDialog";
 import { useApiData } from "@/api/hooks";
 import { apiEnabled, userMessage } from "@/lib/api";
+import { useSession } from "@/state/session";
 import { listDepartments, type ApiDepartment } from "@/api/departments";
 import { listCourses, type ApiCourse } from "@/api/courses";
 import {
@@ -41,8 +42,17 @@ const EMPTY_OPTIONS: DraftOption[] = [
   { key: "o-2", text: "", isCorrect: false },
 ];
 
-export default function AdminQuizQuestions() {
+/**
+ * Shared by the admin portals and the delegated ones (features/subadmin/QuizQuestions). `delegated` applies the
+ * account's own CourseBatchManagement grant, matching QuizQuestionsController's [HasPermission] checks; viewing is
+ * already gated by the menu.
+ */
+export default function AdminQuizQuestions({ delegated = false }: { delegated?: boolean }) {
   const { toast } = useToast();
+  const { hasPermission } = useSession();
+  const canCreate = !delegated || !apiEnabled() || hasPermission("CourseBatchManagement", "Create");
+  const canEdit = !delegated || !apiEnabled() || hasPermission("CourseBatchManagement", "Edit");
+  const canDelete = !delegated || !apiEnabled() || hasPermission("CourseBatchManagement", "Delete");
   const { data: questions, error: loadError, reload } = useApiData<ApiQuizQuestion[]>(() => listQuizQuestions(), []);
   const { data: departments } = useApiData<ApiDepartment[]>(() => listDepartments(false), []);
   const { data: courses } = useApiData<ApiCourse[]>(() => listCourses(), []);
@@ -213,18 +223,22 @@ export default function AdminQuizQuestions() {
           <Button size="sm" variant="ghost" onClick={() => setViewing(q)} aria-label={`View "${q.prompt}"`}>
             <Eye className="h-3.5 w-3.5" /> View
           </Button>
-          <Button size="sm" variant="ghost" onClick={() => openEdit(q)}>
-            Edit
-          </Button>
-          <Button
-            size="sm"
-            variant="ghost"
-            className="text-destructive hover:text-destructive"
-            onClick={() => setDeleteTarget(q)}
-            aria-label={`Delete "${q.prompt}"`}
-          >
-            <Trash2 className="h-3.5 w-3.5" />
-          </Button>
+          {canEdit && (
+            <Button size="sm" variant="ghost" onClick={() => openEdit(q)}>
+              Edit
+            </Button>
+          )}
+          {canDelete && (
+            <Button
+              size="sm"
+              variant="ghost"
+              className="text-destructive hover:text-destructive"
+              onClick={() => setDeleteTarget(q)}
+              aria-label={`Delete "${q.prompt}"`}
+            >
+              <Trash2 className="h-3.5 w-3.5" />
+            </Button>
+          )}
         </div>
       ),
     },
@@ -243,10 +257,17 @@ export default function AdminQuizQuestions() {
               onImport={bulkImportQuizQuestions}
               onExport={exportQuizQuestions}
               onImported={reload}
+              canImport={canCreate}
             />
-            <Button onClick={openAdd} disabled={departments.length === 0}>
-              <Plus className="h-4 w-4" /> Add Question
-            </Button>
+            {canCreate && (
+              <Button
+                onClick={openAdd}
+                disabled={departments.length === 0}
+                title={departments.length === 0 ? "Add a department under Academics → Departments first" : undefined}
+              >
+                <Plus className="h-4 w-4" /> Add Question
+              </Button>
+            )}
           </div>
         }
       />
@@ -269,9 +290,11 @@ export default function AdminQuizQuestions() {
           title="No quiz questions yet"
           description="Classes launching a live quiz will see an empty bank until some are added here."
           action={
-            <Button onClick={openAdd}>
-              <Plus className="h-4 w-4" /> Add Question
-            </Button>
+            canCreate ? (
+              <Button onClick={openAdd}>
+                <Plus className="h-4 w-4" /> Add Question
+              </Button>
+            ) : undefined
           }
         />
       ) : (
@@ -299,7 +322,7 @@ export default function AdminQuizQuestions() {
               <Label htmlFor="qq-prompt">Question <span className="text-destructive">*</span></Label>
               <Input id="qq-prompt" placeholder="e.g. Which letter makes the /f/ sound in 'phone'?" value={prompt} onChange={(e) => setPrompt(e.target.value)} />
             </div>
-            <div className="grid grid-cols-2 gap-3">
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
               <div className="grid gap-1.5">
                 <Label htmlFor="qq-department">Department <span className="text-destructive">*</span></Label>
                 <Select value={departmentId} onValueChange={(v) => { setDepartmentId(v); setCourseId("__none__"); }}>
@@ -371,7 +394,7 @@ export default function AdminQuizQuestions() {
             <Button variant="outline" onClick={() => setDialogOpen(false)}>
               Cancel
             </Button>
-            <Button onClick={save} disabled={saving}>
+            <Button onClick={save} disabled={saving || (editing ? !canEdit : !canCreate)}>
               {saving && <Loader2 className="h-3.5 w-3.5 animate-spin" />} {saving ? "Saving…" : editing ? "Save changes" : "Add question"}
             </Button>
           </DialogFooter>

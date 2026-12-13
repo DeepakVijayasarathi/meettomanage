@@ -17,6 +17,7 @@ import { ConfirmDialog } from "@/components/ConfirmDialog";
 import { EmojiPickerField } from "@/components/EmojiPickerField";
 import { useApiData } from "@/api/hooks";
 import { apiEnabled, userMessage } from "@/lib/api";
+import { useSession } from "@/state/session";
 import { listDepartments, type ApiDepartment } from "@/api/departments";
 import { listCourses, type ApiCourse } from "@/api/courses";
 import {
@@ -47,8 +48,17 @@ const MODE_OPTIONS: { value: WhiteboardActivityMode; label: string; description:
   { value: "Hotspot", label: "Hotspot", description: "Click every piece marked as a target." },
 ];
 
-export default function AdminActivityBank() {
+/**
+ * Shared by the admin portals and the delegated ones (features/subadmin/ActivityBank). `delegated` applies the
+ * account's own CourseBatchManagement grant, matching WhiteboardActivitiesController's [HasPermission] checks; viewing is
+ * already gated by the menu.
+ */
+export default function AdminActivityBank({ delegated = false }: { delegated?: boolean }) {
   const { toast } = useToast();
+  const { hasPermission } = useSession();
+  const canCreate = !delegated || !apiEnabled() || hasPermission("CourseBatchManagement", "Create");
+  const canEdit = !delegated || !apiEnabled() || hasPermission("CourseBatchManagement", "Edit");
+  const canDelete = !delegated || !apiEnabled() || hasPermission("CourseBatchManagement", "Delete");
   const { data: activities, error: loadError, reload } = useApiData<ApiWhiteboardActivity[]>(() => listWhiteboardActivities(), []);
   const { data: departments } = useApiData<ApiDepartment[]>(() => listDepartments(false), []);
   const { data: courses } = useApiData<ApiCourse[]>(() => listCourses(), []);
@@ -230,18 +240,22 @@ export default function AdminActivityBank() {
           <Button size="sm" variant="ghost" onClick={() => setViewing(a)} aria-label={`View "${a.prompt}"`}>
             <Eye className="h-3.5 w-3.5" /> View
           </Button>
-          <Button size="sm" variant="ghost" onClick={() => openEdit(a)}>
-            Edit
-          </Button>
-          <Button
-            size="sm"
-            variant="ghost"
-            className="text-destructive hover:text-destructive"
-            onClick={() => setDeleteTarget(a)}
-            aria-label={`Delete "${a.prompt}"`}
-          >
-            <Trash2 className="h-3.5 w-3.5" />
-          </Button>
+          {canEdit && (
+            <Button size="sm" variant="ghost" onClick={() => openEdit(a)}>
+              Edit
+            </Button>
+          )}
+          {canDelete && (
+            <Button
+              size="sm"
+              variant="ghost"
+              className="text-destructive hover:text-destructive"
+              onClick={() => setDeleteTarget(a)}
+              aria-label={`Delete "${a.prompt}"`}
+            >
+              <Trash2 className="h-3.5 w-3.5" />
+            </Button>
+          )}
         </div>
       ),
     },
@@ -253,9 +267,15 @@ export default function AdminActivityBank() {
         title="Activity Bank"
         description="Whiteboard mini-games teachers launch during class — scope one to a specific course, or leave it department-wide to share across every course in that department. A Demo class only ever draws from its department's shared activities."
         actions={
-          <Button onClick={openAdd} disabled={departments.length === 0}>
-            <Plus className="h-4 w-4" /> Add Activity
-          </Button>
+          canCreate ? (
+            <Button
+              onClick={openAdd}
+              disabled={departments.length === 0}
+              title={departments.length === 0 ? "Add a department under Academics → Departments first" : undefined}
+            >
+              <Plus className="h-4 w-4" /> Add Activity
+            </Button>
+          ) : undefined
         }
       />
 
@@ -277,9 +297,11 @@ export default function AdminActivityBank() {
           title="No activities yet"
           description="Classes opening the whiteboard's Activity panel will see an empty bank until some are added here."
           action={
-            <Button onClick={openAdd}>
-              <Plus className="h-4 w-4" /> Add Activity
-            </Button>
+            canCreate ? (
+              <Button onClick={openAdd}>
+                <Plus className="h-4 w-4" /> Add Activity
+              </Button>
+            ) : undefined
           }
         />
       ) : (
@@ -328,7 +350,7 @@ export default function AdminActivityBank() {
               />
             </div>
 
-            <div className="grid grid-cols-2 gap-3">
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
               <div className="grid gap-1.5">
                 <Label htmlFor="wa-department">Department <span className="text-destructive">*</span></Label>
                 <Select value={departmentId} onValueChange={(v) => { setDepartmentId(v); setCourseId("__none__"); }}>
@@ -414,7 +436,7 @@ export default function AdminActivityBank() {
             <Button variant="outline" onClick={() => setDialogOpen(false)}>
               Cancel
             </Button>
-            <Button onClick={save} disabled={saving}>
+            <Button onClick={save} disabled={saving || (editing ? !canEdit : !canCreate)}>
               {saving && <Loader2 className="h-3.5 w-3.5 animate-spin" />} {saving ? "Saving…" : editing ? "Save changes" : "Add activity"}
             </Button>
           </DialogFooter>

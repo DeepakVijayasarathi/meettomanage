@@ -13,12 +13,21 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { useApiData } from "@/api/hooks";
 import { apiEnabled, userMessage } from "@/lib/api";
+import { useSession } from "@/state/session";
 import { listDepartments, createDepartment, updateDepartment, bulkImportDepartments, exportDepartments, type ApiDepartment } from "@/api/departments";
 import { DEMO_DEPARTMENTS } from "@/data/departments";
 import { BulkImportExportBar } from "@/components/BulkImportExportBar";
 
-export default function AdminDepartments() {
+/**
+ * Shared by the admin portals and the delegated ones (features/subadmin/Departments). `delegated` applies the
+ * account's own CourseBatchManagement grant, matching DepartmentsController's [HasPermission] checks; viewing is
+ * already gated by the menu.
+ */
+export default function AdminDepartments({ delegated = false }: { delegated?: boolean }) {
   const { toast } = useToast();
+  const { hasPermission } = useSession();
+  const canCreate = !delegated || !apiEnabled() || hasPermission("CourseBatchManagement", "Create");
+  const canEdit = !delegated || !apiEnabled() || hasPermission("CourseBatchManagement", "Edit");
   const { data: departments, error: loadError, reload } = useApiData<ApiDepartment[]>(() => listDepartments(), DEMO_DEPARTMENTS);
 
   const [dialogOpen, setDialogOpen] = useState(false);
@@ -109,13 +118,14 @@ export default function AdminDepartments() {
     {
       key: "actions",
       header: "",
-      render: (d) => (
-        <div className="flex items-center justify-end gap-1">
-          <Button size="sm" variant="ghost" onClick={() => openEdit(d)}>
-            Edit
-          </Button>
-        </div>
-      ),
+      render: (d) =>
+        canEdit ? (
+          <div className="flex items-center justify-end gap-1">
+            <Button size="sm" variant="ghost" onClick={() => openEdit(d)}>
+              Edit
+            </Button>
+          </div>
+        ) : null,
     },
   ];
 
@@ -125,9 +135,11 @@ export default function AdminDepartments() {
         title="Departments"
         description="Business departments courses and teachers belong to. Each active department needs its own payment gateway account, set up separately under Payment Gateway Mapping."
         actions={
-          <Button onClick={openAdd}>
-            <Plus className="h-4 w-4" /> Add Department
-          </Button>
+          canCreate ? (
+            <Button onClick={openAdd}>
+              <Plus className="h-4 w-4" /> Add Department
+            </Button>
+          ) : undefined
         }
       />
 
@@ -163,6 +175,7 @@ export default function AdminDepartments() {
             onImport={bulkImportDepartments}
             onExport={exportDepartments}
             onImported={reload}
+            canImport={canCreate}
           />
         }
       />
@@ -180,15 +193,15 @@ export default function AdminDepartments() {
           <div className="flex flex-col gap-4">
             <div className="grid gap-1.5">
               <Label htmlFor="dept-name">Name <span className="text-destructive">*</span></Label>
-              <Input id="dept-name" placeholder="e.g. Hindi, Abacus, Spoken English" value={name} onChange={(e) => setName(e.target.value)} />
+              <Input id="dept-name" placeholder="e.g. Hindi, Abacus, Spoken English" value={name} onChange={(e) => setName(e.target.value)} disabled={!!editing && !canEdit} />
             </div>
             <div className="grid gap-1.5">
               <Label htmlFor="dept-description">Description (optional)</Label>
-              <Textarea placeholder="Enter description" id="dept-description" value={description} onChange={(e) => setDescription(e.target.value)} rows={2} />
+              <Textarea placeholder="Enter description" id="dept-description" value={description} onChange={(e) => setDescription(e.target.value)} rows={2} disabled={!!editing && !canEdit} />
             </div>
             <div className="grid gap-1.5">
               <Label htmlFor="dept-status-select">Status</Label>
-              <Select value={status} onValueChange={(v) => setStatus(v as "active" | "inactive")}>
+              <Select value={status} onValueChange={(v) => setStatus(v as "active" | "inactive")} disabled={!!editing && !canEdit}>
                 <SelectTrigger id="dept-status-select">
                   <SelectValue />
                 </SelectTrigger>
@@ -204,7 +217,7 @@ export default function AdminDepartments() {
             <Button variant="outline" onClick={() => setDialogOpen(false)}>
               Cancel
             </Button>
-            <Button onClick={save} disabled={saving || !name.trim()}>
+            <Button onClick={save} disabled={saving || !name.trim() || (editing ? !canEdit : !canCreate)}>
               {saving && <Loader2 className="h-3.5 w-3.5 animate-spin" />} {saving ? "Saving…" : editing ? "Save changes" : "Add department"}
             </Button>
           </DialogFooter>
