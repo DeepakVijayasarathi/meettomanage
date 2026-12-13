@@ -89,6 +89,8 @@ type JitsiExternalApi = {
       error?: string;
       // contentSharingParticipantsChanged only: ids of everyone currently screen-sharing.
       data?: string[];
+      // hostLeft only: the name of the host who left the call.
+      name?: string;
       // tileViewChanged only.
       enabled?: boolean;
       // filmstripDisplayChanged only.
