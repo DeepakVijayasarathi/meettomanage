@@ -8,6 +8,13 @@ import SubAdminPaymentMapping from "./PaymentMapping";
 /** What the signed-in account was granted, as "Module:Action". */
 const grants = vi.hoisted(() => new Set<string>());
 
+/** 101 parents over two pages of 100: the first is "Rhea Kapoor", the one past the first page is "Zara Older". */
+const parentsPage = (page: string | null) => {
+  const user = (id: string, firstName: string, lastName: string) => ({ id, firstName, lastName, fullName: `${firstName} ${lastName}`, email: `${id}@example.test`, phone: null, role: "Parent", status: "Active", createdAtUtc: "2026-01-01T00:00:00Z", lastLoginAtUtc: null });
+  const first = [user("u1", "Rhea", "Kapoor"), ...Array.from({ length: 99 }, (_, i) => user(`f${i}`, "Filler", String(i)))];
+  return { items: page === "2" ? [user("u101", "Zara", "Older")] : first, totalCount: 101, page: Number(page), pageSize: 100 };
+};
+
 const account = { gatewayProvider: "Razorpay", isActive: true, transactionCount: 0, totalCollected: 0, recentTransactions: [] };
 
 vi.mock("@/lib/api", async (importOriginal) => ({
@@ -16,10 +23,7 @@ vi.mock("@/lib/api", async (importOriginal) => ({
   apiFetch: vi.fn((path: string) => Promise.resolve(path.startsWith("/api/payment-accounts") ? [
     { ...account, id: "a1", name: "Phonics Account", departmentId: "d1", departmentName: "Phonics", gatewayAccountRef: "acc_one" },
     { ...account, id: "a2", name: "Maths Account", departmentId: "d2", departmentName: "Maths", gatewayAccountRef: "acc_two" },
-  ] : path.startsWith("/api/users") ? {
-    items: [{ id: "u1", firstName: "Rhea", lastName: "Kapoor", fullName: "Rhea Kapoor", email: "rhea@example.test", phone: null, role: "Parent", status: "Active", createdAtUtc: "2026-01-01T00:00:00Z", lastLoginAtUtc: null }],
-    total: 1, page: 1, pageSize: 50,
-  } : [])),
+  ] : path.startsWith("/api/users") ? parentsPage(new URL(path, "http://x").searchParams.get("page")) : [])),
 }));
 vi.mock("@/state/session", () => ({
   useSession: () => ({ hasPermission: (module: string, action: string) => grants.has(`${module}:${action}`) }),
@@ -65,6 +69,10 @@ describe("payment gateway mapping", () => {
   it("offers the override in full once parents can be viewed", async () => {
     grants.add("BillingFinance:Edit").add("UserManagement:View");
     expect(await visit(SubAdminPaymentMapping)).toEqual({ accountEdits: 2, override: true, askForEdit: false, noParentsNote: false, parents: true });
+  });
+  it("asks for every page of parents, so an older parent can be picked", async () => {
+    await visit(AdminPaymentMapping);
+    await waitFor(() => expect(vi.mocked(apiFetch).mock.calls.some(([path]) => path.startsWith("/api/users") && path.includes("page=2"))).toBe(true));
   });
   it("never limits the admin page", async () => {
     expect(await visit(AdminPaymentMapping)).toEqual({ accountEdits: 2, override: true, askForEdit: false, noParentsNote: false, parents: true });

@@ -20,7 +20,7 @@ import { apiEnabled, userMessage } from "@/lib/api";
 import { useSession } from "@/state/session";
 import { useApiData } from "@/api/hooks";
 import { listPaymentAccounts, setPaymentMapping, updatePaymentAccount, type ApiPaymentAccount } from "@/api/billing";
-import { listUsers, toAppUser } from "@/api/users";
+import { listAllUsers, toAppUser } from "@/api/users";
 import type { AppUser } from "@/types";
 
 // Demo-mode fallback accounts (used only when the API is not configured).
@@ -165,7 +165,7 @@ export default function AdminPaymentMapping({ delegated = false }: { delegated?:
   const canSeeUsers = !delegated || !apiEnabled() || hasPermission("UserManagement", "View");
   const { data: accounts, reload: reloadAccounts } = useApiData<ApiPaymentAccount[]>(listPaymentAccounts, DEMO_ACCOUNTS);
   const { data: parents } = useApiData<AppUser[]>(
-    () => (canEdit && canSeeUsers ? listUsers({ role: "Parent" }).then((r) => r.items.map(toAppUser)) : Promise.resolve([])),
+    () => (canEdit && canSeeUsers ? listAllUsers("Parent").then((items) => items.map(toAppUser)) : Promise.resolve([])),
     PARENTS
   );
 
