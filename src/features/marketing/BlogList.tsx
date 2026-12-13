@@ -1,7 +1,7 @@
 import { PricingLink } from "./PricingLink";
 import { useState } from "react";
 import { Link } from "react-router-dom";
-import { ArrowRight, BookOpen, Clock, Loader2 } from "lucide-react";
+import { ArrowRight, BookOpen, CalendarCheck2, Clock, HeartHandshake, Layers3, Loader2, MessageCircleHeart, WalletCards } from "lucide-react";
 import { Seo } from "@/components/Seo";
 import { InlineAlert } from "@/components/InlineAlert";
 import { EmptyState } from "@/components/EmptyState";
@@ -78,6 +78,7 @@ const T = {
 const BUYER_PATHS = [
   {
     analyticsKey: "admissions",
+    icon: HeartHandshake,
     en: { label: "Improve admissions", title: "Stop losing enquiries after the first message", body: "Learn the complete enquiry, demo and follow-up workflow, then see the admission CRM that keeps the next action visible.", solutionLabel: "Explore admission CRM" },
     ar: { label: "حسّن القبول", title: "لا تفقد الاستفسارات بعد الرسالة الأولى", body: "تعرّف على سير عمل الاستفسار والعرض التجريبي والمتابعة، ثم شاهد نظام القبول الذي يُظهر الإجراء التالي بوضوح.", solutionLabel: "استكشف نظام القبول" },
     article: "/blog/admissions-crm-for-coaching-centres-the-complete-workflow",
@@ -85,6 +86,7 @@ const BUYER_PATHS = [
   },
   {
     analyticsKey: "billing",
+    icon: WalletCards,
     en: { label: "Collect fees", title: "Replace manual reminders and fee spreadsheets", body: "Use the buyer guide to plan invoices, reminders and payment tracking before comparing the built-in fee workflow.", solutionLabel: "Explore fee management" },
     ar: { label: "حصّل الرسوم", title: "استبدل التذكيرات اليدوية وجداول الرسوم", body: "استخدم دليل الشراء لتخطيط الفواتير والتذكيرات وتتبع المدفوعات، ثم قارن سير عمل الرسوم المدمج.", solutionLabel: "استكشف إدارة الرسوم" },
     article: "/blog/fee-management-software-for-coaching-institutes-a-buyer-guide",
@@ -92,6 +94,7 @@ const BUYER_PATHS = [
   },
   {
     analyticsKey: "attendance",
+    icon: CalendarCheck2,
     en: { label: "Plan attendance", title: "Make schedules and attendance easier to trust", body: "Start with the clash-free timetable guide, then see how scheduled sessions and attendance connect for staff and parents.", solutionLabel: "Explore attendance software" },
     ar: { label: "خطط للحضور", title: "اجعل الجداول والحضور أكثر وضوحاً", body: "ابدأ بدليل الجدول الخالي من التعارضات، ثم شاهد كيف ترتبط الحصص المجدولة والحضور للموظفين وأولياء الأمور.", solutionLabel: "استكشف برنامج الحضور" },
     article: "/blog/how-to-build-a-clash-free-timetable-for-a-growing-academy",
@@ -99,6 +102,7 @@ const BUYER_PATHS = [
   },
   {
     analyticsKey: "retention",
+    icon: MessageCircleHeart,
     en: { label: "Keep families", title: "Give parents useful visibility without more messages", body: "Compare a parent portal with chat groups, then see how classes, recordings, attendance and family updates stay connected.", solutionLabel: "Explore live-class workflow" },
     ar: { label: "حافظ على الأسر", title: "امنح أولياء الأمور رؤية مفيدة دون مزيد من الرسائل", body: "قارن بوابة أولياء الأمور بمجموعات الدردشة، ثم شاهد كيف تبقى الحصص والتسجيلات والحضور والتحديثات مترابطة.", solutionLabel: "استكشف سير الحصص المباشرة" },
     article: "/blog/parent-portal-versus-whatsapp-group-a-detailed-comparison",
@@ -106,6 +110,7 @@ const BUYER_PATHS = [
   },
   {
     analyticsKey: "platform",
+    icon: Layers3,
     en: { label: "Choose software", title: "Know what to check before buying a platform", body: "Work through the practical software checklist, then see how classes, attendance, admissions and fees connect.", solutionLabel: "Explore centre management" },
     ar: { label: "اختر البرنامج", title: "اعرف ما يجب التحقق منه قبل شراء منصة", body: "راجع قائمة التحقق العملية، ثم شاهد كيف ترتبط الحصص والحضور والقبول والرسوم معاً.", solutionLabel: "استكشف إدارة المركز" },
     article: "/blog/online-coaching-software-checklist",
@@ -122,16 +127,22 @@ function BuyerPathsSection({ lang }: { lang: keyof typeof T }) {
         <h2 id="buyer-paths-heading" className="font-display mt-3 text-[clamp(1.6rem,3vw,2.35rem)] font-extrabold tracking-[-0.025em] text-[#111]">{copy.buyerHeading}</h2>
         <p className="mt-3 leading-relaxed text-[#5B6472]">{copy.buyerIntro}</p>
       </div>
-      <div className="mt-7 grid gap-5 md:grid-cols-2 xl:grid-cols-5">
+      <div className="mt-7 grid gap-5 md:grid-cols-2 xl:grid-cols-3">
         {BUYER_PATHS.map((path) => {
           const text = path[lang];
+          const Icon = path.icon;
           return (
-            <article key={path.analyticsKey} className="flex flex-col rounded-2xl border border-[#EDE6DF] bg-[#FFFBF7] p-6">
-              <p className="text-xs font-bold uppercase tracking-[0.08em] text-[#C2410C]">{text.label}</p>
+            <article key={path.analyticsKey} className="group flex flex-col rounded-3xl border border-[#EEDFD3] bg-[linear-gradient(145deg,#FFFBF7,#FFFFFF)] p-6 shadow-[0_16px_40px_-34px_rgba(154,52,18,0.4)] transition-all duration-200 hover:-translate-y-1 hover:border-[#FB923C] hover:shadow-[0_22px_48px_-30px_rgba(154,52,18,0.45)]">
+              <div className="flex h-11 w-11 items-center justify-center rounded-2xl bg-[#FFF0E5] text-[#C2410C] ring-1 ring-[#FED7AA]"><Icon className="h-5 w-5" /></div>
+              <p className="mt-5 text-xs font-bold uppercase tracking-[0.08em] text-[#C2410C]">{text.label}</p>
               <h3 className="font-display mt-3 text-xl font-extrabold leading-snug text-[#111]">{text.title}</h3>
               <p className="mt-3 flex-1 text-sm leading-relaxed text-[#5B6472]">{text.body}</p>
               <div className="mt-5 flex flex-col gap-2">
-                <Link to={path.article} className="inline-flex items-center gap-2 text-sm font-bold text-[#111] hover:text-[#C2410C]">{copy.readGuide} <ArrowRight className="h-4 w-4" /></Link>
+                <Link
+                  to={path.article}
+                  onClick={() => trackMarketingEvent("content_cta_clicked", "/blog", `blog-guide:${path.analyticsKey}`)}
+                  className="inline-flex items-center gap-2 text-sm font-bold text-[#44403C] hover:text-[#C2410C]"
+                >{copy.readGuide} <ArrowRight className="h-4 w-4" /></Link>
                 <Link
                   to={path.solution}
                   onClick={() => trackMarketingEvent("content_cta_clicked", "/blog", `blog-card:${path.analyticsKey}`)}
@@ -202,7 +213,11 @@ export default function BlogList() {
         <BuyerPathsSection lang={lang} />
         <div className="mb-10 flex flex-col items-start justify-between gap-4 rounded-2xl border border-[#F0D4BD] bg-[#FFF6EE] p-6 sm:flex-row sm:items-center">
           <div><h2 className="font-display text-lg font-extrabold text-[#1C1917]">Put the process into practice.</h2><p className="mt-1 text-sm leading-relaxed text-[#625A53]">Free fee-tracker and teacher-handover templates, with examples and instructions.</p></div>
-          <Link to="/resources" className="inline-flex shrink-0 items-center gap-2 text-sm font-bold text-[#C2410C]">Browse free templates <ArrowRight aria-hidden="true" className="h-4 w-4" /></Link>
+          <Link
+            to="/resources"
+            onClick={() => trackMarketingEvent("content_cta_clicked", "/blog", "blog-resource:library")}
+            className="inline-flex shrink-0 items-center gap-2 rounded-xl border border-[#F3C9A9] bg-white px-4 py-3 text-sm font-bold text-[#C2410C] shadow-sm transition-colors hover:border-[#EA580C]"
+          >Browse free templates <ArrowRight aria-hidden="true" className="h-4 w-4" /></Link>
         </div>
         {live && error && (
           <InlineAlert variant="warning" className="mb-8">
@@ -232,7 +247,7 @@ export default function BlogList() {
                     className={cn(
                       "rounded-full border px-4 py-2 text-sm font-semibold transition-colors",
                       FOCUS_RING,
-                      topic === tp ? "border-[#111] bg-[#111] text-white" : "border-[#D9E1F0] bg-white text-[#333] hover:border-[#F97316] hover:text-[#C2410C]"
+                      topic === tp ? "border-[#EA580C] bg-[#EA580C] text-white shadow-[0_8px_20px_-12px_rgba(194,65,12,0.8)]" : "border-[#E7D8CC] bg-white text-[#44403C] hover:border-[#F97316] hover:text-[#C2410C]"
                     )}
                   >
                     {tp ?? t.all}
@@ -252,7 +267,7 @@ export default function BlogList() {
                 <PostCover topic={topicOf(featured)} slug={featured.slug} title={featured.title} large className="min-h-[220px] lg:min-h-[340px]" />
                 <div className="flex flex-col justify-center p-7 sm:p-10">
                   <div className="flex flex-wrap items-center gap-2">
-                    <span className="rounded-lg bg-[#111] px-2.5 py-1 text-[11px] font-bold uppercase tracking-[0.08em] text-white rtl:tracking-normal">{t.latest}</span>
+                    <span className="rounded-lg bg-[#EA580C] px-2.5 py-1 text-[11px] font-bold uppercase tracking-[0.08em] text-white shadow-sm rtl:tracking-normal">{t.latest}</span>
                     <TopicChip topic={topicOf(featured)} />
                   </div>
                   <h2 className="font-display mt-5 text-[clamp(1.625rem,2.8vw,2.375rem)] font-extrabold leading-[1.15] tracking-[-0.02em] text-[#111] group-hover:text-[#C2410C] rtl:tracking-normal">
@@ -278,15 +293,13 @@ export default function BlogList() {
               </div>
             )}
 
-            <div className="relative mt-16 overflow-hidden rounded-3xl bg-[#0D1024] px-6 py-12 text-center text-white sm:px-12">
-              <div
-                className="absolute inset-0 opacity-60"
-                style={{ background: "radial-gradient(50% 80% at 0% 0%, rgba(249,115,22,0.35), transparent 70%), radial-gradient(50% 80% at 100% 100%, rgba(124,92,252,0.4), transparent 70%)" }}
-                aria-hidden
-              />
+            <div className="relative mt-16 overflow-hidden rounded-[2rem] border border-[#F3C9A9] bg-[linear-gradient(135deg,#FFF7ED_0%,#FFFFFF_52%,#FFEDD5_100%)] px-6 py-12 text-center shadow-[0_26px_70px_-44px_rgba(154,52,18,0.6)] sm:px-12">
+              <div className="absolute -right-16 -top-20 h-60 w-60 rounded-full bg-[#FDBA74]/25 blur-3xl" aria-hidden />
               <div className="relative">
-                <h2 className="font-display text-[clamp(1.5rem,2.6vw,2.25rem)] font-extrabold leading-tight tracking-[-0.02em] rtl:tracking-normal">{t.ctaHeading}</h2>
-                <p className="mx-auto mt-3 max-w-xl text-base leading-relaxed text-white/80">{t.ctaSub}</p>
+                <span className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-[#EA580C] text-white shadow-[0_12px_28px_-14px_rgba(194,65,12,0.9)]"><ArrowRight className="h-6 w-6" /></span>
+                <p className="mt-5 text-xs font-extrabold uppercase tracking-[0.12em] text-[#9A3412]">Move from reading to action</p>
+                <h2 className="font-display mx-auto mt-2 max-w-2xl text-[clamp(1.5rem,2.6vw,2.25rem)] font-extrabold leading-tight tracking-[-0.02em] text-[#292524] rtl:tracking-normal">{t.ctaHeading}</h2>
+                <p className="mx-auto mt-3 max-w-xl text-base leading-relaxed text-[#625A53]">{t.ctaSub}</p>
                 <Link
                   to="/get-started?from=blog"
                   onClick={() => trackMarketingEvent("sales_cta_clicked", "/blog", "blog-hub:bottom")}
@@ -294,7 +307,7 @@ export default function BlogList() {
                 >
                   {t.requestDemo} <ArrowRight className="h-4 w-4 rtl:-scale-x-100" />
                 </Link>
-                <div><PricingLink className="text-white/80 hover:text-white focus-visible:outline-white" /></div>
+                <div><PricingLink className="text-[#9A3412] hover:text-[#7C2D12]" /></div>
               </div>
             </div>
           </>

@@ -198,6 +198,7 @@ const RecordingObserver = lazy(() => import("@/features/classroom/RecordingObser
 // Development-only preview of the native call screen with simulated students (not in production builds).
 const CallPreview = import.meta.env.DEV ? lazy(() => import("@/features/classroom/native/CallPreview")) : null;
 const GuestJoin = lazy(() => import("@/features/public/GuestJoin"));
+const EmbedBookDemo = lazy(() => import("@/features/public/EmbedBookDemo"));
 const ViewAsHandoff = lazy(() => import("@/features/public/ViewAsHandoff"));
 const PersonalRoomGuestJoin = lazy(() => import("@/features/public/PersonalRoomGuestJoin"));
 
@@ -394,6 +395,8 @@ export default function App() {
                 outside RequireAuth the same way the Jibri route above does; see GuestJoin.tsx's
                 own doc comment for why it hands off to raw Jitsi rather than the in-app classroom. */}
             <Route path="/guest-join" element={<GuestJoin />} />
+            {/* Bare demo-booking form an academy embeds in an iframe on its own website (nginx lets /embed/* be framed). */}
+            <Route path="/embed/book-demo" element={<EmbedBookDemo />} />
             <Route path="/webinars/register" element={<WebinarRegistration />} />
             <Route path="/webinars" element={<WebinarsPage />} />
             <Route path="/webinars/:slug" element={<WebinarRegistration />} />

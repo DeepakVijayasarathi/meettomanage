@@ -16,10 +16,11 @@ import { PAGES } from "./seo-pages.mjs";
 
 const dist = path.resolve(import.meta.dirname, "../dist");
 const MIN_WORDS = 150;
-const STRICT = process.env.PRERENDER_STRICT === "1";
-// Posts and API-driven pages come from the backend at runtime. Without it the page would render an
-// empty or error state, so only pages whose content is bundled with the app are rendered here.
-const SKIP = new Set(["/blog", "/store", "/status", "/blog/signs-academy-outgrown-spreadsheets", "/blog/demo-booking-to-enrolled-family", "/blog/automatic-fee-suspension-payment-conversations"]);
+const STRICT = process.env.PRERENDER_STRICT === "1" || process.env.CI === "true";
+const MAX_RENDER_ATTEMPTS = 2;
+// Blog article HTML is already written with its complete API-fetched body by prerender-meta.
+// Loading the SPA here cannot improve it because outbound API requests are intentionally blocked.
+const SKIP = new Set(["/blog", "/store", "/status"]);
 const ERROR_MARKERS = [/page not found/i, /something went wrong/i, /could not load/i];
 
 const CHROME_CANDIDATES = [
@@ -34,7 +35,7 @@ const CHROME_CANDIDATES = [
 const chrome = CHROME_CANDIDATES.find((p) => p && existsSync(p));
 if (!chrome) {
   console.log("prerender-body: no Chrome found (set PRERENDER_CHROME); skipping");
-  process.exit(0);
+  process.exit(STRICT ? 1 : 0);
 }
 
 const MIME = { ".js": "text/javascript", ".css": "text/css", ".html": "text/html", ".json": "application/json", ".svg": "image/svg+xml", ".png": "image/png", ".webp": "image/webp", ".ico": "image/x-icon", ".woff2": "font/woff2", ".webmanifest": "application/manifest+json" };
@@ -86,45 +87,60 @@ try {
 }
 // Auth/utility pages already receive static noindex metadata from prerender-meta. Rendering
 // their interactive forms is unnecessary and some intentionally wait on API configuration.
-const targets = [{ path: "/", file: path.join(dist, "index.html") }, ...PAGES.filter((p) => !p.noindex && !p.apiDriven && !SKIP.has(p.path)).map((p) => ({ path: p.path, file: path.join(dist, `${p.path}.html`) }))];
+const targets = [{ path: "/", file: path.join(dist, "index.html") }, ...PAGES.filter((p) => !p.noindex && !p.apiDriven && !p.path.startsWith("/blog/") && !SKIP.has(p.path)).map((p) => ({ path: p.path, file: path.join(dist, `${p.path}.html`) }))];
 let wrote = 0;
 const failures = [];
 try {
   for (const t of targets) {
-    const page = await browser.newPage();
-    try {
-      await page.setRequestInterception(true);
-      // Only the local build is allowed: no API, analytics or Jitsi calls from the build machine.
-      page.on("request", (req) => (req.url().startsWith(origin) || req.url().startsWith("data:") ? req.continue() : req.abort()));
-      await page.setViewport({ width: 1280, height: 900 });
-      // Prices and other regional details follow the visitor's time zone. Render as the main market (India, INR,
-      // matching the structured data) rather than the build server's UTC, which showed USD to every crawler and
-      // made the HTML differ from what Indian visitors' browsers render, forcing a full re-render on load.
-      await page.emulateTimezone("Asia/Kolkata");
-      await page.goto(origin + t.path, { waitUntil: "networkidle0", timeout: 30000 });
-      await page.waitForSelector("main, h1", { timeout: 15000 });
-      const { inner, text, ld } = await page.evaluate(() => ({
-        inner: document.getElementById("root").innerHTML,
-        text: document.getElementById("root").innerText,
-        // Structured data the page adds through Helmet (FAQ, breadcrumbs, offers...). It sits in <head>, outside #root.
-        ld: [...document.head.querySelectorAll('script[type="application/ld+json"][data-rh]')].map((el) => el.textContent),
-      }));
-      const words = text.split(/\s+/).filter(Boolean).length;
-      if (words < MIN_WORDS || ERROR_MARKERS.some((re) => re.test(text))) throw new Error(`rendered ${words} words or an error state`);
-      const html = await readFile(t.file, "utf8");
-      // The real page text is now in the HTML, so the short noscript summary from prerender-meta would only repeat it.
-      let out = injectRoot(html, inner).replace(/<noscript><h1>[\s\S]*?<\/noscript>/, "");
-      // data-prerender: <Seo> removes these once the app mounts and Helmet adds its live copies, so they never appear twice.
-      const ldTags = ld.filter(Boolean).map((json) => `<script type="application/ld+json" data-prerender>${json.replace(/</g, "\\u003c")}</script>`);
-      if (ldTags.length) out = out.replace("</head>", () => `  ${ldTags.join("\n    ")}\n  </head>`);
-      await writeFile(t.file, out);
-      wrote++;
-      console.log(`prerender-body: ${t.path} (${words} words, ${ldTags.length} structured-data blocks)`);
-    } catch (e) {
-      failures.push(`${t.path}: ${e.message}`);
-      console.warn(`prerender-body: kept existing HTML for ${t.path} (${e.message})`);
-    } finally {
-      await page.close();
+    let rendered = false;
+    let lastError;
+    for (let attempt = 1; attempt <= MAX_RENDER_ATTEMPTS && !rendered; attempt++) {
+      const page = await browser.newPage();
+      try {
+        await page.setRequestInterception(true);
+        // Only the local build is allowed: no API, analytics or Jitsi calls from the build machine.
+        page.on("request", (req) => (req.url().startsWith(origin) || req.url().startsWith("data:") ? req.continue() : req.abort()));
+        await page.setViewport({ width: 1280, height: 900 });
+        // Prices and other regional details follow the visitor's time zone. Render as the main market (India, INR,
+        // matching the structured data) rather than the build server's UTC.
+        await page.emulateTimezone("Asia/Kolkata");
+        // External requests are deliberately aborted, so networkidle0 can wait for activity that cannot help the
+        // capture. DOMContentLoaded + the page's real main heading is a faster and more deterministic readiness gate.
+        try {
+          await page.goto(origin + t.path, { waitUntil: "domcontentloaded", timeout: 30000 });
+        } catch (navigationError) {
+          // A late font/chunk can keep Chromium's navigation lifecycle open after React has
+          // already rendered the complete page. Content validation below is the source of truth.
+          if (!await page.$("main, h1")) throw navigationError;
+        }
+        await page.waitForSelector("main h1, main, h1", { timeout: 20000 });
+        await page.evaluate(() => document.fonts?.ready);
+        const { inner, text, ld } = await page.evaluate(() => ({
+          inner: document.getElementById("root").innerHTML,
+          text: document.getElementById("root").innerText,
+          // Structured data the page adds through Helmet (FAQ, breadcrumbs, offers...). It sits in <head>, outside #root.
+          ld: [...document.head.querySelectorAll('script[type="application/ld+json"][data-rh]')].map((el) => el.textContent),
+        }));
+        const words = text.split(/\s+/).filter(Boolean).length;
+        if (words < MIN_WORDS || ERROR_MARKERS.some((re) => re.test(text))) throw new Error(`rendered ${words} words or an error state`);
+        const html = await readFile(t.file, "utf8");
+        let out = injectRoot(html, inner).replace(/<noscript><h1>[\s\S]*?<\/noscript>/, "");
+        const ldTags = ld.filter(Boolean).map((json) => `<script type="application/ld+json" data-prerender>${json.replace(/</g, "\\u003c")}</script>`);
+        if (ldTags.length) out = out.replace("</head>", () => `  ${ldTags.join("\n    ")}\n  </head>`);
+        await writeFile(t.file, out);
+        wrote++;
+        rendered = true;
+        console.log(`prerender-body: ${t.path} (${words} words, ${ldTags.length} structured-data blocks${attempt > 1 ? `, attempt ${attempt}` : ""})`);
+      } catch (e) {
+        lastError = e;
+        if (attempt < MAX_RENDER_ATTEMPTS) console.warn(`prerender-body: retrying ${t.path} after attempt ${attempt} (${e.message})`);
+      } finally {
+        await page.close();
+      }
+    }
+    if (!rendered) {
+      failures.push(`${t.path}: ${lastError?.message ?? "unknown render error"}`);
+      console.warn(`prerender-body: kept existing HTML for ${t.path} after ${MAX_RENDER_ATTEMPTS} attempts (${lastError?.message ?? "unknown render error"})`);
     }
   }
 } finally {

@@ -107,4 +107,17 @@ describe("blog post navigation", () => {
     const link = await screen.findByRole("link", { name: "live classroom features" });
     expect(link).toHaveAttribute("href", "/solutions/live-class-software-for-institutes");
   });
+
+  it("turns the first three article sections into a scannable guide snapshot", async () => {
+    mocks.getBlogPost.mockResolvedValueOnce({
+      ...post("first"),
+      content: "Intro text.\n\n## First action\n\nDetails.\n\n## Second action\n\nDetails.\n\n## Third action\n\nDetails.\n\n## Fourth action\n\nDetails.",
+    });
+    renderPost();
+    const snapshot = await screen.findByRole("complementary", { name: "What you will learn" });
+    expect(snapshot).toHaveTextContent("First action");
+    expect(snapshot).toHaveTextContent("Second action");
+    expect(snapshot).toHaveTextContent("Third action");
+    expect(snapshot).not.toHaveTextContent("Fourth action");
+  });
 });
