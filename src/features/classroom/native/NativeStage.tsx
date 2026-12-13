@@ -37,7 +37,7 @@ import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel,
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import type { JitsiTrack } from "./libJitsi";
-import { REACTIONS, type ConnectionQuality, type NativeJitsiApi, type NativeParticipant, type NativeState } from "./NativeJitsiApi";
+import { REACTIONS, isTeacherLike, type ConnectionQuality, type NativeJitsiApi, type NativeParticipant, type NativeState } from "./NativeJitsiApi";
 import { bestColumns, galleryPage, prioritiseSpeakers, type CallLayout } from "./stageLayout";
 
 const AVATAR_COLORS = ["#F26B1D", "#2F80ED", "#27AE60", "#9B51E0", "#EB5757", "#00A3A3", "#D97706", "#DB2777"];
@@ -146,16 +146,33 @@ function useClock() {
   return now.toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
 }
 
-function TrackVideo({ track, mirror, contain }: { track: JitsiTrack; mirror?: boolean; contain?: boolean }) {
+function TrackVideo({ track, mirror, contain, fallback }: { track: JitsiTrack; mirror?: boolean; contain?: boolean; fallback?: ReactNode }) {
   const ref = useRef<HTMLVideoElement>(null);
+  // A camera that is "on" but whose picture has not arrived yet (slow phone, weak network) used to
+  // leave a blank tile with no avatar. Show the fallback until frames are really playing.
+  const [playing, setPlaying] = useState(false);
   useEffect(() => {
     const el = ref.current;
     if (!el) return;
+    setPlaying(false);
+    const onPlay = () => setPlaying(true);
+    el.addEventListener("playing", onPlay);
+    el.addEventListener("loadeddata", onPlay);
     track.attach(el);
     el.play().catch(() => undefined);
-    return () => track.detach(el);
+    if (el.readyState >= 2 && !el.paused) setPlaying(true);
+    return () => {
+      el.removeEventListener("playing", onPlay);
+      el.removeEventListener("loadeddata", onPlay);
+      track.detach(el);
+    };
   }, [track]);
-  return <video ref={ref} autoPlay playsInline muted className={cn("absolute inset-0 h-full w-full", contain ? "object-contain" : "object-cover", mirror && "-scale-x-100")} />;
+  return (
+    <>
+      {!playing && fallback}
+      <video ref={ref} autoPlay playsInline muted className={cn("absolute inset-0 h-full w-full", contain ? "object-contain" : "object-cover", mirror && "-scale-x-100", !playing && fallback && "opacity-0")} />
+    </>
+  );
 }
 
 /**
@@ -299,7 +316,7 @@ function Tile({ participant: p, screen, speaking, pinned, compact, handOrder, is
           <p className={cn("font-medium", compact ? "text-xs" : "text-base")}>You're presenting to everyone</p>
           {!compact && <p className="text-sm text-call-ink/60">Use the Present button below to stop.</p>}
         </div>
-      ) : track ? <TrackVideo track={track} mirror={p.isLocal && !screen} contain={screen} /> : <Avatar p={p} size={compact ? "md" : "lg"} />}
+      ) : track ? <TrackVideo track={track} mirror={p.isLocal && !screen} contain={screen} fallback={screen ? undefined : <Avatar p={p} size={compact ? "md" : "lg"} />} /> : <Avatar p={p} size={compact ? "md" : "lg"} />}
 
       <span className={cn("pointer-events-none absolute inset-0 rounded-xl border-[3px] transition-colors", speaking && !screen ? "border-brand-orange" : "border-transparent")} />
 
@@ -352,7 +369,7 @@ function Tile({ participant: p, screen, speaking, pinned, compact, handOrder, is
           {pinned && <Pin className="h-3 w-3 shrink-0" aria-label="Pinned" />}
           {screen && <MonitorUp className="h-3.5 w-3.5 shrink-0" aria-hidden />}
           <span className="truncate">{label}</span>
-          {p.role === "moderator" && !screen && !p.isLocal && <span className="shrink-0 text-white/70">· Teacher</span>}
+          {isTeacherLike(p) && !screen && !p.isLocal && <span className="shrink-0 text-white/70">· Teacher</span>}
         </span>
       </div>
     </div>
@@ -912,7 +929,7 @@ export default function NativeStage({ api, mode, canShareScreen, onLeave, hideLe
                           <Avatar p={p} size="sm" />
                           <span className="min-w-0 flex-1">
                             <span className="block truncate text-sm">{p.isLocal ? `${p.name} (You)` : p.name}</span>
-                            {p.role === "moderator" && <span className="block text-xs text-call-ink/55">Teacher</span>}
+                            {isTeacherLike(p) && <span className="block text-xs text-call-ink/55">Teacher</span>}
                           </span>
                           {p.desktopTrack && <MonitorUp className="h-4 w-4 text-call-ink/60" aria-label="Presenting" />}
                           {p.audioMuted ? <MicOff className="h-4 w-4 text-call-ink/50" aria-label="Muted" /> : <Mic className={cn("h-4 w-4", s.dominantId === p.id ? "text-brand-orange-ink" : "text-call-ink/50")} aria-label="Microphone on" />}

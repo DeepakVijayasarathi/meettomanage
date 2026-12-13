@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { messageTime, NativeJitsiApi } from "./NativeJitsiApi";
+import { isTeacherLike, messageTime, NativeJitsiApi } from "./NativeJitsiApi";
 import { createFakeLib, EVENTS, FakeTrack, type FakeLib } from "./fakeLibJitsi";
 
 const flush = () => new Promise((r) => setTimeout(r, 0));
@@ -274,6 +274,16 @@ describe("NativeJitsiApi", () => {
     await flush();
     expect(failed).toEqual([{ enabled: true }]);
     expect(api.getSnapshot().membersOnly).toBe(false);
+  });
+
+  it("labels a teacher by who they are, not by Jitsi's first-in moderator role", () => {
+    // A guest who happened to join an empty room first holds the moderator role but is not a teacher.
+    expect(isTeacherLike({ role: "moderator", nativeClient: true })).toBe(false);
+    expect(isTeacherLike({ role: "participant", nativeClient: true, isTeacher: true })).toBe(true);
+    // Jitsi's embedded page can't announce itself, so its moderator still reads as the teacher.
+    expect(isTeacherLike({ role: "moderator", nativeClient: false })).toBe(true);
+    expect(isTeacherLike({ role: "participant", nativeClient: false })).toBe(false);
+    expect(isTeacherLike(undefined)).toBe(false);
   });
 
   it("tells a student when the host leaves, but not when another student does", async () => {

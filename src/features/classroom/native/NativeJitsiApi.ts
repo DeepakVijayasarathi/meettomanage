@@ -42,6 +42,11 @@ export interface NativeParticipant {
    * signals (ask to unmute, spotlight). Hands and reactions work for everyone.
    */
   nativeClient?: boolean;
+  /**
+   * Joined as the class's teacher (a signed-in teacher/admin), as announced by their own client.
+   * Not the same as Jitsi's moderator role, which this server hands to whoever walks in first.
+   */
+  isTeacher?: boolean;
   /** Recording the class in their own browser (Jitsi Meet's "localRecording" flag). */
   recordingLocally?: boolean;
   audioTrack?: JitsiTrack;
@@ -150,7 +155,18 @@ export interface NativeJitsiOptions {
   };
   /** Show a camera/mic check before connecting (once per room per tab). */
   prejoin?: boolean;
+  /** This client is the class's teacher: announce it so everyone labels them correctly. */
+  teacher?: boolean;
   [key: string]: unknown;
+}
+
+/**
+ * Who the call screen calls "Teacher": someone who announced themselves as one, or, for a client that
+ * can't announce (Jitsi's embedded page), the moderator. A native-client moderator who never said they
+ * are a teacher is just whoever got in first, so they are not labelled one.
+ */
+export function isTeacherLike(p: Pick<NativeParticipant, "role" | "isTeacher" | "nativeClient"> | undefined): p is NativeParticipant {
+  return !!p && (p.isTeacher === true || (p.role === "moderator" && !p.nativeClient));
 }
 
 let libInitialised = false;
@@ -192,6 +208,7 @@ const JITSI_REACTION_FOR: Record<string, string> = Object.fromEntries(Object.ent
 const JITSI_LOWER_HAND = "lower-hand-message";
 /** Presence property marking participants on this app's own call screen. */
 const NATIVE_CLIENT_PROP = "m2mNative";
+const TEACHER_PROP = "m2mTeacher";
 
 export class NativeJitsiApi {
   readonly engine = "native" as const;
@@ -674,6 +691,7 @@ export class NativeJitsiApi {
     for (const t of [this.localAudio, this.localVideo]) if (t) void conf.addTrack(t).catch(() => undefined);
     conf.setDisplayName(this.displayName);
     conf.setLocalParticipantProperty(NATIVE_CLIENT_PROP, "1");
+    if (this.options.teacher) conf.setLocalParticipantProperty(TEACHER_PROP, "1");
     if (this.state.localRecording) conf.setLocalParticipantProperty("localRecording", "true");
     conf.join();
   }
@@ -734,7 +752,7 @@ export class NativeJitsiApi {
       if (this.state.spotlightId === id) this.update({ spotlightId: null });
       this.emit("participantLeft", { id });
       // The host walking out leaves everyone else in a silent, empty-looking call: say so.
-      if (leaver?.role === "moderator" && !leaver.isLocal && !this.state.isModerator) {
+      if (isTeacherLike(leaver) && !leaver.isLocal) {
         this.emit("hostLeft", { id, name: leaver.name });
       }
       if (this.state.pinnedId === id) this.setPinned(null);
@@ -800,6 +818,10 @@ export class NativeJitsiApi {
       const id = participant.getId();
       if (name === NATIVE_CLIENT_PROP) {
         this.patchParticipant(id, { nativeClient: value === "1" });
+        return;
+      }
+      if (name === TEACHER_PROP) {
+        this.patchParticipant(id, { isTeacher: value === "1" });
         return;
       }
       if (name === "localRecording") {
@@ -896,6 +918,7 @@ export class NativeJitsiApi {
       handRaised: parseRaisedHand(user.getProperty?.("raisedHand")) > 0,
       raisedAt: parseRaisedHand(user.getProperty?.("raisedHand")) || undefined,
       nativeClient: user.getProperty?.(NATIVE_CLIENT_PROP) === "1",
+      isTeacher: user.getProperty?.(TEACHER_PROP) === "1",
       recordingLocally: isFlagOn(user.getProperty?.("localRecording")),
     };
     for (const t of user.getTracks?.() ?? []) Object.assign(patch, this.trackPatch(t, false));

@@ -265,8 +265,13 @@ export default function JitsiLive({
     // navigate a second time.
     if (leftRef.current) return;
     leftRef.current = true;
+    // If we are still on screen shortly after, leaving did not work: let the next tap try again
+    // instead of leaving the person with a Leave button that never does anything.
+    setTimeout(() => { leftRef.current = false; }, 2500);
     if (onLeaveRef.current) onLeaveRef.current();
-    else navigate(-1);
+    // A call opened straight from a link has no page behind it: -1 would do nothing and Leave would look broken.
+    else if ((window.history.state?.idx ?? 0) > 0) navigate(-1);
+    else navigate("/");
   }
   // A recording made in this browser has to finish uploading before the page goes away.
   function exitClassroom() {
@@ -1655,7 +1660,7 @@ export default function JitsiLive({
         // recording observer is a machine and joins straight away.
         let created: NativeJitsiApi;
         try {
-          created = await NativeJitsiApi.create(joinDomain, { ...joinOptions, prejoin: !isRecordingObserver });
+          created = await NativeJitsiApi.create(joinDomain, { ...joinOptions, prejoin: !isRecordingObserver, teacher: mode === "teacher" });
         } catch (err) {
           // The video library didn't load (blocked script, old browser…): never let that cost a
           // class. Fall back to the embedded Jitsi page for the rest of this tab.

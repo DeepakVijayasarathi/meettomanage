@@ -9,7 +9,7 @@ import { apiEnabled, userMessage } from "@/lib/api";
 import { getPersonalRoomGuestJoin, type PersonalRoomGuestJoin as ApiPersonalRoomGuestJoin } from "@/api/account";
 import JitsiLive from "@/features/classroom/JitsiLive";
 
-type Phase = "loading" | "name-entry" | "joining" | "error";
+type Phase = "loading" | "name-entry" | "joining" | "left" | "error";
 
 const GUEST_NAME_KEY = "rn.guestName";
 
@@ -77,6 +77,8 @@ export default function PersonalRoomGuestJoin() {
         displayName={typedName.trim() || "Guest"}
         joinOverride={{ domain: join.domain, token: join.token }}
         hubToken={join.hubToken}
+        // A guest opens this link fresh (WhatsApp etc.), so there is no page behind it to go back to.
+        onLeave={() => setPhase("left")}
       />
     );
   }
@@ -90,6 +92,14 @@ export default function PersonalRoomGuestJoin() {
           <>
             <Loader2 className="h-6 w-6 animate-spin text-call-ink/70" />
             <p className="text-sm text-call-ink/70">Checking your link…</p>
+          </>
+        )}
+
+        {phase === "left" && (
+          <>
+            <p className="text-lg font-semibold text-call-ink">You left the call</p>
+            <p className="text-sm text-call-ink/70">You can close this tab, or rejoin if you left by mistake.</p>
+            <Button onClick={() => window.location.reload()}>Rejoin</Button>
           </>
         )}
 

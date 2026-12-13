@@ -9,7 +9,7 @@ import { apiEnabled, userMessage } from "@/lib/api";
 import { guestJoin, type ApiGuestJoin } from "@/api/sessions";
 import JitsiLive from "@/features/classroom/JitsiLive";
 
-type Phase = "loading" | "name-entry" | "joining" | "error";
+type Phase = "loading" | "name-entry" | "joining" | "left" | "error";
 
 /**
  * Public "Guest Link" bridge page — the URL a "Copy Guest Link" action (RM/Admin/Coordinator
@@ -76,6 +76,8 @@ export default function GuestJoin() {
         displayName={join.skipPrejoin ? join.displayName : typedName.trim() || "Guest"}
         joinOverride={{ domain: join.domain, token: join.token }}
         hubToken={join.hubToken}
+        // A guest opens this link fresh (WhatsApp etc.), so there is no page behind it to go back to.
+        onLeave={() => setPhase("left")}
       />
     );
   }
@@ -89,6 +91,14 @@ export default function GuestJoin() {
           <>
             <Loader2 className="h-6 w-6 animate-spin text-call-ink/70" />
             <p className="text-sm text-call-ink/70">Checking your link…</p>
+          </>
+        )}
+
+        {phase === "left" && (
+          <>
+            <p className="text-lg font-semibold text-call-ink">You left the call</p>
+            <p className="text-sm text-call-ink/70">You can close this tab, or rejoin if you left by mistake.</p>
+            <Button onClick={() => window.location.reload()}>Rejoin</Button>
           </>
         )}
 
