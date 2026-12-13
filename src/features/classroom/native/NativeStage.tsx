@@ -51,7 +51,7 @@ function colorFor(seed: string) {
 }
 
 const PREFS_KEY = "trn.callPrefs";
-interface CallPrefs { layout: CallLayout; maxTiles: number; hideSelf: boolean; sounds: boolean }
+interface CallPrefs { layout: CallLayout; maxTiles: number; hideSelf: boolean; sounds: boolean; dataSaver: boolean }
 function readPrefs(): CallPrefs {
   try {
     const raw = JSON.parse(window.localStorage.getItem(PREFS_KEY) ?? "{}") as Partial<CallPrefs>;
@@ -60,9 +60,10 @@ function readPrefs(): CallPrefs {
       maxTiles: [6, 9, 16, 25].includes(raw.maxTiles ?? 0) ? raw.maxTiles! : 16,
       hideSelf: Boolean(raw.hideSelf),
       sounds: raw.sounds !== false,
+      dataSaver: Boolean(raw.dataSaver),
     };
   } catch {
-    return { layout: "auto", maxTiles: 16, hideSelf: false, sounds: true };
+    return { layout: "auto", maxTiles: 16, hideSelf: false, sounds: true, dataSaver: false };
   }
 }
 
@@ -340,12 +341,14 @@ interface TileProps {
   /** The emoji this person just sent, shown big on their tile for a moment. */
   reaction?: string;
   actions: PersonActions;
+  /** Data saver: other people's cameras are not received, so show their picture instead of a frozen frame. */
+  videoOff?: boolean;
 }
 
-function Tile({ participant: p, screen, speaking, pinned, compact, handOrder, isModerator, spotlighted, reaction, actions }: TileProps) {
+function Tile({ participant: p, screen, speaking, pinned, compact, handOrder, isModerator, spotlighted, reaction, actions, videoOff }: TileProps) {
   const onTogglePin = actions.onPin;
   const label = screen ? `${p.isLocal ? "You are" : `${p.name} is`} presenting` : p.isLocal ? "You" : p.name;
-  const track = screen ? p.desktopTrack : !p.videoMuted ? p.videoTrack : undefined;
+  const track = screen ? p.desktopTrack : !p.videoMuted && !(videoOff && !p.isLocal) ? p.videoTrack : undefined;
   // Showing your own share back to you makes a "hall of mirrors" and costs CPU: Meet shows a note.
   const ownShare = screen && p.isLocal;
   return (
@@ -696,6 +699,7 @@ export default function NativeStage({ api, mode, canShareScreen, onLeave, hideLe
     spotlighted: s.spotlightId === i.participant.id,
     reaction: i.screen ? undefined : latestReaction.get(i.participant.id),
     actions: actionsFor(i.participant),
+    videoOff: prefs.dataSaver,
   });
 
   // Gallery: as many tiles per page as the chosen maximum allows, with Meet-style page arrows.
@@ -720,8 +724,10 @@ export default function NativeStage({ api, mode, canShareScreen, onLeave, hideLe
       const h = tileW >= 480 ? 720 : tileW >= 260 ? 360 : 180;
       for (const i of pageItems) targets[i.key] = h;
     }
+    // Data saver: stop receiving other people's cameras (shared screens still arrive); audio is unaffected.
+    if (prefs.dataSaver) for (const key of Object.keys(targets)) if (!key.endsWith(":screen")) targets[key] = 0;
     return JSON.stringify(targets);
-  }, [joined, stage, gridItems, pageItems, tileW]);
+  }, [joined, stage, gridItems, pageItems, tileW, prefs.dataSaver]);
   useEffect(() => {
     if (qualityKey) api.executeCommand("setVideoQuality", JSON.parse(qualityKey));
   }, [api, qualityKey]);
@@ -1072,6 +1078,7 @@ export default function NativeStage({ api, mode, canShareScreen, onLeave, hideLe
                   </DropdownMenuItem>
                 )}
                 <DropdownMenuItem onClick={() => setPrefs({ hideSelf: !prefs.hideSelf })}><EyeOff /> {prefs.hideSelf ? "Show me in the grid" : "Move me to the corner"}</DropdownMenuItem>
+                <DropdownMenuItem onClick={() => setPrefs({ dataSaver: !prefs.dataSaver })}><WifiOff /> {prefs.dataSaver ? "Turn other people's video back on" : "Data saver: turn off incoming video"}</DropdownMenuItem>
                 <DropdownMenuItem onClick={() => setSettingsOpen(true)}><Settings /> Settings</DropdownMenuItem>
                 {isModerator && (
                   <DropdownMenuItem onClick={() => setPrefs({ sounds: !prefs.sounds })}>
