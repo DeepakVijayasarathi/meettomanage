@@ -17,6 +17,7 @@ import { PARENTS } from "@/data/users";
 import { cn, formatCurrency, formatDate } from "@/lib/utils";
 import { CHART_PALETTE } from "@/lib/roles";
 import { apiEnabled, userMessage } from "@/lib/api";
+import { useSession } from "@/state/session";
 import { useApiData } from "@/api/hooks";
 import { listPaymentAccounts, setPaymentMapping, updatePaymentAccount, type ApiPaymentAccount } from "@/api/billing";
 import { listUsers, toAppUser } from "@/api/users";
@@ -54,7 +55,8 @@ const DEMO_ACCOUNTS: ApiPaymentAccount[] = [
 // not a closed set, just a nicer default for the two departments this app shipped with.
 const DEPT_ICON: Record<string, typeof BookOpenText> = { Phonics: BookOpenText, Maths: Calculator };
 
-function DepartmentCard({ account, color, onEdit }: { account: ApiPaymentAccount; color: string; onEdit: () => void }) {
+/** `onEdit` is left out for accounts that may only look. */
+function DepartmentCard({ account, color, onEdit }: { account: ApiPaymentAccount; color: string; onEdit?: () => void }) {
   const Icon = DEPT_ICON[account.departmentName] ?? Building2;
   return (
     <Card>
@@ -84,9 +86,11 @@ function DepartmentCard({ account, color, onEdit }: { account: ApiPaymentAccount
           ) : (
             account.gatewayAccountRef === "pending-client-decision" && <Badge variant="muted">Needs setup</Badge>
           )}
-          <Button size="sm" variant="ghost" onClick={onEdit} title="Edit gateway wiring">
-            <Pencil className="h-3.5 w-3.5" />
-          </Button>
+          {onEdit && (
+            <Button size="sm" variant="ghost" onClick={onEdit} title="Edit gateway wiring">
+              <Pencil className="h-3.5 w-3.5" />
+            </Button>
+          )}
         </div>
       </CardHeader>
       <CardContent>
@@ -146,11 +150,22 @@ function DepartmentCard({ account, color, onEdit }: { account: ApiPaymentAccount
   );
 }
 
-export default function AdminPaymentMapping() {
+/**
+ * Payment Gateway Mapping, shared by the admin page and the delegated portals.
+ *
+ * With `delegated`, BillingFinance:View shows the accounts, and changing an account or one
+ * parent's routing needs BillingFinance:Edit, as the backend requires. Admins are never limited.
+ */
+export default function AdminPaymentMapping({ delegated = false }: { delegated?: boolean }) {
   const { toast } = useToast();
+  const { hasPermission } = useSession();
+  const canEdit = !delegated || !apiEnabled() || hasPermission("BillingFinance", "Edit");
+  // The parent list needs UserManagement:View, a separate grant from BillingFinance. It only
+  // fills the override form, so it isn't requested for accounts that can't use or see it.
+  const canSeeUsers = !delegated || !apiEnabled() || hasPermission("UserManagement", "View");
   const { data: accounts, reload: reloadAccounts } = useApiData<ApiPaymentAccount[]>(listPaymentAccounts, DEMO_ACCOUNTS);
   const { data: parents } = useApiData<AppUser[]>(
-    () => listUsers({ role: "Parent" }).then((r) => r.items.map(toAppUser)),
+    () => (canEdit && canSeeUsers ? listUsers({ role: "Parent" }).then((r) => r.items.map(toAppUser)) : Promise.resolve([])),
     PARENTS
   );
 
@@ -303,7 +318,7 @@ export default function AdminPaymentMapping() {
             key={account.id}
             account={account}
             color={CHART_PALETTE[(i + 3) % CHART_PALETTE.length]}
-            onEdit={() => openEdit(accounts[i])}
+            onEdit={canEdit ? () => openEdit(accounts[i]) : undefined}
           />
         ))}
       </div>
@@ -418,7 +433,14 @@ export default function AdminPaymentMapping() {
           </div>
           <ChevronDown className={cn("h-4 w-4 shrink-0 text-muted-foreground transition-transform", showOverride && "rotate-180")} />
         </button>
-        {showOverride && (
+        {showOverride && !canEdit && (
+        <CardContent className="pt-0">
+          <p className="text-xs text-muted-foreground">
+            Ask your Admin for Edit access on Billing &amp; Finance to change payment routing.
+          </p>
+        </CardContent>
+        )}
+        {showOverride && canEdit && (
         <CardContent className="pt-0">
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
             <div className="grid gap-1.5">
@@ -435,6 +457,11 @@ export default function AdminPaymentMapping() {
                   ))}
                 </SelectContent>
               </Select>
+              {!canSeeUsers && (
+                <p className="text-xs text-muted-foreground">
+                  Your account can't view parents. Ask an administrator for User Management access.
+                </p>
+              )}
             </div>
             <div className="grid gap-1.5">
               <Label htmlFor="mapping-account-select">Department Account</Label>
