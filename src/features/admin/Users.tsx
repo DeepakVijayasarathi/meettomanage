@@ -34,8 +34,12 @@ import { getCourseById } from "@/data/courses";
 import { DEMO_DEPARTMENTS } from "@/data/departments";
 import type { AppUser, Child } from "@/types";
 import { cn, formatCurrency, formatDate, getInitials, isValidEmail } from "@/lib/utils";
+import { Badge } from "@/components/ui/badge";
 import { CHART_PALETTE } from "@/lib/roles";
 import { apiEnabled, userMessage } from "@/lib/api";
+import { useSession } from "@/state/session";
+import type { PermissionAction } from "@/lib/permissions";
+import type { PermissionModuleName } from "@/api/permissions";
 import { useApiData } from "@/api/hooks";
 import {
   bulkImportStudents,
@@ -101,6 +105,20 @@ const BASE_ADD_USER_ROLES: AddUserRoleOption[] = [
 // confusing "Student" badge on what's actually a Sub Admin account.
 const ROLE_PRESET_NAMES_TO_SKIP = new Set(["admin", "teacher", "parent", "admission", "sub-admin", "student"]);
 
+const ROLE_LABELS: Record<AppUser["role"], string> = {
+  admin: "Admin",
+  subadmin: "Relationship Manager",
+  admission: "Admission Team",
+  teacher: "Teacher",
+  parent: "Parent",
+  student: "Student",
+  coordinator: "Coordinator",
+  management: "Management",
+  itadmin: "IT Admin",
+  executive: "Founder Dashboard",
+  marketing: "Marketing",
+};
+
 const FRONTEND_ROLE_TO_API: Record<string, ApiRole> = {
   parent: "Parent",
   teacher: "Teacher",
@@ -109,10 +127,40 @@ const FRONTEND_ROLE_TO_API: Record<string, ApiRole> = {
   admin: "Admin",
 };
 
-export default function AdminUsers() {
+/**
+ * The Users directory, shared by the admin portals and the delegated ones (features/subadmin/Users).
+ * `delegated` applies the signed-in account's own grants, matching UsersController's
+ * [HasPermission(UserManagement, ...)] gates (admins are never limited, and neither is demo mode).
+ *
+ * Deliberately NOT available to delegated staff, whatever they hold: changing an account's type or
+ * applying a named role preset (PUT /role and the permission presets reshape which portal an account
+ * gets, and the Create endpoint has no ceiling check for presets), the role-preset list itself
+ * (Settings:View), two-step sign-in reset, and the Teacher-login-timings page. A delegated account can
+ * create only the four base account types; the admin portal keeps the full preset list.
+ */
+export default function AdminUsers({ delegated = false }: { delegated?: boolean }) {
   const brand = useBrand();
   const tenantAiEnabled = useTenantAiEnabled();
   const { toast } = useToast();
+  const { hasPermission } = useSession();
+  const granted = (module: PermissionModuleName, action: PermissionAction) => !delegated || !apiEnabled() || hasPermission(module, action);
+  // UsersController: Create -> POST /api/users, bulk-import; Edit -> PUT /api/users/{id}, reset-pin,
+  // resend-credentials, student notes; Delete -> DELETE (soft and hard) for users and students.
+  const canCreate = granted("UserManagement", "Create");
+  const canEdit = granted("UserManagement", "Edit");
+  const canDelete = granted("UserManagement", "Delete");
+  // Every request on this page needs UserManagement:View: list, students, export, credential-channels
+  // and POST /api/users/{id}/view-as (which lets an RM see a parent's portal, read-only).
+  const canView = granted("UserManagement", "View");
+  const canManage = canCreate || canEdit || canDelete;
+  // GET /api/reports/students/{id}/analytics is ReportsAnalytics:View, a separate grant: without it
+  // opening a student's profile would 403 every time.
+  const canSeeAnalytics = granted("ReportsAnalytics", "View");
+  // GET /api/departments is CourseBatchManagement:View. Without it a teacher can still be created
+  // (the department is assigned afterwards from Departments) but there is no list to pick from.
+  const canListDepartments = granted("CourseBatchManagement", "View");
+  // GET /api/users/{id}/pin (reveal) is Settings:Edit, stricter than Reset PIN (UserManagement:Edit).
+  const canRevealPin = granted("Settings", "Edit");
   const {
     data: parents,
     error: parentsError,
@@ -130,14 +178,17 @@ export default function AdminUsers() {
     [...ADMISSION_TEAM, ...SUB_ADMINS]
   );
   const { data: students, error: studentsError, reload: reloadStudents } = useApiData<StudentRow[]>(listStudents, CHILDREN);
-  const { data: departments } = useApiData<ApiDepartment[]>(() => listDepartments(false), DEMO_DEPARTMENTS);
+  const { data: departments } = useApiData<ApiDepartment[]>(
+    () => (canListDepartments ? listDepartments(false) : Promise.resolve([])),
+    DEMO_DEPARTMENTS
+  );
 
   // Batches are organized by child, not by parent, so staff look a child up far more often
   // than they look up a parent by name — but the Parents tab could only ever be searched by
   // the parent's own name/email. Each parent row now also carries its children's names (shown
   // in their own column, and picked up for free by DataTable's default search, which matches
   // against every field on the row) so a child's name finds their parent's account directly.
-  const parentsWithChildren = useMemo(() => {
+  const childrenByParentId = useMemo(() => {
     const childrenByParentId = new Map<string, string[]>();
     for (const s of students) {
       // In demo mode there's only one id space, so parentUserId is unset and parentId (the
@@ -153,15 +204,30 @@ export default function AdminUsers() {
       list.push(s.name);
       childrenByParentId.set(key, list);
     }
-    return parents.map((p) => ({ ...p, childrenNames: (childrenByParentId.get(p.id) ?? []).join(", ") }));
-  }, [parents, students]);
+    return childrenByParentId;
+  }, [students]);
+  const parentsWithChildren = useMemo(
+    () => parents.map((p) => ({ ...p, childrenNames: (childrenByParentId.get(p.id) ?? []).join(", ") })),
+    [parents, childrenByParentId]
+  );
+  // Delegated portals show one combined "People" directory (every role in one searchable list, with a
+  // Role column) instead of the admin's per-role tabs.
+  const peopleWithChildren = useMemo(
+    () => [...parents, ...teachers, ...staff].map((u) => ({ ...u, childrenNames: (childrenByParentId.get(u.id) ?? []).join(", ") })),
+    [parents, teachers, staff, childrenByParentId]
+  );
+  const reloadPeople = () => {
+    reloadParents();
+    reloadTeachers();
+    reloadStaff();
+  };
 
   // Deep link from elsewhere in the app (e.g. a batch's roster, which has no student-detail
   // view of its own — this same dialog is the one place email/parent/login info actually
   // lives) straight to one student's own detail dialog, on the right tab.
   const [searchParams, setSearchParams] = useSearchParams();
   const deepLinkStudentId = searchParams.get("studentId");
-  const [activeTab, setActiveTab] = useState(deepLinkStudentId ? "students" : "parents");
+  const [activeTab, setActiveTab] = useState(deepLinkStudentId ? "students" : delegated ? "people" : "parents");
 
   const [detailUser, setDetailUser] = useState<AppUser | null>(null);
   const [detailChild, setDetailChild] = useState<Child | null>(null);
@@ -191,7 +257,7 @@ export default function AdminUsers() {
   const [analytics, setAnalytics] = useState<ApiStudentAnalytics | null>(null);
   const [analyticsLoading, setAnalyticsLoading] = useState(false);
   useEffect(() => {
-    if (!detailChild || !apiEnabled() || !tenantAiEnabled) {
+    if (!detailChild || !apiEnabled() || !canSeeAnalytics || !tenantAiEnabled) {
       setAnalytics(null);
       return;
     }
@@ -210,7 +276,7 @@ export default function AdminUsers() {
     return () => {
       cancelled = true;
     };
-  }, [detailChild, tenantAiEnabled]);
+  }, [detailChild, canSeeAnalytics, tenantAiEnabled]);
   // Edit-profile dialog (name + phone + role) for any user account.
   const [editUser, setEditUser] = useState<AppUser | null>(null);
   const [editForm, setEditForm] = useState({ firstName: "", lastName: "", email: "", phone: "" });
@@ -269,7 +335,7 @@ export default function AdminUsers() {
     try {
       // Editing a teacher's own department (no role change) needs to reach this same call,
       // since a role SWITCH to Teacher below fires before TeacherProfile even exists yet.
-      const editingTeacherInPlace = editUser.role === "teacher" && editRole === "teacher";
+      const editingTeacherInPlace = editUser.role === "teacher" && editRole === "teacher" && !!editDepartment;
       await updateUser(editUser.id, {
         firstName: editForm.firstName.trim(),
         lastName: editForm.lastName.trim(),
@@ -278,8 +344,9 @@ export default function AdminUsers() {
         departmentId: editingTeacherInPlace ? editDepartment : undefined,
       });
 
-      // Admin accounts are untouchable through this action — the Role field is hidden for them.
-      if (editUser.role !== "admin") {
+      // Admin accounts are untouchable through this action — the Role field is hidden for them. Delegated
+      // staff never change an account's type or preset (see the component doc).
+      if (!delegated && editUser.role !== "admin") {
         const selected = addUserRoleOptions.find((o) => o.key === editRole);
         const originalApiRole = FRONTEND_ROLE_TO_API[editUser.role];
         if (selected && selected.apiRole !== originalApiRole) {
@@ -292,7 +359,7 @@ export default function AdminUsers() {
               lastName: editForm.lastName.trim(),
               email: editForm.email.trim(),
               phone: editForm.phone.trim() || undefined,
-              departmentId: editDepartment,
+              departmentId: editDepartment || undefined,
             });
           }
         }
@@ -302,9 +369,7 @@ export default function AdminUsers() {
       }
 
       setEditUser(null);
-      reloadParents();
-      reloadTeachers();
-      reloadStaff();
+      reloadPeople();
       toast({ variant: "success", title: "Profile updated" });
     } catch (err) {
       const message = userMessage(err, "Could not update the profile.");
@@ -337,14 +402,14 @@ export default function AdminUsers() {
       await deleteUser(deleteTarget.id);
       setBanner({ ok: true, text: `${deleteTarget.name}'s account was deleted.` });
       setDetailUser(null);
-      reloadParents();
-      reloadTeachers();
-      reloadStaff();
+      reloadPeople();
       toast({ variant: "success", title: "Account deleted", description: `${deleteTarget.name}'s account was removed.` });
     } catch (err) {
       const message = userMessage(err, "Could not delete the account.");
       setBanner({ ok: false, text: message });
       toast({ variant: "error", title: "Couldn't delete account", description: message });
+      // Re-thrown so the confirm dialog stays open and shows the reason instead of closing as if it worked.
+      throw err;
     }
   }
 
@@ -548,14 +613,13 @@ export default function AdminUsers() {
     }
   }
 
-  async function handleViewAsParent() {
-    if (!detailUser) return;
+  async function handleViewAsParent(parentId: string) {
     if (!apiEnabled()) {
       toast({ title: "Not available in demo mode", description: "View as parent needs the live system." });
       return;
     }
     try {
-      await openViewAsParent(detailUser.id);
+      await openViewAsParent(parentId);
     } catch (err) {
       toast({ variant: "error", title: "Couldn't open the parent view", description: userMessage(err, "Could not open the parent's portal.") });
     }
@@ -609,16 +673,23 @@ export default function AdminUsers() {
 
   useEffect(() => {
     if (!apiEnabled()) return;
-    listRoles()
-      .then(setRolePresets)
-      .catch(() => {
-        /* role dropdown just stays empty */
-      });
-    getCredentialChannels()
-      .then(setChannels)
-      .catch(() => {
-        /* leave both hidden if we can't tell */
-      });
+    // The named-role list is Settings:View, and delegated staff can't assign presets anyway.
+    if (!delegated) {
+      listRoles()
+        .then(setRolePresets)
+        .catch(() => {
+          /* role dropdown just stays empty */
+        });
+    }
+    // Only needed to offer the resend buttons, which are UserManagement:Edit.
+    if (canEdit) {
+      getCredentialChannels()
+        .then(setChannels)
+        .catch(() => {
+          /* leave both hidden if we can't tell */
+        });
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   // Clear any previous send/reset result whenever a different user's dialog opens — a
@@ -631,6 +702,7 @@ export default function AdminUsers() {
   // Bulk resend — shared by the Parents and Teachers tabs (both list AppUser rows).
   const [selectedParentIds, setSelectedParentIds] = useState<Set<string>>(new Set());
   const [selectedTeacherIds, setSelectedTeacherIds] = useState<Set<string>>(new Set());
+  const [selectedPeopleIds, setSelectedPeopleIds] = useState<Set<string>>(new Set());
   const [bulkConfirmIds, setBulkConfirmIds] = useState<string[] | null>(null);
   const [bulkSending, setBulkSending] = useState(false);
   const [bulkResult, setBulkResult] = useState<string | null>(null);
@@ -656,6 +728,7 @@ export default function AdminUsers() {
     setBulkSending(false);
     setSelectedParentIds(new Set());
     setSelectedTeacherIds(new Set());
+    setSelectedPeopleIds(new Set());
   }
 
   async function handleResend(channel: "Email" | "WhatsApp" | "Sms") {
@@ -716,16 +789,14 @@ export default function AdminUsers() {
         lastName: rest.join(" "),
         phone: addPhone.trim() || undefined,
         role: roleOption.apiRole,
-        departmentId: roleOption.apiRole === "Teacher" ? addDepartment : undefined,
+        departmentId: roleOption.apiRole === "Teacher" ? addDepartment || undefined : undefined,
         roleDefinitionId: roleOption.roleDefinitionId,
       });
       setAddOpen(false);
       setAddName("");
       setAddEmail("");
       setAddPhone("");
-      reloadParents();
-      reloadTeachers();
-      reloadStaff();
+      reloadPeople();
       toast({ variant: "success", title: "User created" });
     } catch (err) {
       const message = userMessage(err, "Could not create the user.");
@@ -779,8 +850,12 @@ export default function AdminUsers() {
 
   // Per-row "Reset & show PIN" -- teachers, parents and staff; students are children with no login.
   const pinColumn: DataTableColumn<AppUser> = useMemo(
-    () => ({ key: "pin", header: "PIN", render: (row) => <UserPinCell userId={row.id} userName={row.name} viewable={row.pinViewable} /> }),
-    []
+    () => ({
+      key: "pin",
+      header: "PIN",
+      render: (row) => <UserPinCell userId={row.id} userName={row.name} viewable={row.pinViewable} canReveal={canRevealPin} canReset={canEdit} />,
+    }),
+    [canRevealPin, canEdit]
   );
 
   const teacherColumns = useMemo(() => [...userColumns, pinColumn], [userColumns, pinColumn]);
@@ -804,10 +879,65 @@ export default function AdminUsers() {
       {
         key: "pin",
         header: "PIN",
-        render: (row) => <UserPinCell userId={row.id} userName={row.name} viewable={row.pinViewable} viewAs />,
+        render: (row) => <UserPinCell userId={row.id} userName={row.name} viewable={row.pinViewable} viewAs={canView} canReveal={canRevealPin} canReset={canEdit} />,
       },
     ],
-    [userColumns]
+    [userColumns, canView, canRevealPin, canEdit]
+  );
+
+  // Delegated portals' combined directory: every role in one list.
+  const peopleColumns = useMemo<DataTableColumn<AppUser & { childrenNames: string }>[]>(
+    () => [
+      userColumns[0],
+      userColumns[1],
+      {
+        key: "childrenNames",
+        header: "Children",
+        accessor: (row) => row.childrenNames,
+        render: (row) => (row.childrenNames ? <span className="text-sm">{row.childrenNames}</span> : <span className="text-muted-foreground">—</span>),
+      },
+      {
+        key: "role",
+        header: "Role",
+        sortable: true,
+        accessor: (row) => row.role,
+        render: (row) => <Badge variant="outline">{ROLE_LABELS[row.role]}</Badge>,
+      },
+      userColumns[2],
+      userColumns[3],
+      userColumns[4],
+      // Show PIN / Reset PIN, each only for the account that holds the matching grant.
+      ...(canEdit || canRevealPin ? [pinColumn] : []),
+      // Its own column rather than only a button in the detail dialog: with a View-only grant
+      // the rows aren't clickable, so the dialog never opens.
+      ...(canView
+        ? [
+            {
+              key: "viewAs",
+              header: "Parent portal",
+              render: (row: AppUser) =>
+                row.role === "parent" ? (
+                  <Button
+                    size="sm"
+                    variant="outline"
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      void handleViewAsParent(row.id);
+                    }}
+                    title="Open this parent's portal read-only in a new tab, for 30 minutes — no PIN needed"
+                  >
+                    <MonitorSmartphone className="h-3.5 w-3.5" />
+                    View as parent
+                  </Button>
+                ) : (
+                  <span className="text-muted-foreground">—</span>
+                ),
+            },
+          ]
+        : []),
+    ],
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [userColumns, pinColumn, canEdit, canRevealPin, canView]
   );
 
   const studentColumns: DataTableColumn<StudentRow>[] = useMemo(
@@ -906,17 +1036,28 @@ export default function AdminUsers() {
     <div>
       <PageHeader
         title="Users"
-        description="Manage parents, students, teachers, admission team and relationship managers across the platform."
+        description={
+          !delegated
+            ? "Manage parents, students, teachers, admission team and relationship managers across the platform."
+            : canManage
+              ? "Directory of parents, students' guardians, teachers and staff — add, edit or remove accounts here per your account's grants."
+              : "Read-only directory of parents, students' guardians, teachers and staff — reach out to Admin to change an account."
+        }
         actions={
           <>
-            <Link to="../teacher-logins" relative="path" className="inline-flex items-center gap-2 rounded-lg border border-border px-4 py-2 text-sm font-semibold hover:bg-muted">
-              <Clock className="h-4 w-4" />
-              Teacher login timings
-            </Link>
-            <Button onClick={openAddUser}>
-              <Plus className="h-4 w-4" />
-              Add User
-            </Button>
+            {/* The teacher-logins route only exists in the admin portals. */}
+            {!delegated && (
+              <Link to="../teacher-logins" relative="path" className="inline-flex items-center gap-2 rounded-lg border border-border px-4 py-2 text-sm font-semibold hover:bg-muted">
+                <Clock className="h-4 w-4" />
+                Teacher login timings
+              </Link>
+            )}
+            {canCreate && (
+              <Button onClick={openAddUser}>
+                <Plus className="h-4 w-4" />
+                Add User
+              </Button>
+            )}
           </>
         }
       />
@@ -941,19 +1082,77 @@ export default function AdminUsers() {
 
       <Tabs value={activeTab} onValueChange={setActiveTab}>
         <TabsList>
-          <TabsTrigger value="parents" className="gap-1.5">
-            <UsersIcon className="h-4 w-4" /> Parents
-          </TabsTrigger>
+          {delegated ? (
+            <TabsTrigger value="people" className="gap-1.5">
+              <UsersIcon className="h-4 w-4" /> People
+            </TabsTrigger>
+          ) : (
+            <TabsTrigger value="parents" className="gap-1.5">
+              <UsersIcon className="h-4 w-4" /> Parents
+            </TabsTrigger>
+          )}
           <TabsTrigger value="students" className="gap-1.5">
             <GraduationCap className="h-4 w-4" /> Students
           </TabsTrigger>
-          <TabsTrigger value="teachers" className="gap-1.5">
-            <ShieldCheck className="h-4 w-4" /> Teachers
-          </TabsTrigger>
-          <TabsTrigger value="staff" className="gap-1.5">
-            <UserCog className="h-4 w-4" /> Admission &amp; Sub-admins
-          </TabsTrigger>
+          {!delegated && (
+            <>
+              <TabsTrigger value="teachers" className="gap-1.5">
+                <ShieldCheck className="h-4 w-4" /> Teachers
+              </TabsTrigger>
+              <TabsTrigger value="staff" className="gap-1.5">
+                <UserCog className="h-4 w-4" /> Admission &amp; Sub-admins
+              </TabsTrigger>
+            </>
+          )}
         </TabsList>
+
+        {delegated && (
+          <TabsContent value="people">
+            <DataTable
+              data={peopleWithChildren}
+              columns={peopleColumns}
+              rowKey={(row) => row.id}
+              searchPlaceholder="Search users by name, email or child…"
+              emptyTitle="No users yet"
+              emptyDescription="Accounts will appear here once they're created."
+              error={apiEnabled() ? parentsError ?? teachersError ?? staffError : null}
+              onRetry={reloadPeople}
+              onRowClick={canManage ? (row) => setDetailUser(row) : undefined}
+              selectable={canEdit}
+              selectedKeys={selectedPeopleIds}
+              onSelectionChange={setSelectedPeopleIds}
+              bulkActions={
+                <Button size="sm" className="h-7 px-2 text-xs" disabled={bulkSending} onClick={() => setBulkConfirmIds([...selectedPeopleIds])}>
+                  <Mail className="h-3 w-3" /> Resend credentials
+                </Button>
+              }
+              toolbar={
+                <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
+                  <span className="text-xs font-medium text-muted-foreground">Parents</span>
+                  <BulkImportExportBar
+                    entityLabel="parents"
+                    templateColumns={["Email", "FirstName", "LastName", "Phone"]}
+                    onImport={(file) => bulkImportUsers(file, "Parent")}
+                    onExport={() => exportUsers("Parent")}
+                    onImported={reloadParents}
+                    canImport={canCreate}
+                    canExport={canView}
+                  />
+                  <span className="text-xs font-medium text-muted-foreground">Teachers</span>
+                  <BulkImportExportBar
+                    entityLabel="teachers"
+                    templateColumns={["Email", "FirstName", "LastName", "Phone", "DepartmentName"]}
+                    onImport={(file) => bulkImportUsers(file, "Teacher")}
+                    onExport={() => exportUsers("Teacher")}
+                    onImported={reloadTeachers}
+                    canImport={canCreate}
+                    canExport={canView}
+                  />
+                </div>
+              }
+            />
+          </TabsContent>
+        )}
 
         <TabsContent value="parents">
           <DataTable
@@ -964,7 +1163,7 @@ export default function AdminUsers() {
             onRowClick={(row) => setDetailUser(row)}
             emptyTitle="No parent accounts yet"
             emptyDescription="Parent accounts are created when a student enrolls, or you can add one directly with Add User above."
-            selectable
+            selectable={canEdit}
             selectedKeys={selectedParentIds}
             onSelectionChange={setSelectedParentIds}
             bulkActions={
@@ -981,6 +1180,8 @@ export default function AdminUsers() {
                 onImport={(file) => bulkImportUsers(file, "Parent")}
                 onExport={() => exportUsers("Parent")}
                 onImported={reloadParents}
+                canImport={canCreate}
+                canExport={canView}
               />
             }
           />
@@ -994,7 +1195,11 @@ export default function AdminUsers() {
             searchPlaceholder="Search students by name…"
             onRowClick={(row) => setDetailChild(row)}
             emptyTitle="No students enrolled yet"
-            emptyDescription="Students appear here once a parent adds a child, or you can import a batch using the button above."
+            emptyDescription={
+              canCreate
+                ? "Students appear here once a parent adds a child, or you can import a batch using the button above."
+                : "Students appear here once a parent adds a child."
+            }
             error={apiEnabled() ? studentsError : null}
             onRetry={reloadStudents}
             toolbar={
@@ -1004,6 +1209,8 @@ export default function AdminUsers() {
                 onImport={bulkImportStudents}
                 onExport={exportStudents}
                 onImported={reloadStudents}
+                canImport={canCreate}
+                canExport={canView}
               />
             }
           />
@@ -1018,7 +1225,7 @@ export default function AdminUsers() {
             onRowClick={(row) => setDetailUser(row)}
             emptyTitle="No teacher accounts yet"
             emptyDescription="Add your first teacher with Add User above so you can assign them to batches and sessions."
-            selectable
+            selectable={canEdit}
             selectedKeys={selectedTeacherIds}
             onSelectionChange={setSelectedTeacherIds}
             bulkActions={
@@ -1035,6 +1242,8 @@ export default function AdminUsers() {
                 onImport={(file) => bulkImportUsers(file, "Teacher")}
                 onExport={() => exportUsers("Teacher")}
                 onImported={reloadTeachers}
+                canImport={canCreate}
+                canExport={canView}
               />
             }
           />
@@ -1076,7 +1285,7 @@ export default function AdminUsers() {
                 </div>
                 <div>
                   <p className="text-xs font-medium text-muted-foreground">Role</p>
-                  <p className="mt-1 font-medium capitalize text-foreground">{detailUser.role}</p>
+                  <p className="mt-1 font-medium text-foreground">{ROLE_LABELS[detailUser.role]}</p>
                 </div>
                 <div>
                   <p className="text-xs font-medium text-muted-foreground">Status</p>
@@ -1088,6 +1297,12 @@ export default function AdminUsers() {
                   <p className="text-xs font-medium text-muted-foreground">Joined</p>
                   <p className="mt-1 font-medium text-foreground">{formatDate(detailUser.joinedOn, "long")}</p>
                 </div>
+                {detailUser.role === "parent" && (
+                  <div className="col-span-2">
+                    <p className="text-xs font-medium text-muted-foreground">Children</p>
+                    <p className="mt-1 font-medium text-foreground">{(childrenByParentId.get(detailUser.id) ?? []).join(", ") || "—"}</p>
+                  </div>
+                )}
                 {detailUser.department && (
                   <div>
                     <p className="text-xs font-medium text-muted-foreground">Department</p>
@@ -1098,6 +1313,7 @@ export default function AdminUsers() {
 
               {/* Onboarding: (re)send the welcome message + a fresh temporary PIN.
                   Each button appears only when its channel is switched on in Settings → Integrations. */}
+              {(canEdit || (canView && detailUser.role === "parent")) && (
               <div className="mt-2 rounded-xl border border-border bg-muted/30 p-4">
                 <p className="text-sm font-semibold text-foreground">Onboarding &amp; access</p>
                 <p className="mt-0.5 text-xs text-muted-foreground">
@@ -1105,13 +1321,13 @@ export default function AdminUsers() {
                   {detailUser.role === "parent" ? " and enrol their child." : "."}
                 </p>
                 <div className="mt-3 flex flex-wrap gap-2">
-                  {channels.email && (
+                  {canEdit && channels.email && (
                     <Button size="sm" onClick={() => handleResend("Email")} disabled={sending !== null}>
                       {sending === "Email" ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Mail className="h-3.5 w-3.5" />}
                       Send Welcome Email
                     </Button>
                   )}
-                  {channels.whatsApp && (
+                  {canEdit && channels.whatsApp && (
                     <Button
                       size="sm"
                       variant="outline"
@@ -1123,7 +1339,7 @@ export default function AdminUsers() {
                       Send WhatsApp
                     </Button>
                   )}
-                  {channels.sms && (
+                  {canEdit && channels.sms && (
                     <Button
                       size="sm"
                       variant="outline"
@@ -1137,31 +1353,34 @@ export default function AdminUsers() {
                   )}
                   {/* Doesn't depend on a delivery channel being configured — generates a new
                       PIN and shows it here for the admin to relay themselves. */}
-                  <Button size="sm" variant="outline" onClick={handleResetPin} disabled={resettingPin}>
-                    {resettingPin ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <KeyRound className="h-3.5 w-3.5" />}
-                    Reset PIN
-                  </Button>
-                  {detailUser.role !== "parent" && apiEnabled() && (
+                  {/* The backend refuses to reset an Admin account's PIN. */}
+                  {canEdit && detailUser.role !== "admin" && (
+                    <Button size="sm" variant="outline" onClick={handleResetPin} disabled={resettingPin}>
+                      {resettingPin ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <KeyRound className="h-3.5 w-3.5" />}
+                      Reset PIN
+                    </Button>
+                  )}
+                  {!delegated && detailUser.role !== "parent" && apiEnabled() && (
                     <Button size="sm" variant="outline" onClick={handleResetTwoFactor} title="For staff who lost the phone with their authenticator app">
                       <ShieldOff className="h-3.5 w-3.5" />
                       Reset two-step sign-in
                     </Button>
                   )}
                   {/* Troubleshoot without the parent's PIN: their portal, read-only, 30 minutes. */}
-                  {detailUser.role === "parent" && (
-                    <Button size="sm" variant="outline" onClick={handleViewAsParent} title="Open this parent's portal read-only in a new tab, for 30 minutes">
+                  {canView && detailUser.role === "parent" && (
+                    <Button size="sm" variant="outline" onClick={() => handleViewAsParent(detailUser.id)} title="Open this parent's portal read-only in a new tab, for 30 minutes">
                       <MonitorSmartphone className="h-3.5 w-3.5" />
                       View as parent
                     </Button>
                   )}
                 </div>
-                {!(channels.email || channels.whatsApp || channels.sms) && (
+                {canEdit && !(channels.email || channels.whatsApp || channels.sms) && (
                   <p className="mt-2 text-xs text-muted-foreground">
                     No delivery channel is enabled, so Reset PIN is the only way to issue new access right now —
                     turn on Email, WhatsApp or SMS in Settings &rarr; Integrations to send credentials directly.
                   </p>
                 )}
-                {pinResult && (
+                {canEdit && pinResult && (
                   pinResult.ok ? (
                     <div className="mt-3 rounded-lg border border-success/30 bg-success/10 px-3 py-2.5">
                       <p className="text-xs font-medium text-success">
@@ -1198,8 +1417,10 @@ export default function AdminUsers() {
                   </p>
                 )}
               </div>
+              )}
 
               <DialogFooter className="border-t border-border pt-4 sm:flex-wrap sm:items-center sm:justify-between">
+                {canDelete ? (
                 <div className="flex flex-wrap gap-2">
                   <Button
                     variant="ghost"
@@ -1226,11 +1447,14 @@ export default function AdminUsers() {
                     </Button>
                   )}
                 </div>
+                ) : (
+                  <span />
+                )}
                 <div className="flex flex-wrap gap-2 sm:justify-end">
                   <Button variant="outline" onClick={() => setDetailUser(null)}>
                     Close
                   </Button>
-                  <Button onClick={() => openEdit(detailUser)}>Edit Profile</Button>
+                  {canEdit && <Button onClick={() => openEdit(detailUser)}>Edit Profile</Button>}
                 </div>
               </DialogFooter>
             </>
@@ -1372,7 +1596,7 @@ export default function AdminUsers() {
                 onChange={(e) => setEditForm((f) => ({ ...f, phone: e.target.value }))}
               />
             </div>
-            {editUser?.role !== "admin" && (
+            {!delegated && editUser?.role !== "admin" && (
               <div className="grid gap-1.5">
                 <Label htmlFor="edit-role-select">Role</Label>
                 <Select value={editRole} onValueChange={setEditRole}>
@@ -1395,7 +1619,7 @@ export default function AdminUsers() {
                 )}
               </div>
             )}
-            {editRole === "teacher" && (
+            {editRole === "teacher" && canListDepartments && (
               <div className="grid gap-1.5">
                 <Label htmlFor="edit-department-select">Department</Label>
                 <Select value={editDepartment} onValueChange={setEditDepartment}>
@@ -1485,7 +1709,9 @@ export default function AdminUsers() {
                     <Sparkles className="h-4 w-4 text-primary" />
                     <p className="text-xs font-medium text-muted-foreground">AI Engagement Analytics</p>
                   </div>
-                  {analyticsLoading ? (
+                  {!canSeeAnalytics ? (
+                    <p className="text-sm text-muted-foreground">Engagement analytics need Reports &amp; Analytics access, which this account doesn&apos;t have.</p>
+                  ) : analyticsLoading ? (
                     <p className="text-sm text-muted-foreground">Loading…</p>
                   ) : !analytics ? (
                     <p className="text-sm text-muted-foreground">No engagement data yet — appears once this student has attended a live class.</p>
@@ -1531,7 +1757,8 @@ export default function AdminUsers() {
 
               <ChildSchedulePreferenceSummary preference={(detailChild as StudentRow | null)?.schedulePreference} />
 
-              {/* RM special enrolment notes — visible on the profile to whoever is the RM. */}
+              {/* RM special enrolment notes — visible on the profile to whoever is the RM. Saving them
+                  (updateStudentNotes) is UserManagement:Edit on the backend, so the field is read-only without it. */}
               <div className="mt-2 flex flex-col gap-1.5">
                 <Label htmlFor="rm-notes">Relationship Manager notes</Label>
                 <Textarea
@@ -1540,12 +1767,13 @@ export default function AdminUsers() {
                   value={childNotes}
                   onChange={(e) => setChildNotes(e.target.value)}
                   rows={3}
+                  disabled={!canEdit}
                 />
                 <p className="text-xs text-muted-foreground">Shown on this child's profile to the current RM and admins.</p>
               </div>
 
               <DialogFooter className="border-t border-border pt-4 sm:flex-wrap sm:items-center sm:justify-between">
-                <div className="flex flex-wrap gap-2">
+                {canDelete && <div className="flex flex-wrap gap-2">
                   <Button
                     variant="ghost"
                     className="text-destructive hover:text-destructive"
@@ -1564,12 +1792,12 @@ export default function AdminUsers() {
                     {loadingHardDeleteChildPreview ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Trash2 className="h-3.5 w-3.5" />}
                     Delete All Data
                   </Button>
-                </div>
+                </div>}
                 <div className="flex flex-wrap gap-2 sm:justify-end">
                   <Button variant="outline" onClick={() => setDetailChild(null)}>
                     Close
                   </Button>
-                  <Button
+                  {canEdit && <Button
                     disabled={savingNotes}
                     onClick={async () => {
                       if (!detailChild) return;
@@ -1593,7 +1821,7 @@ export default function AdminUsers() {
                     }}
                   >
                     {savingNotes && <Loader2 className="h-3.5 w-3.5 animate-spin" />} {savingNotes ? "Saving…" : "Save notes"}
-                  </Button>
+                  </Button>}
                 </div>
               </DialogFooter>
             </>
@@ -1646,7 +1874,12 @@ export default function AdminUsers() {
                 </SelectContent>
               </Select>
             </div>
-            {addRole === "teacher" && (
+            {addRole === "teacher" && !canListDepartments && (
+              <p className="-mt-2 text-xs text-muted-foreground">
+                Department can be assigned afterwards from Departments — this form creates the account without one.
+              </p>
+            )}
+            {addRole === "teacher" && canListDepartments && (
               <div className="grid gap-1.5">
                 <Label htmlFor="add-department-select">Department</Label>
                 <Select value={addDepartment} onValueChange={setAddDepartment}>
