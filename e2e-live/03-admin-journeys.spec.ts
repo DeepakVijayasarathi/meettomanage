@@ -29,7 +29,7 @@ async function searchList(page: Page, text: string) {
   if (await box.count()) { await box.fill(text); await page.waitForTimeout(900); }
 }
 
-test("department: required name, create, then appears in the list; duplicate is rejected", async ({ page }, testInfo) => {
+test("department: required name, create, then appears in the list; duplicate is rejected", { tag: "@regression" }, async ({ page }, testInfo) => {
   const issues = watch(page); await loginAdmin(page); await open(page, "/admin/departments");
   await page.getByRole("button", { name: "Add Department" }).click();
   let d = page.getByRole("dialog");
@@ -55,7 +55,7 @@ test("department: required name, create, then appears in the list; duplicate is 
   expectClean(issues, testInfo);
 });
 
-test("course: validation (negative price, zero duration) then create in the new department", async ({ page }, testInfo) => {
+test("course: validation (negative price, zero duration) then create in the new department", { tag: "@regression" }, async ({ page }, testInfo) => {
   const issues = watch(page); await loginAdmin(page); await open(page, "/admin/courses");
   await page.getByRole("button", { name: "Create Course" }).click();
   const d = page.getByRole("dialog");
@@ -79,7 +79,7 @@ test("course: validation (negative price, zero duration) then create in the new 
   expectClean(issues, testInfo);
 });
 
-test("package plan: create a plan linked to the course", async ({ page }, testInfo) => {
+test("package plan: create a plan linked to the course", { tag: "@regression" }, async ({ page }, testInfo) => {
   const issues = watch(page); await loginAdmin(page); await open(page, "/admin/packages");
   await page.getByRole("button", { name: "New plan" }).click();
   const d = page.getByRole("dialog");
@@ -94,7 +94,7 @@ test("package plan: create a plan linked to the course", async ({ page }, testIn
   expectClean(issues, testInfo);
 });
 
-test("batch: create a batch with the QA teacher, then schedule a session and see it listed", async ({ page }, testInfo) => {
+test("batch: create a batch with the QA teacher, then schedule a session and see it listed", { tag: "@regression" }, async ({ page }, testInfo) => {
   const issues = watch(page);
   const teacher = loadState().users.find((u) => u.key === "teacher")!;
   await loginAdmin(page); await open(page, "/admin/batches");
@@ -136,7 +136,7 @@ test("batch: create a batch with the QA teacher, then schedule a session and see
   expectClean(issues, testInfo);
 });
 
-test("cross-portal: the QA teacher sees the class the admin just scheduled", async ({ page }, testInfo) => {
+test("cross-portal: the QA teacher sees the class the admin just scheduled", { tag: "@uat" }, async ({ page }, testInfo) => {
   const issues = watch(page);
   const state = loadState() as unknown as { sessionAt?: string; batch?: string; users: { key: string; email: string; pin?: string }[] };
   const teacher = state.users.find((u) => u.key === "teacher")!;
@@ -149,7 +149,7 @@ test("cross-portal: the QA teacher sees the class the admin just scheduled", asy
   expectClean(issues, testInfo);
 });
 
-test("user form validation: duplicate email, bad email, empty name, and an XSS-looking name stays inert", async ({ page }, testInfo) => {
+test("user form validation: duplicate email, bad email, empty name, and an XSS-looking name stays inert", { tag: "@regression" }, async ({ page }, testInfo) => {
   const issues = watch(page); await loginAdmin(page); await open(page, "/admin/users");
   const add = async (name: string, email: string) => {
     await page.getByRole("button", { name: "Add User" }).click();

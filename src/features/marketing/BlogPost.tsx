@@ -1,7 +1,7 @@
 import { PricingLink } from "./PricingLink";
 import { Fragment, useEffect, useMemo, useState, type ReactNode } from "react";
 import { Link, useParams } from "react-router-dom";
-import { AlertCircle, ArrowRight, Check, Clock, Link2, Linkedin, Loader2, MessageCircle } from "lucide-react";
+import { AlertCircle, ArrowRight, BookOpen, CalendarDays, Check, Clock, Link2, Linkedin, Loader2, MessageCircle, Sparkles, Target } from "lucide-react";
 import { Seo } from "@/components/Seo";
 import { MarketingFooter } from "./MarketingFooter";
 import { MarketingNav } from "./MarketingNav";
@@ -203,9 +203,6 @@ function useScrollProgress(): number {
 }
 
 const SHARE_BUTTON = `flex h-10 w-10 items-center justify-center border border-[#D9E1F0] bg-white text-[#333] transition-colors hover:border-[#F97316] hover:text-[#C2410C] ${FOCUS_RING}`;
-const DARK_GLOW =
-  "radial-gradient(50% 80% at 0% 0%, rgba(249,115,22,0.35), transparent 70%), radial-gradient(50% 80% at 100% 100%, rgba(124,92,252,0.4), transparent 70%)";
-
 export default function BlogPost() {
   useLightBrandScope();
   const { slug = "" } = useParams<{ slug: string }>();
@@ -277,6 +274,7 @@ export default function BlogPost() {
       .map(({ candidate }) => candidate);
   }, [otherPosts, slug, topic]);
   const wordCount = post ? post.content.trim().split(/\s+/).filter(Boolean).length : 0;
+  const learningPoints = headings.slice(0, 3);
   const seoDescription = post ? blogSeoDescription(post, slug) : "";
   const conversionCta = useMemo(() => {
     const generic = { heading: t.ctaHeading, body: t.ctaSub, outcome: t.requestDemo };
@@ -310,7 +308,9 @@ export default function BlogPost() {
     return generic;
   }, [lang, post, slug, t.ctaHeading, t.ctaSub, t.requestDemo, topic]);
   const demoPath = `/get-started?exp=${BLOG_CTA_EXPERIMENT}&variant=${ctaVariant}&from=${encodeURIComponent(slug)}`;
-  const relatedTemplate = topic === "Billing"
+  const relatedTemplate = topic === "Admissions"
+    ? { to: "/resources/coaching-centre-admission-pipeline-template", title: "Turn follow-up advice into a visible pipeline.", body: "A free CSV starter for enquiry stages, owners, demo dates and next actions, with a worked example. No signup required.", label: "Get the admission-pipeline template" }
+    : topic === "Billing"
     ? { to: "/resources/coaching-centre-fee-tracker", title: "Put the fee workflow into practice.", body: "A free CSV starter for invoices, part payments and credits, with a worked example. No signup required.", label: "Get the free fee tracker" }
     : topic === "Teaching" || (topic === "Operations" && /teacher|schedul|leave|batch/i.test(`${slug} ${post?.title ?? ""}`))
       ? { to: "/resources/teacher-handover-checklist", title: "Make the next class handover clearer.", body: "A free editable checklist for session details, lesson resources and after-class follow-up. No signup required.", label: "Get the teacher-handover checklist" }
@@ -334,6 +334,7 @@ export default function BlogPost() {
   useEffect(() => {
     if (headings.length === 0) return;
     setActiveHeading(headings[0].id);
+    if (typeof IntersectionObserver === "undefined") return;
     const observer = new IntersectionObserver(
       (entries) => {
         const visible = entries
@@ -457,8 +458,10 @@ export default function BlogPost() {
       <MarketingNav />
 
       {post && topic && (
-        <section className="border-b border-[#F1E6DC]" style={{ background: HERO_BG }}>
-          <div className="mx-auto max-w-[860px] px-5 py-[clamp(48px,6vw,88px)] text-center">
+        <section className="relative overflow-hidden border-b border-[#F1E6DC]" style={{ background: HERO_BG }}>
+          <div className="absolute -left-20 top-12 h-64 w-64 rounded-full bg-[#FB923C]/10 blur-3xl" aria-hidden />
+          <div className="absolute -right-20 bottom-0 h-72 w-72 rounded-full bg-[#FDE68A]/20 blur-3xl" aria-hidden />
+          <div className="relative mx-auto max-w-[1060px] px-5 py-[clamp(48px,6vw,88px)] text-center">
             <nav aria-label="Breadcrumb" className="mb-6 flex flex-wrap items-center justify-center gap-2 text-xs font-semibold text-[#6B7280]">
               <Link to="/" className="hover:text-[#C2410C]">Home</Link>
               <span aria-hidden>/</span>
@@ -478,16 +481,19 @@ export default function BlogPost() {
               {post.title}
             </h1>
             <p className="mx-auto mt-5 max-w-2xl text-[clamp(1rem,1.4vw,1.1875rem)] leading-relaxed text-[#444]">{post.excerpt}</p>
-            <p className="mt-6 text-sm font-semibold text-[#5B6472]">{t.byline}</p>
+            <div className="mt-7 flex flex-wrap items-center justify-center gap-x-5 gap-y-2 text-sm font-semibold text-[#5B6472]">
+              <span className="inline-flex items-center gap-2"><BookOpen className="h-4 w-4 text-[#EA580C]" />{t.byline}</span>
+              <span className="inline-flex items-center gap-2"><Target className="h-4 w-4 text-[#EA580C]" />Practical steps, no filler</span>
+            </div>
             {blogImage(slug) && (
-              <figure className="mt-10 overflow-hidden border border-black/10 bg-[#111827] shadow-[0_24px_60px_-32px_rgba(17,17,17,0.5)]">
+              <figure className="mt-10 overflow-hidden rounded-[2rem] border border-[#F2D7C2] bg-[#FFF7ED] p-2 shadow-[0_28px_70px_-38px_rgba(154,52,18,0.45)] sm:p-3">
                 <img
                   loading="eager"
                   src={blogImage(slug)}
                   alt={`Featured image for ${post.title}`}
                   width={1536}
                   height={1024}
-                  className="aspect-[3/2] w-full object-cover"
+                  className="aspect-[16/9] w-full rounded-[1.4rem] object-cover"
                   decoding="async"
                 />
               </figure>
@@ -513,6 +519,25 @@ export default function BlogPost() {
             {tableOfContents && <div className="mb-9 lg:hidden">{tableOfContents}</div>}
             <div className="grid grid-cols-1 gap-12 lg:grid-cols-[minmax(0,720px)_320px] lg:justify-between">
             <article className="min-w-0">
+              {learningPoints.length > 1 && (
+                <aside aria-label="What you will learn" className="mb-9 overflow-hidden rounded-3xl border border-[#F0D4BD] bg-[linear-gradient(135deg,#FFF8F1_0%,#FFFFFF_58%,#FFF3E7_100%)] p-6 shadow-[0_18px_50px_-36px_rgba(154,52,18,0.45)] sm:p-7">
+                  <div className="flex items-center gap-3">
+                    <span className="flex h-10 w-10 items-center justify-center rounded-2xl bg-[#EA580C] text-white shadow-[0_10px_22px_-12px_rgba(194,65,12,0.8)]"><Sparkles className="h-5 w-5" /></span>
+                    <div>
+                      <p className="text-xs font-extrabold uppercase tracking-[0.12em] text-[#9A3412]">Guide snapshot</p>
+                      <h2 className="font-display mt-0.5 text-xl font-extrabold text-[#292524]">What you will learn</h2>
+                    </div>
+                  </div>
+                  <div className="mt-5 grid gap-3 sm:grid-cols-3">
+                    {learningPoints.map((heading, index) => (
+                      <a key={heading.id} href={`#${heading.id}`} className="group rounded-2xl border border-[#F1DFD1] bg-white/90 p-4 text-sm font-bold leading-snug text-[#44403C] shadow-sm transition-all hover:-translate-y-0.5 hover:border-[#FB923C] hover:text-[#9A3412]">
+                        <span className="mb-2 block font-mono text-[11px] font-extrabold text-[#EA580C]">0{index + 1}</span>
+                        {heading.text}
+                      </a>
+                    ))}
+                  </div>
+                </aside>
+              )}
               <aside aria-label="Choose your next step" className="mb-9 border border-[#F0D4BD] bg-[#FFF8F1] p-5 sm:p-6">
                 <p className="text-xs font-bold uppercase tracking-wider text-[#9A3412]">Solve this workflow in your academy</p>
                 <p className="mt-2 text-sm leading-relaxed text-[#57534E]">
@@ -596,7 +621,11 @@ export default function BlogPost() {
                 <p className="text-xs font-bold uppercase tracking-wider text-[#A4431B]">Free coaching centre resource</p>
                 <h2 className="font-display mt-3 text-xl font-extrabold leading-tight text-[#1C1917]">{relatedTemplate.title}</h2>
                 <p className="mt-3 text-sm leading-relaxed text-[#625A53]">{relatedTemplate.body}</p>
-                <Link to={relatedTemplate.to} className="mt-4 inline-flex items-center gap-2 text-sm font-bold text-[#C2410C]">{relatedTemplate.label}<ArrowRight aria-hidden="true" className="h-4 w-4 shrink-0" /></Link>
+                <Link
+                  to={relatedTemplate.to}
+                  onClick={() => trackMarketingEvent("content_cta_clicked", `/blog/${slug}`, `blog-template:${topic?.toLowerCase() ?? "operations"}`)}
+                  className="mt-4 inline-flex items-center gap-2 text-sm font-bold text-[#C2410C]"
+                >{relatedTemplate.label}<ArrowRight aria-hidden="true" className="h-4 w-4 shrink-0" /></Link>
               </aside>}
 
               <div className="mt-12 flex flex-wrap items-center gap-3 border-y border-[#E6EAF2] py-5">
@@ -629,11 +658,13 @@ export default function BlogPost() {
                 )}
               </div>
 
-              <div className="relative mt-12 overflow-hidden bg-[#0D1024] px-6 py-12 text-center text-white sm:px-12">
-                <div className="absolute inset-0 opacity-60" style={{ background: DARK_GLOW }} aria-hidden />
+              <div className="relative mt-12 overflow-hidden rounded-[2rem] border border-[#F3C9A9] bg-[linear-gradient(135deg,#FFF7ED_0%,#FFFFFF_50%,#FFEDD5_100%)] px-6 py-12 text-center shadow-[0_26px_70px_-44px_rgba(154,52,18,0.6)] sm:px-12">
+                <div className="absolute -right-16 -top-20 h-56 w-56 rounded-full bg-[#FDBA74]/25 blur-3xl" aria-hidden />
                 <div className="relative">
-                  <h3 className="font-display text-[clamp(1.5rem,2.4vw,2.125rem)] font-extrabold leading-tight tracking-[-0.02em] rtl:tracking-normal">{conversionCta.heading}</h3>
-                  <p className="mx-auto mt-3 max-w-md text-base leading-relaxed text-white/80">{conversionCta.body}</p>
+                  <span className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-[#EA580C] text-white shadow-[0_12px_28px_-14px_rgba(194,65,12,0.9)]"><CalendarDays className="h-6 w-6" /></span>
+                  <p className="mt-5 text-xs font-extrabold uppercase tracking-[0.12em] text-[#9A3412]">Your next practical step</p>
+                  <h3 className="font-display mx-auto mt-2 max-w-xl text-[clamp(1.5rem,2.4vw,2.125rem)] font-extrabold leading-tight tracking-[-0.02em] text-[#292524] rtl:tracking-normal">{conversionCta.heading}</h3>
+                  <p className="mx-auto mt-3 max-w-md text-base leading-relaxed text-[#625A53]">{conversionCta.body}</p>
                   <Link
                     to={demoPath}
                     onClick={() => trackMarketingEvent("sales_cta_clicked", `/blog/${slug}`, `blog-bottom:${ctaVariant}`)}
@@ -641,7 +672,7 @@ export default function BlogPost() {
                   >
                     {ctaVariant === "a" ? t.requestDemo : conversionCta.outcome} <ArrowRight className="h-4 w-4 rtl:-scale-x-100" />
                   </Link>
-                  <div><PricingLink className="text-white/80 hover:text-white focus-visible:outline-white" /></div>
+                  <div><PricingLink className="text-[#9A3412] hover:text-[#7C2D12]" /></div>
                 </div>
               </div>
             </article>
@@ -649,11 +680,12 @@ export default function BlogPost() {
             <aside className="hidden lg:block">
               <div className="sticky top-24 flex flex-col gap-6">
                 {tableOfContents}
-                <div className="relative overflow-hidden bg-[#0D1024] p-6 text-white">
-                  <div className="absolute inset-0 opacity-70" style={{ background: DARK_GLOW }} aria-hidden />
+                <div className="relative overflow-hidden rounded-3xl border border-[#F0D4BD] bg-[linear-gradient(145deg,#FFF7ED,#FFFFFF)] p-6 shadow-[0_18px_50px_-34px_rgba(154,52,18,0.5)]">
+                  <div className="absolute -right-10 -top-10 h-32 w-32 rounded-full bg-[#FDBA74]/25 blur-2xl" aria-hidden />
                   <div className="relative">
-                    <p className="font-display text-lg font-extrabold leading-snug">{conversionCta.heading}</p>
-                    <p className="mt-2 text-sm leading-relaxed text-white/75">{conversionCta.body}</p>
+                    <span className="mb-4 flex h-10 w-10 items-center justify-center rounded-2xl bg-[#EA580C] text-white"><CalendarDays className="h-5 w-5" /></span>
+                    <p className="font-display text-lg font-extrabold leading-snug text-[#292524]">{conversionCta.heading}</p>
+                    <p className="mt-2 text-sm leading-relaxed text-[#625A53]">{conversionCta.body}</p>
                     <Link
                       to={demoPath}
                       onClick={() => trackMarketingEvent("sales_cta_clicked", `/blog/${slug}`, `blog-sidebar:${ctaVariant}`)}
@@ -665,7 +697,7 @@ export default function BlogPost() {
                       href={WHATSAPP_URL}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="mt-3 flex items-center justify-center gap-1.5 text-xs font-semibold text-white/80 hover:text-white"
+                      className="mt-3 flex items-center justify-center gap-1.5 text-xs font-semibold text-[#166534] hover:text-[#14532D]"
                       onClick={() => trackMarketingEvent("whatsapp_clicked", `/blog/${slug}`, `blog-sidebar:whatsapp`)}
                     >
                       <MessageCircle className="h-3.5 w-3.5 text-[#25D366]" /> {t.whatsapp}

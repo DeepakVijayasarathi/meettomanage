@@ -274,7 +274,7 @@ function TenantManagement() {
           </DialogHeader>
           {formError && <InlineAlert variant="error" bordered>{formError}</InlineAlert>}
           <div className="grid gap-4 sm:grid-cols-2">
-            <div className="space-y-1.5"><Label htmlFor="tenant-code">Tenant code</Label><Input id="tenant-code" required maxLength={50} pattern="[a-z][a-z0-9-]{2,49}" title="3–50 lowercase letters, numbers or hyphens; start with a letter" readOnly={!!retry} value={draft.code} onChange={e => setDraft({ ...draft, code: e.target.value })} /></div>
+            <div className="space-y-1.5"><Label htmlFor="tenant-code">Tenant code</Label><Input id="tenant-code" required maxLength={50} pattern="[a-z][a-z0-9-]{2,49}" title="3–50 lowercase letters, numbers or hyphens; start with a letter" readOnly={!!retry} value={draft.code} onChange={e => setDraft({ ...draft, code: e.target.value.toLowerCase().replace(/[^a-z0-9-]/g, "") })} /></div>
             <div className="space-y-1.5"><Label htmlFor="tenant-name">Tenant name</Label><Input id="tenant-name" required maxLength={200} value={draft.name} onChange={e => setDraft({ ...draft, name: e.target.value })} /></div>
             <div className="space-y-1.5 sm:col-span-2">
               <Label htmlFor="tenant-database" className="flex items-center gap-1.5"><Database className="h-3.5 w-3.5 text-primary" />{retry ? "Database" : "Existing database name (optional)"}</Label>

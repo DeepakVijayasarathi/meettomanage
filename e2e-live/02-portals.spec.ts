@@ -19,7 +19,7 @@ async function readPin(page: Page, email: string, tab: string): Promise<string> 
   return m.slice(1, 5).join("");
 }
 
-test("admin can reveal each QA user's PIN", async ({ page }) => {
+test("admin can reveal each QA user's PIN", { tag: "@regression" }, async ({ page }) => {
   const state = loadState();
   expect(state.users.length, "run 01-create-users first").toBeGreaterThan(0);
   await loginAdmin(page);
@@ -31,7 +31,7 @@ test("admin can reveal each QA user's PIN", async ({ page }) => {
 });
 
 for (const role of ROLES) {
-  test(`${role.option}: signs in, lands in the right portal and every menu page loads`, async ({ page }, testInfo) => {
+  test(`${role.option}: signs in, lands in the right portal and every menu page loads`, { tag: "@regression" }, async ({ page }, testInfo) => {
     const user = loadState().users.find((u) => u.key === role.key)!;
     expect(user?.pin, "PIN not collected").toBeTruthy();
     const issues = watch(page);

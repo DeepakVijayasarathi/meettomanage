@@ -3,7 +3,7 @@ import { ROLES, loadState, loginAdmin, qaEmail, qaName, saveState, skipTour, wat
 
 test.describe.configure({ mode: "serial" });
 
-test("admin creates one QA user for every portal role through the UI", async ({ page }, testInfo) => {
+test("admin creates one QA user for every portal role through the UI", { tag: "@regression" }, async ({ page }, testInfo) => {
   const issues = watch(page);
   const state = loadState();
   await loginAdmin(page);

@@ -5,7 +5,9 @@
 //
 //   node scripts/qa-run.mjs                       run everything, write the report
 //   node scripts/qa-run.mjs --submit              ...and submit it
-//   node scripts/qa-run.mjs --only web,mobile     choose areas (backend,web,mobile,e2e); e2e is opt-in
+//   node scripts/qa-run.mjs --only web,mobile     choose areas (backend,web,mobile,e2e,live); e2e, live and modules are opt-in
+//   node scripts/qa-run.mjs --only modules [--module admin-courses] --submit    one script per module (147), read-only
+//   node scripts/qa-run.mjs --only live --level smoke --submit    live UI suite, one level (smoke | regression | uat), shown in Platform -> QA Monitor
 //   node scripts/qa-run.mjs --from qa-report/latest.json --submit     submit an existing report
 //
 // Submitting needs QA_API_URL (e.g. https://api.example.com), QA_PLATFORM_EMAIL and QA_PLATFORM_PASSWORD in the
@@ -55,6 +57,24 @@ async function collect() {
       run("node", ["--test", "--experimental-strip-types", "--test-reporter=junit", `--test-reporter-destination="${out}"`, `"${join(libDir, file)}"`], mobileDir);
       if (existsSync(out)) results.push(...parseJUnit(readFileSync(out, "utf8"), "mobile", mobileModule(file)));
     }
+  }
+  if (areas.includes("live")) {
+    // The live suites (smoke, regression, UAT) drive the deployed site and create QA-TEST data in a TEST tenant, then clean up.
+    // Needs QA_ADMIN_EMAIL / QA_ADMIN_PIN (and optionally QA_BASE_URL / QA_TENANT). Never point this at a customer tenant.
+    console.log("\n== live UI (playwright: smoke, regression, uat) ==");
+    const out = join(tmp, "live.json");
+    const grep = opt("level") ? ["--grep", `"@${opt("level")}"`] : [];
+    run("npx", ["playwright", "test", "-c", "playwright.live.config.ts", "--project=desktop", "--reporter=json", ...grep], webDir, { PLAYWRIGHT_JSON_OUTPUT_NAME: out });
+    if (!opt("level") || opt("level") !== "smoke") run("npx", ["playwright", "test", "-c", "playwright.live.config.ts", "--project=desktop", "e2e-live/99-cleanup.spec.ts", "--reporter=line"], webDir, { QA_CLEANUP_APPLY: "1" });
+    if (existsSync(out)) results.push(...parsePlaywrightJson(JSON.parse(readFileSync(out, "utf8"))));
+  }
+  if (areas.includes("modules")) {
+    // One Playwright script per module (generated from the menus): every module of every portal, read-only. --module <text> filters by file name.
+    console.log("\n== modules (one script per module) ==");
+    const out = join(tmp, "modules.json");
+    const filter = opt("module") ? [`"${opt("module")}"`] : [];
+    run("npx", ["playwright", "test", "-c", "playwright.modules.config.ts", "--reporter=json", ...filter], webDir, { PLAYWRIGHT_JSON_OUTPUT_NAME: out });
+    if (existsSync(out)) results.push(...parsePlaywrightJson(JSON.parse(readFileSync(out, "utf8"))));
   }
   if (areas.includes("e2e")) {
     console.log("\n== e2e (playwright) ==");

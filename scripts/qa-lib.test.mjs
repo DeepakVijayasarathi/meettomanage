@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { backendModule, buildPayload, durationToMs, groupSuites, mobileModule, parseJUnit, parsePlaywrightJson, parseTrx, parseVitestJson, webModule } from "./qa-lib.mjs";
+import { spawnSync } from "node:child_process";
+import { backendModule, buildPayload, durationToMs, groupSuites, mobileModule, parseJUnit, parsePlaywrightJson, playwrightLevel, parseTrx, parseVitestJson, webModule } from "./qa-lib.mjs";
 
 const trx = `<?xml version="1.0"?><TestRun><Results>
 <UnitTestResult testId="a1" testName="Invoice_total" duration="00:00:01.5000000" outcome="Passed" />
@@ -75,5 +76,27 @@ describe("qa-lib", () => {
     expect(web.failures).toEqual([{ name: "2", message: "x" }]);
     for (const s of suites) expect(s.passed + s.failed + s.skipped).toBe(s.total);
     expect(buildPayload([], { environment: "" }).environment).toBeNull();
+  });
+  it("reads the QA level from Playwright tags, groups per level, keeps cases and skips maintenance", () => {
+    const spec = (title, tags, status = "passed") => ({ title, tags, tests: [{ status: status === "passed" ? "expected" : "unexpected", results: [{ status, duration: 5, error: status === "failed" ? { message: "boom" } : undefined }] }] });
+    const results = parsePlaywrightJson({ suites: [
+      { file: "00-smoke.spec.ts", specs: [spec("alive", ["smoke"])] },
+      { file: "04-child.spec.ts", specs: [spec("journey ok", ["uat"]), spec("journey bad @uat", [], "failed"), spec("cleanup", ["maintenance"])] },
+      { file: "03-admin.spec.ts", specs: [spec("untagged", [])] },
+    ] });
+    expect(results.map((r) => [r.level, r.name])).toEqual([["smoke", "alive"], ["uat", "journey ok"], ["uat", "journey bad"], ["regression", "untagged"]]);
+    expect(playwrightLevel({ title: "x @regression", tags: [] })).toBe("regression");
+    const suites = groupSuites(results);
+    expect(suites.map((s) => `${s.level}/${s.module}`)).toEqual(["smoke/Smoke", "regression/Admin", "uat/Child"]);
+    const uat = suites.find((s) => s.level === "uat");
+    expect([uat.total, uat.passed, uat.failed]).toEqual([2, 1, 1]);
+    expect(uat.cases.map((c) => [c.name, c.status])).toEqual([["journey ok", "passed"], ["journey bad", "failed"]]);
+    expect(uat.cases[1].message).toBe("boom");
+  });
+
+  it("has a generated Playwright script for every menu entry (run `npm run qa:modules:gen` after changing src/lib/nav.ts)", () => {
+    const r = spawnSync(process.execPath, ["scripts/gen-module-specs.mjs", "--check"], { encoding: "utf8" });
+    expect(r.stderr + r.stdout).toContain("up to date");
+    expect(r.status).toBe(0);
   });
 });

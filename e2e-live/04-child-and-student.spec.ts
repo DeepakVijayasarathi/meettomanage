@@ -16,7 +16,7 @@ async function chooseOption(page: Page, trigger: ReturnType<Page["locator"]>, na
   await page.getByRole("option", { name }).first().click();
 }
 
-test("admin creates a parent and reads the PIN", async ({ page }) => {
+test("admin creates a parent and reads the PIN", { tag: "@uat" }, async ({ page }) => {
   await loginAdmin(page);
   await page.goto("/admin/users", { waitUntil: "domcontentloaded" });
   await skipTour(page);
@@ -39,7 +39,7 @@ test("admin creates a parent and reads the PIN", async ({ page }) => {
   pin = (await row.innerText()).trim().match(/(\d)\s+(\d)\s+(\d)\s+(\d)\s*$/)!.slice(1, 5).join("");
 });
 
-test("parent submits the add-child enrollment form (with validation)", async ({ page }, testInfo) => {
+test("parent submits the add-child enrollment form (with validation)", { tag: "@uat" }, async ({ page }, testInfo) => {
   const issues = watch(page);
   await login(page, parentEmail, pin, { fresh: true });
   await page.goto("/parent/add-child", { waitUntil: "domcontentloaded" });
@@ -103,7 +103,7 @@ test("parent submits the add-child enrollment form (with validation)", async ({ 
   expectClean(issues, testInfo);
 });
 
-test("admin sees the enrollment and approves it", async ({ page }) => {
+test("admin sees the enrollment and approves it", { tag: "@uat" }, async ({ page }) => {
   await loginAdmin(page);
   await page.goto("/admin/enrollments", { waitUntil: "domcontentloaded" });
   await skipTour(page);
@@ -116,7 +116,7 @@ test("admin sees the enrollment and approves it", async ({ page }) => {
   await expect(page.getByText(/approved/i).first()).toBeVisible({ timeout: 30_000 });
 });
 
-test("parent sees the child, and the student portal opens", async ({ page }, testInfo) => {
+test("parent sees the child, and the student portal opens", { tag: "@uat" }, async ({ page }, testInfo) => {
   const issues = watch(page);
   await login(page, parentEmail, pin, { fresh: true });
   await page.goto("/parent", { waitUntil: "domcontentloaded" });

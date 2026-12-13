@@ -25,7 +25,23 @@ type Phase = { kind: "idle" } | { kind: "confirm" } | { kind: "busy" } | { kind:
  * Either way the PIN is held only in this component's state: hiding it or leaving the page
  * discards it.
  */
-export function UserPinCell({ userId, userName, viewable, viewAs }: { userId: string; userName: string; viewable?: boolean; viewAs?: boolean }) {
+export function UserPinCell({
+  userId,
+  userName,
+  viewable,
+  viewAs,
+  canReveal = true,
+  canReset = true,
+}: {
+  userId: string;
+  userName: string;
+  viewable?: boolean;
+  viewAs?: boolean;
+  /** Offer "Show PIN" (GET /users/{id}/pin is Settings:Edit). Default true. */
+  canReveal?: boolean;
+  /** Offer "Reset PIN" (POST /users/{id}/reset-pin is UserManagement:Edit). Default true. */
+  canReset?: boolean;
+}) {
   const { toast } = useToast();
   const [phase, setPhase] = useState<Phase>({ kind: "idle" });
   // A reset stores a fresh PIN server-side, so from then on this row can offer "Show PIN" too.
@@ -89,7 +105,7 @@ export function UserPinCell({ userId, userName, viewable, viewAs }: { userId: st
         // hashed and can't be read back) -- until then it's disabled with the reason, and Reset PIN
         // is how one gets generated.
         <div className={cn(box, "divide-x divide-border border-border bg-card shadow-soft")}>
-          <button
+          {canReveal && <button
             type="button"
             onClick={show}
             disabled={!stored}
@@ -98,8 +114,8 @@ export function UserPinCell({ userId, userName, viewable, viewAs }: { userId: st
             className={cn(seg, "text-foreground enabled:hover:bg-primary/10 enabled:hover:text-primary")}
           >
             <Eye className="h-3.5 w-3.5" /> Show PIN
-          </button>
-          <button
+          </button>}
+          {canReset && <button
             type="button"
             onClick={() => setPhase({ kind: "confirm" })}
             aria-label={`Reset PIN for ${userName}`}
@@ -107,7 +123,7 @@ export function UserPinCell({ userId, userName, viewable, viewAs }: { userId: st
             className={cn(seg, "text-muted-foreground hover:bg-warning/15 hover:text-foreground")}
           >
             <KeyRound className="h-3.5 w-3.5" /> Reset
-          </button>
+          </button>}
           {viewAs && (
             <button
               type="button"

@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
-import { CalendarDays, CalendarPlus, ChevronDown, Clock, Layers, Loader2, Moon, Plus, Rocket, Search, Trash2, Wrench, X } from "lucide-react";
+import { Archive, CalendarDays, CalendarPlus, ChevronDown, Clock, Layers, Loader2, Moon, Plus, Rocket, Search, Trash2, Wrench, X } from "lucide-react";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { PageHeader } from "@/components/PageHeader";
 import { InlineAlert } from "@/components/InlineAlert";
@@ -32,6 +32,10 @@ import type { BatchStatus } from "@/types";
 import { CHART_PALETTE } from "@/lib/roles";
 import { formatDate } from "@/lib/utils";
 import { apiEnabled, userMessage } from "@/lib/api";
+import { usePortalBase } from "@/lib/portalBase";
+import { useSession } from "@/state/session";
+import type { PermissionModuleName } from "@/api/permissions";
+import type { PermissionAction } from "@/lib/permissions";
 import { useApiData } from "@/api/hooks";
 import {
   assignStudentToBatch,
@@ -48,6 +52,7 @@ import {
   reconcileStaleSessionDurations,
   reconcileStaleSessionTeachers,
   removeStudentFromBatch,
+  setBatchStatus,
   toFrontendBatch,
   updateBatchFields,
   updateFutureSchedule,
@@ -62,7 +67,7 @@ import { listCourseOptions, type ApiCourseOption } from "@/api/courses";
 
 const IST_OFFSET_MINUTES = 5 * 60 + 30; // India Standard Time is UTC+5:30, no DST
 
-/** Admins think in IST; the API stores/schedules in UTC. Converts a wall-clock
+/** Staff think in IST; the API stores/schedules in UTC. Converts a wall-clock
  * "HH:mm" typed as IST into the equivalent UTC time-of-day, plus whether that
  * shifted the calendar date back a day (only for classes between 12:00–05:29 AM IST). */
 function istTimeToUtc(hhmm: string): { time: string; dayShift: -1 | 0 } {
@@ -78,7 +83,7 @@ function istTimeToUtc(hhmm: string): { time: string; dayShift: -1 | 0 } {
   return { time: `${uh}:${um}`, dayShift };
 }
 
-/** Inverse of istTimeToUtc — a UTC "HH:mm" back into the IST wall-clock time an admin would
+/** Inverse of istTimeToUtc — a UTC "HH:mm" back into the IST wall-clock time staff would
  * recognize, plus whether that pushed the calendar date forward a day (a class between
  * 18:30–23:59 UTC lands after midnight the next day in IST). Used to pre-fill the "Adjust
  * remaining schedule" panel from a batch's real, already-generated sessions. */
@@ -183,8 +188,37 @@ function BatchCard({ batch, index, onOpen }: { batch: DisplayBatch; index: numbe
   );
 }
 
-export default function AdminBatches() {
+export default function AdminBatches({ delegated = false }: { delegated?: boolean }) {
   const { toast } = useToast();
+  const { hasPermission } = useSession();
+  // This page is mounted at several portal prefixes (admin, and subadmin/admission/coordinator/
+  // management — see App.tsx), so a link to "Users" can't be hardcoded to /admin/users; it has
+  // to resolve against whichever portal is actually showing this page.
+  const base = usePortalBase();
+  // Admins are never limited, and demo mode (no API) offers everything. A delegated account only
+  // gets the actions its role was granted, matching what the backend enforces: a View-only grant
+  // used to still show working-looking "New Batch"/"Save Changes"/"Archive" controls that would
+  // just 403 on click instead of never being offered.
+  const allow = (module: PermissionModuleName, action: PermissionAction) => !delegated || !apiEnabled() || hasPermission(module, action);
+  // POST /batches needs CourseBatchManagement:Create.
+  const canCreate = allow("CourseBatchManagement", "Create");
+  // PUT /batches/{id}, PUT /batches/{id}/status, the stale-teacher/-duration repairs and
+  // POST/DELETE /batches/{id}/enrollments (moving students in/out) are all CourseBatchManagement:Edit.
+  const canEdit = allow("CourseBatchManagement", "Edit");
+  // DELETE /batches/{id} is its own CourseBatchManagement:Delete grant — a stronger,
+  // harder-to-reverse action a preset might not hand out even to someone who can edit batches.
+  const canDelete = allow("CourseBatchManagement", "Delete");
+  // Generating a class schedule calls POST /batches/{id}/generate-schedule, gated on
+  // SessionCalendarManagement:Create (not CourseBatchManagement).
+  const canScheduleClasses = allow("SessionCalendarManagement", "Create");
+  // Adjusting an already-generated schedule (PUT /batches/{id}/schedule) and cancelling its
+  // upcoming classes are SessionCalendarManagement:Edit.
+  const canAdjustSchedule = allow("SessionCalendarManagement", "Edit");
+  // A batch's own sessions come from GET /sessions?batchId=..., which needs
+  // SessionCalendarManagement:View; without it the schedule panels can't know what exists.
+  const canViewSessions = allow("SessionCalendarManagement", "View");
+  // The student names deep-link to the Users page, which needs UserManagement:View.
+  const canViewUsers = allow("UserManagement", "View");
   const { data: batchData, error: batchError, reload } = useApiData<{ raw: ApiBatch[]; mapped: DisplayBatch[] }>(
     async () => {
       const raw = await listBatches();
@@ -205,6 +239,8 @@ export default function AdminBatches() {
   const [query, setQuery] = useState("");
   const [detail, setDetail] = useState<DisplayBatch | null>(null);
   const [teacherAssignment, setTeacherAssignment] = useState<string>("");
+  const [editCapacity, setEditCapacity] = useState("");
+  const [archiving, setArchiving] = useState(false);
   const [saved, setSaved] = useState(false);
   const [savingDetail, setSavingDetail] = useState(false);
   const [saveError, setSaveError] = useState<string | null>(null);
@@ -230,7 +266,8 @@ export default function AdminBatches() {
 
   // One-time repair for batches reassigned before the teacher-reassignment cascade fix existed —
   // their already-generated sessions were left pointing at the old teacher (see BatchService's
-  // ReconcileStaleSessionTeachersAsync). Safe to click more than once; a clean batch is a no-op.
+  // ReconcileStaleSessionTeachersAsync). Gated behind canEdit, same as reassigning a teacher in
+  // the first place. Safe to click more than once; a clean batch is a no-op.
   const [reconciling, setReconciling] = useState(false);
 
   async function handleReconcile() {
@@ -389,7 +426,8 @@ export default function AdminBatches() {
   );
 
   async function reloadBatchSessions(batchId: string) {
-    if (!apiEnabled()) return;
+    // Don't request what this account can't view (GET /sessions would 403).
+    if (!apiEnabled() || !canViewSessions) return;
     try {
       const sessions = await listBatchSessions(batchId);
       setBatchSessions(sessions);
@@ -460,7 +498,8 @@ export default function AdminBatches() {
     if (!apiEnabled()) return;
     setRosterLoading(true);
     try {
-      const [students, candidates] = await Promise.all([listBatchEnrollments(batchId), listUnassignedStudents(batchId)]);
+      // The assign picker's candidates are only needed by someone who can actually assign.
+      const [students, candidates] = await Promise.all([listBatchEnrollments(batchId), canEdit ? listUnassignedStudents(batchId) : Promise.resolve([])]);
       setRoster(students);
       setUnassigned(candidates);
       setRosterError(null);
@@ -525,7 +564,7 @@ export default function AdminBatches() {
         paymentDueDate: newPaymentPlan.paymentPlanType === "DueOnDate" && newPaymentPlan.paymentDueDate.trim() ? newPaymentPlan.paymentDueDate : null,
         teacherPayoutPerClass: newPayoutPerClass.trim() ? Number(newPayoutPerClass) : null,
       });
-      setBanner(`Batch "${newName.trim()}" created. Open Manage → Generate schedule to create its sessions.`);
+      setBanner(`Batch "${newName.trim()}" created.${canScheduleClasses ? " Open Manage → Generate schedule to create its sessions." : ""}`);
       setCreateOpen(false);
       // Full reset, not just name/start — the Teacher and Course selects previously stayed on
       // whatever was picked for the last batch, so creating several batches back-to-back (the
@@ -616,6 +655,7 @@ export default function AdminBatches() {
     setDetail(b);
     setTeacherAssignment(b.teacherId);
     setEditName(b.name);
+    setEditCapacity(String(b.capacity));
     setEditStartDate(b.startDate || "");
     setEditDuration(b.durationOverride != null ? String(b.durationOverride) : "");
     setEditPaymentPlan({
@@ -645,6 +685,7 @@ export default function AdminBatches() {
     if (!detail) return;
 
     if (!apiEnabled()) {
+      toast({ variant: "success", title: "Batch updated (demo only — not persisted)" });
       setSaved(true);
       setTimeout(() => setDetail(null), 700);
       return;
@@ -658,7 +699,7 @@ export default function AdminBatches() {
       // Teacher and future timetable are edited in the same dialog. Apply them together before
       // the ordinary batch fields so the backend validates the selected teacher against the new
       // slots, rather than rejecting them against the schedule being replaced.
-      if (teacherAssignment !== raw.teacherProfileId && futureBatchSessions.length > 0 && Object.keys(adjTimeByDay).length > 0) {
+      if (canAdjustSchedule && teacherAssignment !== raw.teacherProfileId && futureBatchSessions.length > 0 && Object.keys(adjTimeByDay).length > 0) {
         const slots = Object.keys(adjTimeByDay).map(Number).map((day) => {
           const { time: utcTime, dayShift } = istTimeToUtc(adjTimeByDay[day]);
           return { dayOfWeek: (day + dayShift + 7) % 7, startTimeUtc: `${utcTime}:00` };
@@ -672,6 +713,7 @@ export default function AdminBatches() {
       await updateBatchFields(raw, {
         name: editName.trim() || undefined,
         teacherProfileId: teacherAssignment,
+        capacity: Math.max(1, Number(editCapacity) || 1),
         startDate: editStartDate.trim() || null,
         durationMinutesOverride: editDuration.trim() ? Number(editDuration) : null,
         paymentPlanType: editPaymentPlan.paymentPlanType,
@@ -692,6 +734,29 @@ export default function AdminBatches() {
       toast({ variant: "error", title: "Couldn't save batch", description: message });
     } finally {
       setSavingDetail(false);
+    }
+  }
+
+  // Archiving is a status change (PUT /batches/{id}/status), CourseBatchManagement:Edit.
+  async function archiveCurrentBatch() {
+    if (!detail) return;
+    if (!apiEnabled()) {
+      toast({ variant: "success", title: "Batch archived (demo only — not persisted)" });
+      setDetail(null);
+      return;
+    }
+    setArchiving(true);
+    try {
+      await setBatchStatus(detail.id, "Archived");
+      toast({ variant: "success", title: "Batch archived" });
+      reload();
+      setDetail(null);
+    } catch (err) {
+      const message = userMessage(err, "Could not archive the batch.");
+      setSaveError(message);
+      toast({ variant: "error", title: "Couldn't archive batch", description: message });
+    } finally {
+      setArchiving(false);
     }
   }
 
@@ -717,6 +782,9 @@ export default function AdminBatches() {
     }
   }
 
+  const detailRaw = detail ? batchData.raw.find((b) => b.id === detail.id) : undefined;
+  const isArchived = detailRaw?.status === "Archived";
+
   return (
     <div>
       <PageHeader
@@ -726,6 +794,7 @@ export default function AdminBatches() {
           <div className="flex flex-wrap items-center gap-2">
             {/* Rarely-used repair tools live in one compact menu, so the header shows a single
                 primary action instead of three wide buttons that wrap into an uneven cluster. */}
+            {canEdit && (
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
                 <Button variant="outline" disabled={reconciling || reconcilingDurations}>
@@ -751,9 +820,12 @@ export default function AdminBatches() {
                 </DropdownMenuItem>
               </DropdownMenuContent>
             </DropdownMenu>
-            <Button onClick={() => { setCreateOpen(true); setCreateError(null); reloadCourses(); }}>
-              <Plus className="h-4 w-4" /> New Batch
-            </Button>
+            )}
+            {canCreate && (
+              <Button onClick={() => { setCreateOpen(true); setCreateError(null); reloadCourses(); }}>
+                <Plus className="h-4 w-4" /> New Batch
+              </Button>
+            )}
           </div>
         }
       />
@@ -881,15 +953,23 @@ export default function AdminBatches() {
                 </CardContent>
               </Card>
 
+              {/* Name and capacity are editable in demo mode too (like the teacher below); the rest
+                  only exist on the real API. */}
+              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                <div className="grid gap-1.5 sm:col-span-2">
+                  <Label htmlFor="batch-name">Batch name <span className="text-destructive">*</span></Label>
+                  <Input placeholder="Enter batch name" id="batch-name" value={editName} onChange={(e) => setEditName(e.target.value)} disabled={!canEdit} />
+                </div>
+                <div className="grid gap-1.5">
+                  <Label htmlFor="batch-capacity">Capacity <span className="text-destructive">*</span></Label>
+                  <Input placeholder="Enter capacity" id="batch-capacity" type="number" min={1} max={500} value={editCapacity} onChange={(e) => setEditCapacity(e.target.value)} disabled={!canEdit} />
+                </div>
+              </div>
               {apiEnabled() && (
                 <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-                  <div className="grid gap-1.5 sm:col-span-2">
-                    <Label htmlFor="batch-name">Batch name</Label>
-                    <Input placeholder="Enter batch name" id="batch-name" value={editName} onChange={(e) => setEditName(e.target.value)} />
-                  </div>
                   <div className="grid gap-1.5">
                     <Label htmlFor="batch-start-date">Start date</Label>
-                    <Input id="batch-start-date" type="date" value={editStartDate} onChange={(e) => setEditStartDate(e.target.value)} />
+                    <Input id="batch-start-date" type="date" value={editStartDate} onChange={(e) => setEditStartDate(e.target.value)} disabled={!canEdit} />
                     <p className="text-xs text-muted-foreground">
                       The batch's real start — correct this if it's continuing from another system.
                     </p>
@@ -904,6 +984,7 @@ export default function AdminBatches() {
                       placeholder={`Course default: ${detail.courseDuration ?? "—"}`}
                       value={editDuration}
                       onChange={(e) => setEditDuration(e.target.value)}
+                      disabled={!canEdit}
                     />
                     <p className="text-xs text-muted-foreground">
                       Leave blank to follow the course's own {detail.courseDuration ?? "—"}-minute default.
@@ -919,6 +1000,7 @@ export default function AdminBatches() {
                       placeholder="Leave blank to use the teacher's rate card"
                       value={editPayoutPerClass}
                       onChange={(e) => setEditPayoutPerClass(e.target.value)}
+                      disabled={!canEdit}
                     />
                     <p className="text-xs text-muted-foreground">Flat amount paid per completed class in this batch. Leave blank only if the teacher has a per-minute rate card — with neither, completed classes earn ₹0 for the teacher.</p>
                   </div>
@@ -926,13 +1008,13 @@ export default function AdminBatches() {
               )}
 
               {apiEnabled() && (
-                <BatchPaymentPlanFields idPrefix="edit-batch" value={editPaymentPlan} onChange={setEditPaymentPlan} />
+                <BatchPaymentPlanFields idPrefix="edit-batch" value={editPaymentPlan} onChange={setEditPaymentPlan} disabled={!canEdit} />
               )}
 
               <div className="grid min-w-0 gap-4">
                 <div className="grid gap-1.5">
-                  <Label htmlFor="batch-assign-teacher-select">Assign teacher</Label>
-                  <Select value={teacherAssignment} onValueChange={setTeacherAssignment}>
+                  <Label htmlFor="batch-assign-teacher-select">Assign teacher <span className="text-destructive">*</span></Label>
+                  <Select value={teacherAssignment} onValueChange={setTeacherAssignment} disabled={!canEdit}>
                     <SelectTrigger id="batch-assign-teacher-select">
                       <SelectValue placeholder="Select teacher" />
                     </SelectTrigger>
@@ -955,8 +1037,9 @@ export default function AdminBatches() {
                   <div className="grid gap-1.5">
                     <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-0.5">
                       <Label htmlFor="batch-assign-student-select">Assign students</Label>
-                      <span className="shrink-0 text-2xs text-muted-foreground">Saved immediately</span>
+                      {canEdit && <span className="shrink-0 text-2xs text-muted-foreground">Saved immediately</span>}
                     </div>
+                    {canEdit && (
                     <Select value="" onValueChange={handleAssignStudent} disabled={assigning || roster.length >= detail.capacity}>
                       <SelectTrigger id="batch-assign-student-select">
                         <SelectValue
@@ -986,6 +1069,7 @@ export default function AdminBatches() {
                         )}
                       </SelectContent>
                     </Select>
+                    )}
                     <p className="text-xs text-muted-foreground">
                       {roster.length} of {detail.capacity} seats filled.{" "}
                       {Math.max(0, detail.capacity - roster.length)} seat
@@ -1006,14 +1090,22 @@ export default function AdminBatches() {
                                 already has (email, parent details, login/credentials, RM notes,
                                 engagement) — nothing here duplicates that view, since clicking a
                                 name previously did nothing at all. */}
-                            <Link
-                              to={`/admin/users?studentId=${s.childId}`}
-                              className="min-w-0 flex-1 truncate text-left hover:text-primary hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-                              title={`View ${s.childName}'s details`}
-                            >
-                              {s.childName}
-                              {s.academicLevel && <span className="text-xs text-muted-foreground"> · {s.academicLevel}</span>}
-                            </Link>
+                            {canViewUsers ? (
+                              <Link
+                                to={`${base}/users?studentId=${s.childId}`}
+                                className="min-w-0 flex-1 truncate text-left hover:text-primary hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                                title={`View ${s.childName}'s details`}
+                              >
+                                {s.childName}
+                                {s.academicLevel && <span className="text-xs text-muted-foreground"> · {s.academicLevel}</span>}
+                              </Link>
+                            ) : (
+                              <span className="min-w-0 flex-1 truncate text-left">
+                                {s.childName}
+                                {s.academicLevel && <span className="text-xs text-muted-foreground"> · {s.academicLevel}</span>}
+                              </span>
+                            )}
+                            {canEdit && (
                             <button
                               type="button"
                               onClick={() => handleRemoveStudent(s.childId)}
@@ -1024,6 +1116,7 @@ export default function AdminBatches() {
                             >
                               <X className="h-3.5 w-3.5" />
                             </button>
+                            )}
                           </li>
                         ))}
                       </ul>
@@ -1042,7 +1135,7 @@ export default function AdminBatches() {
               {/* Session plan: bulk-creates every course session on the chosen weekdays (skips
                   holidays) for a batch with no sessions yet; once sessions exist, edits only
                   what's still upcoming instead (Generate class schedule refuses to run then). */}
-              {futureBatchSessions.length > 0 ? (
+              {futureBatchSessions.length > 0 && canAdjustSchedule ? (
                 <div className="rounded-xl border border-border bg-muted/30 p-4">
                   <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-0.5">
                     <p className="flex items-center gap-1.5 text-sm font-semibold text-foreground">
@@ -1129,7 +1222,7 @@ export default function AdminBatches() {
                     </Button>
                   </div>
                 </div>
-              ) : (
+              ) : futureBatchSessions.length === 0 && canScheduleClasses ? (
                 <div className="rounded-xl border border-border bg-muted/30 p-4">
                   <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-0.5">
                     <p className="flex items-center gap-1.5 text-sm font-semibold text-foreground">
@@ -1213,36 +1306,58 @@ export default function AdminBatches() {
                     disabled={genBusy || !genStart || Object.keys(genTimeByDay).length === 0}
                     onClick={handleGenerateSchedule}
                   >
-                    {genBusy && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
                     {genBusy && <Loader2 className="h-3.5 w-3.5 animate-spin" />} {genBusy ? "Generating…" : "Generate sessions"}
                   </Button>
                   {genResult && <p className="mt-2 text-xs font-medium text-foreground">{genResult}</p>}
                 </div>
-              )}
+              ) : null}
 
               {saveError && <p className="text-sm font-medium text-destructive">{saveError}</p>}
               <DialogFooter className="items-center gap-3 sm:justify-between">
-                <div className="flex flex-col items-start gap-1.5">
-                  <p className="text-xs text-muted-foreground">
-                    Applies the teacher, start date and duration above — student roster and schedule changes are already saved.
-                  </p>
-                  <Button
-                    variant="outline"
-                    size="sm"
-                    className="text-destructive hover:bg-destructive/10 hover:text-destructive"
-                    onClick={() => setDeleteTarget(detail)}
-                  >
-                    <Trash2 className="h-3.5 w-3.5" /> Delete batch
-                  </Button>
-                </div>
+                {canEdit || canDelete ? (
+                  <div className="flex flex-col items-start gap-1.5">
+                    {canEdit && (
+                      <p className="text-xs text-muted-foreground">
+                        Applies the name, teacher, capacity, start date and duration above — student roster and schedule changes are already saved.
+                      </p>
+                    )}
+                    <div className="flex flex-wrap items-center gap-2">
+                      {canEdit && (
+                        <Button
+                          variant="outline"
+                          size="sm"
+                          className="text-destructive hover:bg-destructive/10 hover:text-destructive"
+                          disabled={archiving || isArchived}
+                          onClick={archiveCurrentBatch}
+                        >
+                          <Archive className="h-3.5 w-3.5" /> {isArchived ? "Archived" : archiving ? "Archiving…" : "Archive batch"}
+                        </Button>
+                      )}
+                      {canDelete && (
+                        <Button
+                          variant="outline"
+                          size="sm"
+                          className="text-destructive hover:bg-destructive/10 hover:text-destructive"
+                          onClick={() => setDeleteTarget(detail)}
+                        >
+                          <Trash2 className="h-3.5 w-3.5" /> Delete batch
+                        </Button>
+                      )}
+                    </div>
+                  </div>
+                ) : (
+                  <span />
+                )}
                 <div className="flex items-center gap-2">
                   <Button variant="outline" onClick={() => setDetail(null)}>
                     Close
                   </Button>
-                  <Button onClick={saveDetail} disabled={savingDetail || !isPaymentPlanValid(editPaymentPlan)}>
-                    {savingDetail && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
-                    {saved ? "Saved!" : savingDetail ? "Saving…" : "Save Changes"}
-                  </Button>
+                  {canEdit && (
+                    <Button onClick={saveDetail} disabled={savingDetail || !editName.trim() || !teacherAssignment || !isPaymentPlanValid(editPaymentPlan)}>
+                      {savingDetail && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
+                      {saved ? "Saved!" : savingDetail ? "Saving…" : "Save Changes"}
+                    </Button>
+                  )}
                 </div>
               </DialogFooter>
             </>
@@ -1345,7 +1460,9 @@ export default function AdminBatches() {
         <DialogContent className="max-w-md">
           <DialogHeader>
             <DialogTitle>Create a batch</DialogTitle>
-            <DialogDescription>Pick the course and teacher, set capacity (1 = individual batch), then generate its schedule from Manage.</DialogDescription>
+            <DialogDescription>
+              Pick the course and teacher, set capacity (1 = individual batch){canScheduleClasses ? ", then generate its schedule from Manage" : ""}.
+            </DialogDescription>
           </DialogHeader>
           <div className="flex flex-col gap-4">
             <div className="grid gap-1.5">
@@ -1449,7 +1566,6 @@ export default function AdminBatches() {
               Cancel
             </Button>
             <Button disabled={creating || !newName.trim() || !newCourse || !newTeacher || !isPaymentPlanValid(newPaymentPlan)} onClick={handleCreate}>
-              {creating && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
               {creating && <Loader2 className="h-3.5 w-3.5 animate-spin" />} {creating ? "Creating…" : "Create Batch"}
             </Button>
           </DialogFooter>

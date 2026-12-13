@@ -8,6 +8,8 @@ import {
   Hand,
   Keyboard,
   LayoutGrid,
+  Maximize,
+  Minimize,
   Loader2,
   MessageSquare,
   Mic,
@@ -30,6 +32,7 @@ import {
   Volume2,
   WifiOff,
   X,
+  SwitchCamera,
 } from "lucide-react";
 import { cn, getInitials } from "@/lib/utils";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
@@ -48,7 +51,7 @@ function colorFor(seed: string) {
 }
 
 const PREFS_KEY = "trn.callPrefs";
-interface CallPrefs { layout: CallLayout; maxTiles: number; hideSelf: boolean; sounds: boolean }
+interface CallPrefs { layout: CallLayout; maxTiles: number; hideSelf: boolean; sounds: boolean; dataSaver: boolean }
 function readPrefs(): CallPrefs {
   try {
     const raw = JSON.parse(window.localStorage.getItem(PREFS_KEY) ?? "{}") as Partial<CallPrefs>;
@@ -57,9 +60,10 @@ function readPrefs(): CallPrefs {
       maxTiles: [6, 9, 16, 25].includes(raw.maxTiles ?? 0) ? raw.maxTiles! : 16,
       hideSelf: Boolean(raw.hideSelf),
       sounds: raw.sounds !== false,
+      dataSaver: Boolean(raw.dataSaver),
     };
   } catch {
-    return { layout: "auto", maxTiles: 16, hideSelf: false, sounds: true };
+    return { layout: "auto", maxTiles: 16, hideSelf: false, sounds: true, dataSaver: false };
   }
 }
 
@@ -144,6 +148,43 @@ function useClock() {
     return () => window.clearInterval(t);
   }, []);
   return now.toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
+}
+
+/** The rear camera of a phone shows the world, not a mirror image, so it must not be flipped like a selfie. */
+function isRearCamera(track?: JitsiTrack): boolean {
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const facing = (track as any)?.getTrack?.()?.getSettings?.().facingMode;
+  return facing === "environment";
+}
+
+/** Flip between the front and rear camera on a phone (Meet and Zoom both have this on the self picture). */
+function FlipCameraButton({ api, state, className }: { api: NativeJitsiApi; state: NativeState; className?: string }) {
+  const [count, setCount] = useState(0);
+  useEffect(() => {
+    if (!window.matchMedia?.("(pointer: coarse)").matches || !navigator.mediaDevices?.enumerateDevices) return;
+    let live = true;
+    const load = () => navigator.mediaDevices.enumerateDevices().then((d) => live && setCount(d.filter((x) => x.kind === "videoinput").length)).catch(() => undefined);
+    void load();
+    navigator.mediaDevices.addEventListener?.("devicechange", load);
+    return () => {
+      live = false;
+      navigator.mediaDevices.removeEventListener?.("devicechange", load);
+    };
+  }, []);
+  if (count < 2) return null;
+  const flip = async () => {
+    const cams = (await navigator.mediaDevices.enumerateDevices()).filter((d) => d.kind === "videoinput" && d.deviceId);
+    if (cams.length < 2) return;
+    const local = state.participants.find((p) => p.isLocal);
+    const current = state.cameraId ?? (local?.videoTrack ?? state.preview?.videoTrack)?.getDeviceId?.();
+    const at = cams.findIndex((d) => d.deviceId === current);
+    api.executeCommand("setCameraDevice", cams[(at + 1) % cams.length].deviceId);
+  };
+  return (
+    <button type="button" onClick={() => void flip()} aria-label="Switch camera" className={cn("flex h-8 w-8 items-center justify-center rounded-full bg-black/45 text-white hover:bg-black/65", className)}>
+      <SwitchCamera className="h-4 w-4" />
+    </button>
+  );
 }
 
 function TrackVideo({ track, mirror, contain, fallback }: { track: JitsiTrack; mirror?: boolean; contain?: boolean; fallback?: ReactNode }) {
@@ -300,12 +341,14 @@ interface TileProps {
   /** The emoji this person just sent, shown big on their tile for a moment. */
   reaction?: string;
   actions: PersonActions;
+  /** Data saver: other people's cameras are not received, so show their picture instead of a frozen frame. */
+  videoOff?: boolean;
 }
 
-function Tile({ participant: p, screen, speaking, pinned, compact, handOrder, isModerator, spotlighted, reaction, actions }: TileProps) {
+function Tile({ participant: p, screen, speaking, pinned, compact, handOrder, isModerator, spotlighted, reaction, actions, videoOff }: TileProps) {
   const onTogglePin = actions.onPin;
   const label = screen ? `${p.isLocal ? "You are" : `${p.name} is`} presenting` : p.isLocal ? "You" : p.name;
-  const track = screen ? p.desktopTrack : !p.videoMuted ? p.videoTrack : undefined;
+  const track = screen ? p.desktopTrack : !p.videoMuted && !(videoOff && !p.isLocal) ? p.videoTrack : undefined;
   // Showing your own share back to you makes a "hall of mirrors" and costs CPU: Meet shows a note.
   const ownShare = screen && p.isLocal;
   return (
@@ -316,7 +359,7 @@ function Tile({ participant: p, screen, speaking, pinned, compact, handOrder, is
           <p className={cn("font-medium", compact ? "text-xs" : "text-base")}>You're presenting to everyone</p>
           {!compact && <p className="text-sm text-call-ink/60">Use the Present button below to stop.</p>}
         </div>
-      ) : track ? <TrackVideo track={track} mirror={p.isLocal && !screen} contain={screen} fallback={screen ? undefined : <Avatar p={p} size={compact ? "md" : "lg"} />} /> : <Avatar p={p} size={compact ? "md" : "lg"} />}
+      ) : track ? <TrackVideo track={track} mirror={p.isLocal && !screen && !isRearCamera(track)} contain={screen} fallback={screen ? undefined : <Avatar p={p} size={compact ? "md" : "lg"} />} /> : <Avatar p={p} size={compact ? "md" : "lg"} />}
 
       <span className={cn("pointer-events-none absolute inset-0 rounded-xl border-[3px] transition-colors", speaking && !screen ? "border-brand-orange" : "border-transparent")} />
 
@@ -460,7 +503,6 @@ export default function NativeStage({ api, mode, canShareScreen, onLeave, hideLe
   const s = useNativeState(api);
   const clock = useClock();
   const [panel, setPanel] = useState<"chat" | "people" | null>(null);
-  useEffect(() => { onPanelChange?.(panel !== null); return () => onPanelChange?.(false); }, [panel, onPanelChange]);
   useEffect(() => { onPhaseChange?.(s.phase); }, [s.phase, onPhaseChange]);
   const [prefs, setPrefsState] = useState(readPrefs);
   const [layoutOpen, setLayoutOpen] = useState(false);
@@ -597,7 +639,8 @@ export default function NativeStage({ api, mode, canShareScreen, onLeave, hideLe
   // Like Meet and Zoom on a phone held upright: in a one-to-one call the other person fills the screen
   // and you are a small upright picture in the corner, instead of two stacked boxes.
   const phoneUpright = size.width > 0 && size.width < 640 && size.height > size.width;
-  const oneToOne = phoneUpright && s.participants.length === 2 && !items.some((i) => i.screen);
+  const smallStage = size.width > 0 && size.width < 480; // a phone, or the small floating window over a whiteboard
+  const oneToOne = (phoneUpright || smallStage) && s.participants.length === 2 && !items.some((i) => i.screen);
   const selfFloats = (prefs.hideSelf || oneToOne) && s.participants.length > 1;
   const gridItems = selfFloats ? items.filter((i) => !(i.participant.isLocal && !i.screen)) : items;
 
@@ -616,6 +659,11 @@ export default function NativeStage({ api, mode, canShareScreen, onLeave, hideLe
     if (speaker) return { key: speaker.id, participant: speaker, screen: false };
     return undefined;
   }, [s.pinnedId, s.spotlightId, s.tileView, s.participants, s.dominantId, sharers, prefs.layout]);
+
+  // The right-hand side is taken by the chat/people panel, or on a wide screen by the strip of small
+  // tiles beside a presenter. Tell the page so its floating buttons keep clear instead of covering a tile.
+  const stripShown = Boolean(stage) && gridItems.length > 1 && size.width >= 720;
+  useEffect(() => { onPanelChange?.(panel !== null || stripShown); return () => onPanelChange?.(false); }, [panel, stripShown, onPanelChange]);
 
   const pinToggle = (p: NativeParticipant) => api.executeCommand("pinParticipant", s.pinnedId === p.id ? null : p.id);
   const mute = (p: NativeParticipant) => api.executeCommand("muteRemoteParticipant", p.id, "audio");
@@ -655,6 +703,7 @@ export default function NativeStage({ api, mode, canShareScreen, onLeave, hideLe
     spotlighted: s.spotlightId === i.participant.id,
     reaction: i.screen ? undefined : latestReaction.get(i.participant.id),
     actions: actionsFor(i.participant),
+    videoOff: prefs.dataSaver,
   });
 
   // Gallery: as many tiles per page as the chosen maximum allows, with Meet-style page arrows.
@@ -664,8 +713,10 @@ export default function NativeStage({ api, mode, canShareScreen, onLeave, hideLe
     if (page > pages - 1) setPage(Math.max(0, pages - 1));
   }, [page, pages]);
   const grid = bestGrid(pageItems.length, Math.max(0, size.width - 16), Math.max(0, size.height - 16), gap);
-  const tileW = grid.tileW;
-  const tileH = tileW / grid.aspect;
+  // One-to-one on an upright phone: the other person fills the whole stage (Meet/Zoom), not a boxed tile.
+  const fillStage = oneToOne && phoneUpright && pageItems.length === 1 && size.width > 16 && size.height > 16;
+  const tileW = fillStage ? size.width - 16 : grid.tileW;
+  const tileH = fillStage ? size.height - 16 : tileW / grid.aspect;
 
   // Tell the bridge exactly which videos are on screen and how big: HD for the stage, small layers
   // for thumbnails, nothing for people on other gallery pages.
@@ -679,8 +730,10 @@ export default function NativeStage({ api, mode, canShareScreen, onLeave, hideLe
       const h = tileW >= 480 ? 720 : tileW >= 260 ? 360 : 180;
       for (const i of pageItems) targets[i.key] = h;
     }
+    // Data saver: stop receiving other people's cameras (shared screens still arrive); audio is unaffected.
+    if (prefs.dataSaver) for (const key of Object.keys(targets)) if (!key.endsWith(":screen")) targets[key] = 0;
     return JSON.stringify(targets);
-  }, [joined, stage, gridItems, pageItems, tileW]);
+  }, [joined, stage, gridItems, pageItems, tileW, prefs.dataSaver]);
   useEffect(() => {
     if (qualityKey) api.executeCommand("setVideoQuality", JSON.parse(qualityKey));
   }, [api, qualityKey]);
@@ -762,8 +815,9 @@ export default function NativeStage({ api, mode, canShareScreen, onLeave, hideLe
               ))}
 
             {joined && selfFloats && local && (
-              <div className={cn("absolute bottom-3 right-3 z-20 overflow-hidden rounded-xl shadow-xl ring-1 ring-black/10", phoneUpright ? "aspect-[3/4] w-28" : "aspect-video w-40 sm:w-52")}>
+              <div className={cn("absolute bottom-3 right-3 z-20 overflow-hidden rounded-xl shadow-xl ring-1 ring-black/10", phoneUpright || smallStage ? "bottom-14 aspect-[3/4] w-24 min-[400px]:w-28" : "aspect-video w-40 sm:w-52")}>
                 <Tile {...tileProps({ key: local.id, participant: local, screen: false }, true)} />
+                <FlipCameraButton api={api} state={s} className="absolute bottom-1.5 right-1.5 z-10 h-7 w-7" />
               </div>
             )}
 
@@ -1023,7 +1077,14 @@ export default function NativeStage({ api, mode, canShareScreen, onLeave, hideLe
                 </DropdownMenuItem>
                 <DropdownMenuSeparator className="native-call-compact-menu-item" />
                 <DropdownMenuItem onClick={() => setLayoutOpen(true)}><LayoutGrid /> Change layout</DropdownMenuItem>
+                {/* Browsers without the Fullscreen API (iPhone Safari) simply don't get this entry. */}
+                {document.fullscreenEnabled && (
+                  <DropdownMenuItem onClick={() => (document.fullscreenElement ? void document.exitFullscreen() : void document.documentElement.requestFullscreen().catch(() => undefined))}>
+                    {document.fullscreenElement ? <Minimize /> : <Maximize />} {document.fullscreenElement ? "Exit full screen" : "Full screen"}
+                  </DropdownMenuItem>
+                )}
                 <DropdownMenuItem onClick={() => setPrefs({ hideSelf: !prefs.hideSelf })}><EyeOff /> {prefs.hideSelf ? "Show me in the grid" : "Move me to the corner"}</DropdownMenuItem>
+                <DropdownMenuItem onClick={() => setPrefs({ dataSaver: !prefs.dataSaver })}><WifiOff /> {prefs.dataSaver ? "Turn other people's video back on" : "Data saver: turn off incoming video"}</DropdownMenuItem>
                 <DropdownMenuItem onClick={() => setSettingsOpen(true)}><Settings /> Settings</DropdownMenuItem>
                 {isModerator && (
                   <DropdownMenuItem onClick={() => setPrefs({ sounds: !prefs.sounds })}>
@@ -1154,7 +1215,7 @@ function PreJoin({ api, state, title, mode, onSettings, onLeave }: {
       <div className="grid w-full max-w-4xl items-center gap-6 md:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)] md:gap-10">
         <div className="relative aspect-video w-full overflow-hidden rounded-2xl border border-call-ink/10 bg-call-surface shadow-sm max-sm:aspect-auto max-sm:h-[50dvh]">
           {videoOn && preview?.videoTrack ? (
-            <TrackVideo track={preview.videoTrack} mirror />
+            <TrackVideo track={preview.videoTrack} mirror={!isRearCamera(preview.videoTrack)} />
           ) : (
             <p className="absolute inset-0 flex items-center justify-center px-4 text-center text-sm text-call-ink/70">
               {opening ? "Starting your camera…" : preview?.videoTrack ? "Camera is off" : "No camera found"}
@@ -1181,6 +1242,7 @@ function PreJoin({ api, state, title, mode, onSettings, onLeave }: {
               {videoOn ? <Video className="h-5 w-5" /> : <VideoOff className="h-5 w-5" />}
             </button>
           </div>
+          <FlipCameraButton api={api} state={state} className="absolute bottom-3 left-3 h-10 w-10 [&>svg]:h-5 [&>svg]:w-5" />
           <button onClick={onSettings} aria-label="Settings" className={cn("absolute bottom-3 right-3 flex h-10 w-10 items-center justify-center rounded-full transition-colors", videoOn ? "bg-black/30 text-white hover:bg-black/50" : "bg-call-hover text-call-ink hover:bg-call-muted")}>
             <Settings className="h-5 w-5" />
           </button>
