@@ -55,7 +55,16 @@ const DEPARTMENT_COLOR: Record<string, string> = {
 const FALLBACK_DEPARTMENT_COLOR = CHART_PALETTE[1];
 const INVOICE_SEARCH_PAGE_SIZE = 8;
 
-export default function AdminBilling() {
+/**
+ * Billing & Finance, shared by the admin page and the delegated portals.
+ *
+ * With `delegated`, each control follows the BillingFinance grant the backend checks for it: View
+ * lists, searches and downloads, Edit records a payment, Create requests a refund and raises an
+ * invoice (which also needs the student and department lists, so User Management and Course/Batch
+ * View). Cash confirmations and refund decisions check Approve inside their own panels. Admins are
+ * never limited.
+ */
+export default function AdminBilling({ delegated = false }: { delegated?: boolean }) {
   const { toast } = useToast();
   const [newInvoiceOpen, setNewInvoiceOpen] = useState(false);
   // Keep the recent invoice page as the source for the default table and dashboard
@@ -115,7 +124,11 @@ export default function AdminBilling() {
   }
 
   const { hasPermission } = useSession();
-  const canRequestRefund = hasPermission("BillingFinance", "Create");
+  const allowed = (module: Parameters<typeof hasPermission>[0], action: Parameters<typeof hasPermission>[1]) =>
+    !delegated || !apiEnabled() || hasPermission(module, action);
+  const canRequestRefund = allowed("BillingFinance", "Create");
+  const canRecordPayment = allowed("BillingFinance", "Edit");
+  const canCreateInvoice = allowed("BillingFinance", "Create") && allowed("UserManagement", "View") && allowed("CourseBatchManagement", "View");
   const [detail, setDetail] = useState<Invoice | null>(null);
   const [pdfDownloading, setPdfDownloading] = useState(false);
   const [pdfError, setPdfError] = useState<string | null>(null);
@@ -350,7 +363,7 @@ export default function AdminBilling() {
       <PageHeader
         title="Billing & Finance"
         description="Track packages, invoices, receipts and refunds across every parent account."
-        actions={apiEnabled() ? <Button onClick={() => setNewInvoiceOpen(true)}><Plus className="h-4 w-4" />New invoice</Button> : undefined}
+        actions={apiEnabled() && canCreateInvoice ? <Button onClick={() => setNewInvoiceOpen(true)}><Plus className="h-4 w-4" />New invoice</Button> : undefined}
       />
       <NewInvoiceDialog open={newInvoiceOpen} onOpenChange={setNewInvoiceOpen} onCreated={() => reload()} />
 
@@ -444,7 +457,7 @@ export default function AdminBilling() {
                   {pdfDownloading ? "Downloading…" : "Download PDF"}
                 </Button>
               )}
-              {live && detail.apiId && detail.status !== "paid" && detail.status !== "cancelled" && (
+              {live && detail.apiId && canRecordPayment && detail.status !== "paid" && detail.status !== "cancelled" && (
                 recording ? (
                   <Button onClick={reviewPayment} disabled={saving}>
                     {saving && <Loader2 className="h-3.5 w-3.5 animate-spin" />} {saving ? "Recording…" : "Confirm payment"}
@@ -540,7 +553,7 @@ export default function AdminBilling() {
                 </div>
               )}
 
-              {recording && (
+              {recording && canRecordPayment && (
                 <div className="mt-4 flex flex-col gap-3 rounded-lg border border-border bg-muted/40 p-4">
                   <p className="text-sm font-semibold text-foreground">Record / confirm payment</p>
                   <p className="text-xs text-muted-foreground">
