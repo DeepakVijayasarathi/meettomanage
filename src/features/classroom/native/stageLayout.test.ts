@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { bestColumns, galleryPage, prioritiseSpeakers } from "./stageLayout";
+import { bestColumns, bestGrid, galleryPage, prioritiseSpeakers } from "./stageLayout";
 
 describe("call stage layout", () => {
   it("picks the column count that gives the biggest 16:9 tiles", () => {
@@ -7,6 +7,15 @@ describe("call stage layout", () => {
     expect(bestColumns(4, 1200, 700, 8)).toBe(2);
     expect(bestColumns(9, 1400, 800, 8)).toBe(3);
     expect(bestColumns(3, 1600, 300, 8)).toBe(3); // a wide, short strip lays tiles side by side
+  });
+
+  it("uses upright tiles on a phone held upright, landscape on wide screens", () => {
+    // 2 people on a ~390x700 phone: stacked 16:9 tiles are 374x210; upright ones are bigger.
+    const phone = bestGrid(2, 374, 700, 8);
+    expect(phone.aspect).toBeCloseTo(3 / 4);
+    expect(phone.tileW * (phone.tileW / phone.aspect)).toBeGreaterThan(374 * ((374 * 9) / 16));
+    expect(bestGrid(2, 1200, 700, 8).aspect).toBeCloseTo(16 / 9);
+    expect(bestGrid(1, 1200, 700, 8).aspect).toBeCloseTo(16 / 9);
   });
 
   it("pages the gallery and clamps the page to what exists", () => {

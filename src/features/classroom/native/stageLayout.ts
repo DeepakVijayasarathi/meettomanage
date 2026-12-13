@@ -2,6 +2,30 @@
 
 export type CallLayout = "auto" | "gallery" | "speaker";
 
+/** Landscape tiles for wide screens; upright ones (3:4) fit a phone held upright far better. */
+export const LANDSCAPE = 16 / 9;
+export const PORTRAIT = 3 / 4;
+
+/**
+ * The column count and tile shape that give the largest tiles for `count` tiles in a width x height box.
+ * On a phone held upright, two 16:9 tiles leave most of the screen empty and crop faces badly, so an
+ * upright 3:4 tile is considered too, and wins whenever it makes the tiles bigger.
+ */
+export function bestGrid(count: number, width: number, height: number, gap: number) {
+  let best = { cols: 1, aspect: LANDSCAPE, tileW: 0, area: 0 };
+  // Only a screen that is itself taller than wide gets upright tiles; a desktop or landscape phone never flips.
+  for (const aspect of height > width ? [LANDSCAPE, PORTRAIT] : [LANDSCAPE]) {
+    for (let cols = 1; cols <= Math.max(1, count); cols++) {
+      const rows = Math.ceil(count / cols);
+      const tileW = Math.max(0, Math.min((width - gap * (cols - 1)) / cols, ((height - gap * (rows - 1)) / rows) * aspect));
+      const area = tileW * (tileW / aspect);
+      // Landscape is tried first, so on a tie the familiar shape stays.
+      if (area > best.area) best = { cols, aspect, tileW, area };
+    }
+  }
+  return best;
+}
+
 /** The column count that gives the largest 16:9 tiles for `count` tiles in a width x height box. */
 export function bestColumns(count: number, width: number, height: number, gap: number) {
   let best = { cols: 1, area: 0 };

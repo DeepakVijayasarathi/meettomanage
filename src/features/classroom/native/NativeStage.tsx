@@ -38,7 +38,7 @@ import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } f
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import type { JitsiTrack } from "./libJitsi";
 import { REACTIONS, isTeacherLike, type ConnectionQuality, type NativeJitsiApi, type NativeParticipant, type NativeState } from "./NativeJitsiApi";
-import { bestColumns, galleryPage, prioritiseSpeakers, type CallLayout } from "./stageLayout";
+import { bestGrid, galleryPage, prioritiseSpeakers, type CallLayout } from "./stageLayout";
 
 const AVATAR_COLORS = ["#F26B1D", "#2F80ED", "#27AE60", "#9B51E0", "#EB5757", "#00A3A3", "#D97706", "#DB2777"];
 function colorFor(seed: string) {
@@ -659,9 +659,9 @@ export default function NativeStage({ api, mode, canShareScreen, onLeave, hideLe
   useEffect(() => {
     if (page > pages - 1) setPage(Math.max(0, pages - 1));
   }, [page, pages]);
-  const cols = bestColumns(pageItems.length, Math.max(0, size.width - 16), Math.max(0, size.height - 16), gap);
-  const rows = Math.max(1, Math.ceil(pageItems.length / cols));
-  const tileW = Math.max(0, Math.min((size.width - 16 - gap * (cols - 1)) / cols, (((size.height - 16 - gap * (rows - 1)) / rows) * 16) / 9));
+  const grid = bestGrid(pageItems.length, Math.max(0, size.width - 16), Math.max(0, size.height - 16), gap);
+  const tileW = grid.tileW;
+  const tileH = tileW / grid.aspect;
 
   // Tell the bridge exactly which videos are on screen and how big: HD for the stage, small layers
   // for thumbnails, nothing for people on other gallery pages.
@@ -740,7 +740,7 @@ export default function NativeStage({ api, mode, canShareScreen, onLeave, hideLe
                 <div className="relative h-full">
                   <div className="flex h-full flex-wrap content-center items-center justify-center p-2" style={{ gap }}>
                     {pageItems.map((i) => (
-                      <div key={i.key} style={{ width: tileW, height: (tileW * 9) / 16 }}><Tile {...tileProps(i, tileW < 260)} /></div>
+                      <div key={i.key} style={{ width: tileW, height: tileH }}><Tile {...tileProps(i, tileW < 260)} /></div>
                     ))}
                   </div>
                   {pages > 1 && (
