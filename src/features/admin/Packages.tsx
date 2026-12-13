@@ -21,6 +21,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useApiData } from "@/api/hooks";
 import { apiEnabled, userMessage } from "@/lib/api";
+import { useSession } from "@/state/session";
 import {
   cancelSubscription,
   createPackagePlan,
@@ -96,8 +97,21 @@ const EMPTY_PLAN_FORM: PlanForm = {
   isActive: true,
 };
 
-export default function AdminPackages() {
+/**
+ * Packages & Subscriptions, shared by the admin page and the delegated portals.
+ *
+ * With `delegated`, each action follows the BillingFinance grant the backend checks for it: View
+ * reads and exports, Create adds plans, imports and starts subscriptions, Edit changes plans and
+ * renews or cancels subscriptions. Admins are never limited.
+ */
+export default function AdminPackages({ delegated = false }: { delegated?: boolean }) {
   const live = apiEnabled();
+  const { hasPermission } = useSession();
+  const canCreate = !delegated || !live || hasPermission("BillingFinance", "Create");
+  const canEdit = !delegated || !live || hasPermission("BillingFinance", "Edit");
+  // The student list needs UserManagement:View, a separate grant from BillingFinance. Without it
+  // the request would only be refused, so it isn't made and the form says why there are no students.
+  const canSeeUsers = !delegated || !live || hasPermission("UserManagement", "View");
 
   const { data: plans, loading: plansLoading, error: plansError, reload: reloadPlans } = useApiData<ApiPackagePlan[]>(() => listPackagePlans(), DEMO_PLANS);
   const { data: subscriptions, loading: subscriptionsLoading, error: subscriptionsError, reload: reloadSubscriptions } = useApiData<ApiSubscription[]>(
@@ -105,7 +119,7 @@ export default function AdminPackages() {
     DEMO_SUBSCRIPTIONS
   );
   const { data: courseOptions } = useApiData<ApiCourseOption[]>(() => listCourseOptions(), []);
-  const { data: students } = useApiData<StudentRow[]>(() => listStudents(), []);
+  const { data: students } = useApiData<StudentRow[]>(() => (canSeeUsers ? listStudents() : Promise.resolve([])), []);
 
   const courseNameById = useMemo(
     () => new Map(courseOptions.map((c) => [c.id, c.name] as const)),
@@ -322,17 +336,18 @@ export default function AdminPackages() {
       {
         key: "actions",
         header: "",
-        render: (p) => (
-          <div className="flex items-center justify-end gap-1">
-            <Button variant="ghost" size="sm" onClick={(e) => { e.stopPropagation(); openEditPlan(p); }}>
-              <Pencil className="h-3.5 w-3.5" />
-              Edit
-            </Button>
-          </div>
-        ),
+        render: (p) =>
+          canEdit ? (
+            <div className="flex items-center justify-end gap-1">
+              <Button variant="ghost" size="sm" onClick={(e) => { e.stopPropagation(); openEditPlan(p); }}>
+                <Pencil className="h-3.5 w-3.5" />
+                Edit
+              </Button>
+            </div>
+          ) : null,
       },
     ],
-    [courseNameById]
+    [courseNameById, canEdit]
   );
 
   const subColumns: DataTableColumn<ApiSubscription>[] = useMemo(
@@ -386,35 +401,38 @@ export default function AdminPackages() {
       {
         key: "actions",
         header: "",
-        render: (s) => (
-          <div className="flex items-center justify-end gap-1">
-            {s.status === "Active" ? (
-              <Button
-                variant="outline"
-                size="sm"
-                className="text-destructive hover:text-destructive"
-                onClick={(e) => { e.stopPropagation(); setConfirmCancel(s); }}
-              >
-                <XCircle className="h-3.5 w-3.5" />
-                Cancel
-              </Button>
-            ) : (
-              <Button
-                variant="ghost"
-                size="sm"
-                disabled={busyId === s.id}
-                onClick={(e) => { e.stopPropagation(); void handleRenew(s); }}
-              >
-                {busyId === s.id ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <RefreshCw className="h-3.5 w-3.5" />}
-                Renew
-              </Button>
-            )}
-          </div>
-        ),
+        render: (s) => {
+          if (!canEdit) return null;
+          return (
+            <div className="flex items-center justify-end gap-1">
+              {s.status === "Active" ? (
+                <Button
+                  variant="outline"
+                  size="sm"
+                  className="text-destructive hover:text-destructive"
+                  onClick={(e) => { e.stopPropagation(); setConfirmCancel(s); }}
+                >
+                  <XCircle className="h-3.5 w-3.5" />
+                  Cancel
+                </Button>
+              ) : (
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  disabled={busyId === s.id}
+                  onClick={(e) => { e.stopPropagation(); void handleRenew(s); }}
+                >
+                  {busyId === s.id ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <RefreshCw className="h-3.5 w-3.5" />}
+                  Renew
+                </Button>
+              )}
+            </div>
+          );
+        },
       },
     ],
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    []
+    [canEdit, busyId]
   );
 
   return (
@@ -462,7 +480,7 @@ export default function AdminPackages() {
               rowKey={(p) => p.id}
               searchPlaceholder="Search plans…"
               searchFn={(p, q) => p.name.toLowerCase().includes(q.toLowerCase())}
-              onRowClick={openEditPlan}
+              onRowClick={canEdit ? openEditPlan : undefined}
               emptyTitle="No package plans yet"
               emptyDescription="Create a plan to define what parents are billed and how often."
               error={live ? plansError : null}
@@ -475,11 +493,14 @@ export default function AdminPackages() {
                     onImport={bulkImportPackagePlans}
                     onExport={exportPackagePlans}
                     onImported={reloadPlans}
+                    canImport={canCreate}
                   />
-                  <Button onClick={openCreatePlan}>
-                    <PackagePlus className="h-4 w-4" />
-                    New plan
-                  </Button>
+                  {canCreate && (
+                    <Button onClick={openCreatePlan}>
+                      <PackagePlus className="h-4 w-4" />
+                      New plan
+                    </Button>
+                  )}
                 </div>
               }
             />
@@ -497,10 +518,12 @@ export default function AdminPackages() {
               error={live ? subscriptionsError : null}
               onRetry={reloadSubscriptions}
               toolbar={
-                <Button onClick={openStartSubscription}>
-                  <PlayCircle className="h-4 w-4" />
-                  Start subscription
-                </Button>
+                canCreate ? (
+                  <Button onClick={openStartSubscription}>
+                    <PlayCircle className="h-4 w-4" />
+                    Start subscription
+                  </Button>
+                ) : undefined
               }
             />
           </TabsContent>
@@ -644,7 +667,7 @@ export default function AdminPackages() {
             <Button variant="outline" onClick={() => setPlanDialogOpen(false)}>
               Close
             </Button>
-            <Button onClick={() => void savePlan()} disabled={savingPlan || !live}>
+            <Button onClick={() => void savePlan()} disabled={savingPlan || !live || (editingPlan ? !canEdit : !canCreate)}>
               {savingPlan && <Loader2 className="h-3.5 w-3.5 animate-spin" />} {savingPlan ? "Saving…" : editingPlan ? "Save changes" : "Create plan"}
             </Button>
           </DialogFooter>
@@ -678,6 +701,11 @@ export default function AdminPackages() {
                   ))}
                 </SelectContent>
               </Select>
+              {!canSeeUsers && (
+                <p className="text-xs text-muted-foreground">
+                  Your account can't view students. Ask an administrator for User Management access.
+                </p>
+              )}
             </div>
 
             <div className="grid gap-1.5">
@@ -720,7 +748,7 @@ export default function AdminPackages() {
             <Button variant="outline" onClick={() => setSubDialogOpen(false)}>
               Close
             </Button>
-            <Button onClick={() => void startSubscription()} disabled={savingSub || !live}>
+            <Button onClick={() => void startSubscription()} disabled={savingSub || !live || !canCreate}>
               {savingSub && <Loader2 className="h-3.5 w-3.5 animate-spin" />} {savingSub ? "Starting…" : "Start subscription"}
             </Button>
           </DialogFooter>
