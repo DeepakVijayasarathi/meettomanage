@@ -10,6 +10,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { Badge } from "@/components/ui/badge";
 import { ConfirmDialog } from "@/components/ConfirmDialog";
 import { apiEnabled, userMessage } from "@/lib/api";
+import { useSession } from "@/state/session";
 import { useApiData } from "@/api/hooks";
 import {
   listProgressReports,
@@ -43,8 +44,17 @@ function toApiShape(items: typeof DEMO_PROGRESS_REPORTS): ApiProgressReport[] {
   }));
 }
 
-export default function AdminProgressReports() {
+/**
+ * Shared by the admin portals and the delegated ones (features/subadmin/ProgressReports). `delegated` applies the
+ * account's own Communication grant, matching ProgressReportsController's permission checks; viewing is
+ * already gated by the menu. Saving
+ * needs Edit and sending needs Create; a role can hold either without the other.
+ */
+export default function AdminProgressReports({ delegated = false }: { delegated?: boolean }) {
   const { toast } = useToast();
+  const { hasPermission } = useSession();
+  const canEdit = !delegated || !apiEnabled() || hasPermission("Communication", "Edit");
+  const canSend = !delegated || !apiEnabled() || hasPermission("Communication", "Create");
   const live = apiEnabled();
   const now = new Date();
   const [period, setPeriod] = useState({ year: now.getFullYear(), month: now.getMonth() + 1 });
@@ -118,10 +128,11 @@ export default function AdminProgressReports() {
     setBusy(true);
     setActionError(null);
     try {
-      // Save whatever's currently in the textarea before sending — otherwise an admin
-      // who edits and clicks Send without first clicking "Save Draft" would email
-      // whatever was last persisted (possibly stale or empty), not what's on screen.
-      await saveProgressReportContent(confirmSendId, draftContent);
+      // Save whatever's currently in the textarea before sending — otherwise someone who
+      // edits and clicks Send without first clicking "Save Draft" would email whatever was
+      // last persisted (possibly stale or empty), not what's on screen. Only do this when the
+      // role can actually save; if it can only send (Create without Edit), skip straight to send.
+      if (canEdit) await saveProgressReportContent(confirmSendId, draftContent);
       await sendProgressReport(confirmSendId);
       await reload();
       toast({ variant: "success", title: "Report sent", description: "The parent has been emailed this report." });
@@ -225,9 +236,10 @@ export default function AdminProgressReports() {
               </CardHeader>
               <CardContent className="flex flex-col gap-4">
                 <Textarea
+                  aria-label={`Report for ${selected.childName}`}
                   value={selected.status === "Sent" ? selected.content : draftContent}
                   onChange={(e) => setDraftContent(e.target.value)}
-                  readOnly={selected.status === "Sent"}
+                  readOnly={selected.status === "Sent" || !canEdit}
                   placeholder="Attendance, topics covered this month, progress, and areas to improve…"
                   className="min-h-[280px]"
                 />
@@ -236,20 +248,26 @@ export default function AdminProgressReports() {
                   <p className="text-xs text-muted-foreground">
                     {selected.status === "Sent"
                       ? `Sent ${selected.sentAtUtc ? formatDate(selected.sentAtUtc.slice(0, 10)) : ""} — locked.`
-                      : savedAt
-                        ? "Saved just now."
-                        : selected.updatedAtUtc
-                          ? `Last saved ${formatDate(selected.updatedAtUtc.slice(0, 10))}`
-                          : "Not saved yet."}
+                      : !canEdit && !canSend
+                        ? "View only — this role hasn't been granted Communication: Edit or Create."
+                        : savedAt
+                          ? "Saved just now."
+                          : selected.updatedAtUtc
+                            ? `Last saved ${formatDate(selected.updatedAtUtc.slice(0, 10))}`
+                            : "Not saved yet."}
                   </p>
-                  {selected.status !== "Sent" && (
+                  {selected.status !== "Sent" && (canEdit || canSend) && (
                     <div className="flex items-center gap-2">
-                      <Button variant="outline" onClick={saveDraft} disabled={busy}>
-                        <Save className="h-3.5 w-3.5" /> Save Draft
-                      </Button>
-                      <Button onClick={() => setConfirmSendId(selected.id)} disabled={busy || !draftContent.trim()}>
-                        <Send className="h-3.5 w-3.5" /> Send
-                      </Button>
+                      {canEdit && (
+                        <Button variant="outline" onClick={saveDraft} disabled={busy}>
+                          <Save className="h-3.5 w-3.5" /> Save Draft
+                        </Button>
+                      )}
+                      {canSend && (
+                        <Button onClick={() => setConfirmSendId(selected.id)} disabled={busy || !draftContent.trim()}>
+                          <Send className="h-3.5 w-3.5" /> Send
+                        </Button>
+                      )}
                     </div>
                   )}
                 </div>

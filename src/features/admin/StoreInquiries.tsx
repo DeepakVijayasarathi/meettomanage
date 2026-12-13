@@ -9,6 +9,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { apiEnabled, userMessage } from "@/lib/api";
+import { useSession } from "@/state/session";
 import { useApiData } from "@/api/hooks";
 import { listStoreInquiries, updateStoreInquiryStatus, type ApiStoreInquiry, type ApiStoreInquiryStatus } from "@/api/store";
 import { formatDate } from "@/lib/utils";
@@ -50,8 +51,15 @@ const STATUS_VARIANT: Record<ApiStoreInquiryStatus, "warning" | "default" | "suc
   Closed: "outline",
 };
 
-export default function AdminStoreInquiries() {
+/**
+ * Shared by the admin portals and the delegated ones (features/subadmin/StoreInquiries). `delegated` applies the
+ * account's own Admission: Edit grant, matching StoreInquiriesController's permission checks; viewing is
+ * already gated by the menu.
+ */
+export default function AdminStoreInquiries({ delegated = false }: { delegated?: boolean }) {
   const { toast } = useToast();
+  const { hasPermission } = useSession();
+  const canEdit = !delegated || !apiEnabled() || hasPermission("Admission", "Edit");
   const live = apiEnabled();
   const { data: inquiries, error, reload } = useApiData<ApiStoreInquiry[]>(() => listStoreInquiries(), DEMO_INQUIRIES);
   const [busyId, setBusyId] = useState<string | null>(null);
@@ -121,34 +129,39 @@ export default function AdminStoreInquiries() {
       {
         key: "actions",
         header: "",
-        render: (row) => (
-          <div className="flex items-center justify-end gap-1" onClick={(e) => e.stopPropagation()}>
-            <DropdownMenu>
-              <DropdownMenuTrigger asChild>
-                <Button size="sm" variant="outline" disabled={busyId === row.id}>
-                  {busyId === row.id ? (
-                    <Loader2 className="h-3.5 w-3.5 animate-spin" />
-                  ) : (
-                    <>
-                      Update status <ChevronDown className="h-3.5 w-3.5" />
-                    </>
-                  )}
-                </Button>
-              </DropdownMenuTrigger>
-              <DropdownMenuContent align="end">
-                {STATUS_ORDER.filter((s) => s !== row.status).map((s) => (
-                  <DropdownMenuItem key={s} onClick={() => changeStatus(row, s)}>
-                    Mark {s}
-                  </DropdownMenuItem>
-                ))}
-              </DropdownMenuContent>
-            </DropdownMenu>
-          </div>
-        ),
+        render: (row) =>
+          !canEdit ? (
+            <div className="flex items-center justify-end gap-1">
+              <span className="text-xs text-muted-foreground">—</span>
+            </div>
+          ) : (
+            <div className="flex items-center justify-end gap-1" onClick={(e) => e.stopPropagation()}>
+              <DropdownMenu>
+                <DropdownMenuTrigger asChild>
+                  <Button size="sm" variant="outline" disabled={busyId === row.id}>
+                    {busyId === row.id ? (
+                      <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                    ) : (
+                      <>
+                        Update status <ChevronDown className="h-3.5 w-3.5" />
+                      </>
+                    )}
+                  </Button>
+                </DropdownMenuTrigger>
+                <DropdownMenuContent align="end">
+                  {STATUS_ORDER.filter((s) => s !== row.status).map((s) => (
+                    <DropdownMenuItem key={s} onClick={() => changeStatus(row, s)}>
+                      Mark {s}
+                    </DropdownMenuItem>
+                  ))}
+                </DropdownMenuContent>
+              </DropdownMenu>
+            </div>
+          ),
       },
     ],
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [busyId]
+    [busyId, canEdit]
   );
 
   return (

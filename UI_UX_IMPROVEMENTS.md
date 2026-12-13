@@ -50,10 +50,10 @@ What changed for the people using Meet to Manage, and why. Component rules are i
 
 - **Settings** has a grouped side list on desktop and a single "Section" picker on phones and tablets, instead of ten tabs over two rows. Existing links to a section still work. Warnings about live rates and credentials appear only on the sections they apply to.
 - **Teacher payouts on phones** show each month as its own block. Nothing scrolls sideways.
-- **Eight duplicated pages** are now one screen each for admin and delegated portals, with the same permission checks as before: Class logs, Courses, Payouts, Departments, Fee suspension, Email templates, Activity bank and Quiz bank. Each portal also picked up small fixes the other already had.
+- **Ten duplicated pages** are now one screen each for admin and delegated portals, with the same permission checks as before: Class logs, Courses, Payouts, Departments, Fee suspension, Email templates, Activity bank, Quiz bank, Progress reports and Store inquiries. Each portal also picked up small fixes the other already had.
 - **`min-[…]` classes work again.** The raw media query that disabled them is gone from the Tailwind config.
 - **Hidden tab panels** no longer take keyboard focus.
 
 ## Suggested next
 
-1. **Share the remaining duplicated pages:** Progress reports, Store inquiries, Enrolments, Packages, Payment mapping and Billing. Batches, Users and Permissions differ a lot and should be handled one at a time, with permission tests first.
+1. **Share the remaining duplicated pages:** Enrolments, Packages, Payment mapping and Billing. Batches, Users and Permissions differ a lot and should be handled one at a time, with permission tests first.
