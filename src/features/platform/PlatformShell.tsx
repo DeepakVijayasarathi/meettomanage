@@ -32,6 +32,7 @@ const groups: { title: string; items: NavItem[] }[] = [
       { to: "/platform/status-settings", label: "Status page", icon: Radio },
       { to: "/platform/learning-games", label: "Learning games", icon: Gamepad2 },
       { to: "/platform/audit-log", label: "Audit log", icon: History },
+      { to: "/platform/qa-monitor", label: "QA Monitor", icon: ShieldCheck },
       { to: "/platform/test-runs", label: "Test runs", icon: FlaskConical },
     ],
   },

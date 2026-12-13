@@ -4,7 +4,7 @@ import { expectClean, watch } from "./helpers";
 // Public (signed-out) pages of the marketing site and the demo-booking funnel must load cleanly.
 const PAGES = ["/", "/login", "/pricing", "/store", "/forgot-pin", "/privacy", "/terms", "/demo", "/signup", "/get-started", "/status", "/blog", "/docs", "/security", "/careers", "/customers", "/compare", "/testimonials", "/enterprise", "/policy", "/pricing-calculator", "/free-games", "/resources", "/portal-select", "/demo-login", "/reset-pin"]; const _UNUSED = ["/", "/login", "/pricing", "/store", "/forgot-pin", "/privacy", "/terms"];
 
-test("public pages load without errors and without horizontal overflow", async ({ page }, testInfo) => {
+test("public pages load without errors and without horizontal overflow", { tag: "@smoke" }, async ({ page }, testInfo) => {
   const issues = watch(page);
   const bad: string[] = [];
   for (const p of PAGES) {

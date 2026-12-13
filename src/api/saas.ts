@@ -28,12 +28,17 @@ export interface AuditLogPage { total: number; page: number; pageSize: number; i
 /** Automated test runs, per module (Platform console -> Test runs). */
 export type TestArea = "backend" | "web" | "mobile" | "e2e";
 export interface TestTotals { total: number; passed: number; failed: number; skipped: number; durationMs: number }
+/** QA level: smoke = is it alive, regression = did anything break, uat = business scenarios as a user lives them. */
+export type TestLevel = "smoke" | "regression" | "uat";
+export interface TestCaseResult { name: string; status: "passed" | "failed" | "skipped"; durationMs: number; message: string | null }
 export interface TestRunSummary {
   id: string; createdAtUtc: string; startedAtUtc: string | null; source: string; environment: string | null; commit: string | null;
   totals: TestTotals; modules: number; failedModules: number;
+  /** Totals per QA level (runs stored before levels existed count as regression). */
+  levels?: Partial<Record<TestLevel, TestTotals>>;
 }
 export interface TestSuiteResult {
-  area: TestArea; module: string; total: number; passed: number; failed: number; skipped: number; durationMs: number;
+  area: TestArea; level?: TestLevel | null; cases?: TestCaseResult[] | null; module: string; total: number; passed: number; failed: number; skipped: number; durationMs: number;
   failures: { name: string; message: string | null }[];
 }
 export interface TestRunDetail extends Omit<TestRunSummary, "modules" | "failedModules"> { suites: TestSuiteResult[] }

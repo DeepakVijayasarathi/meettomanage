@@ -111,15 +111,25 @@ export const mobileModule = (file) => titleCase(file.replace(/\\/g, "/").split("
 
 // ---- end-to-end (Playwright JSON) ---------------------------------------------------------------
 
+export const LEVELS = ["smoke", "regression", "uat"];
+
+/** The QA level of a Playwright test: its @smoke / @regression / @uat tag (spec.tags, or in the title); untagged = regression. */
+export function playwrightLevel(spec) {
+  const tags = [...(spec.tags ?? []), ...(spec.title.match(/@\w+/g) ?? [])].map((t) => t.replace(/^@/, "").toLowerCase());
+  return tags.find((t) => LEVELS.includes(t)) ?? "regression";
+}
+const isMaintenance = (spec) => [...(spec.tags ?? []), ...(spec.title.match(/@\w+/g) ?? [])].some((t) => t.replace(/^@/, "").toLowerCase() === "maintenance");
+
 export function parsePlaywrightJson(report) {
   const results = [];
   const walk = (suite, file) => {
     for (const spec of suite.specs ?? []) {
+      if (isMaintenance(spec)) continue; // data cleanup is not a test case
       for (const test of spec.tests ?? []) {
         const last = test.results?.at(-1);
         const status = test.status === "skipped" ? "skipped" : last?.status === "passed" ? "passed" : test.status === "expected" ? "passed" : "failed";
         results.push({
-          area: "e2e", module: titleCase((file ?? suite.file ?? "e2e").replace(/\.spec\.[a-z]+$/, "")), name: spec.title, status,
+          area: "e2e", module: titleCase((file ?? suite.file ?? "e2e").replace(/\.spec\.[a-z]+$/, "").replace(/^\d+-/, "")), level: playwrightLevel(spec), name: spec.title.replace(/\s*@\w+/g, ""), status,
           durationMs: Math.round(last?.duration ?? 0), message: last?.error?.message,
         });
       }
@@ -135,9 +145,11 @@ export function parsePlaywrightJson(report) {
 export function groupSuites(results) {
   const map = new Map();
   for (const r of results) {
-    const key = `${r.area}\u0000${r.module}`;
-    const s = map.get(key) ?? { area: r.area, module: r.module, total: 0, passed: 0, failed: 0, skipped: 0, durationMs: 0, failures: [] };
+    const level = r.level ?? "regression";
+    const key = `${r.area}\u0000${level}\u0000${r.module}`;
+    const s = map.get(key) ?? { area: r.area, module: r.module, level, total: 0, passed: 0, failed: 0, skipped: 0, durationMs: 0, failures: [], cases: r.area === "e2e" ? [] : undefined };
     s.total++; s.durationMs += r.durationMs ?? 0;
+    s.cases?.push({ name: clip(r.name, 300), status: r.status, durationMs: r.durationMs ?? 0, message: r.status === "failed" ? clip(r.message ?? null, 2000) ?? null : null });
     if (r.status === "passed") s.passed++;
     else if (r.status === "failed") {
       s.failed++;
@@ -145,7 +157,9 @@ export function groupSuites(results) {
     } else s.skipped++;
     map.set(key, s);
   }
-  return [...map.values()].sort((a, b) => a.area.localeCompare(b.area) || a.module.localeCompare(b.module));
+  // The API keeps at most 500 cases per suite; counts are always kept.
+  for (const s of map.values()) if (s.cases && s.cases.length > 500) delete s.cases;
+  return [...map.values()].sort((a, b) => LEVELS.indexOf(a.level) - LEVELS.indexOf(b.level) || a.area.localeCompare(b.area) || a.module.localeCompare(b.module));
 }
 
 export function buildPayload(results, meta) {

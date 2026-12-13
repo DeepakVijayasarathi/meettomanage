@@ -8,7 +8,7 @@ const API = `https://api.meettomanage.cloud/t/${process.env.QA_TENANT ?? "test"}
 const isQa = (s: unknown) => typeof s === "string" && /qa-test/i.test(s);
 const rows = (b: any): any[] => (Array.isArray(b) ? b : b?.items ?? b?.data ?? []);
 
-test("cleanup QA-TEST data", async ({ page }) => {
+test("cleanup QA-TEST data", { tag: "@maintenance" }, async ({ page }) => {
   test.setTimeout(300_000);
   await loginAdmin(page);
   const token = await page.evaluate(() => localStorage.getItem("trn.accessToken"));
