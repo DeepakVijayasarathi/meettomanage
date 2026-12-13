@@ -726,12 +726,17 @@ export class NativeJitsiApi {
     conf.on(E.USER_JOINED, (id: string, user: JitsiParticipant) => this.addRemote(user, id));
 
     conf.on(E.USER_LEFT, (id: string) => {
+      const leaver = this.state.participants.find((p) => p.id === id);
       this.update({
         participants: this.state.participants.filter((p) => p.id !== id),
         dominantId: this.state.dominantId === id ? null : this.state.dominantId,
       });
       if (this.state.spotlightId === id) this.update({ spotlightId: null });
       this.emit("participantLeft", { id });
+      // The host walking out leaves everyone else in a silent, empty-looking call: say so.
+      if (leaver?.role === "moderator" && !leaver.isLocal && !this.state.isModerator) {
+        this.emit("hostLeft", { id, name: leaver.name });
+      }
       if (this.state.pinnedId === id) this.setPinned(null);
       this.recomputeSharing();
     });

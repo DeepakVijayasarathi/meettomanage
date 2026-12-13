@@ -276,6 +276,18 @@ describe("NativeJitsiApi", () => {
     expect(api.getSnapshot().membersOnly).toBe(false);
   });
 
+  it("tells a student when the host leaves, but not when another student does", async () => {
+    const { api, conf } = await start(fake);
+    const left: unknown[] = [];
+    api.addListener("hostLeft", (p) => left.push(p));
+    conf.remoteJoin("t1", "Ms Rao", { role: "moderator" });
+    conf.remoteJoin("s1", "Kid");
+    conf.remoteLeave("s1");
+    expect(left).toEqual([]);
+    conf.remoteLeave("t1");
+    expect(left).toEqual([{ id: "t1", name: "Ms Rao" }]);
+  });
+
   it("tells the page when a waiting-room guest is denied or gives up", async () => {
     fake.moderator = true;
     const { api, conf } = await start(fake);

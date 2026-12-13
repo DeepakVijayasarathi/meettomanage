@@ -1858,6 +1858,13 @@ export default function JitsiLive({
       // host role in this room right now. Put the chip back so it never says "On" while guests can
       // still walk straight in.
       // Someone in the waiting room was admitted, denied, or gave up and left: drop them from our list too.
+      api.addListener("hostLeft", (payload) => {
+        if (mode === "teacher") return;
+        toast({
+          title: `${payload?.name?.trim() || "The teacher"} left the call`,
+          description: "You can stay here and they can rejoin, or leave when you're ready.",
+        });
+      });
       api.addListener("knockAnswered", (payload) => {
         if (!payload?.id) return;
         knockingRef.current.delete(payload.id);
