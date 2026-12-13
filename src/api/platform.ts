@@ -20,8 +20,10 @@ export async function platformRequest<T>(path: string, token: string, method = "
   });
   if (!response.ok) {
     if (response.status === 401 && token && sessionStorage.getItem(PLATFORM_TOKEN_KEY) === token) clearPlatformSession();
-    const problem = await response.json().catch(() => ({})) as { detail?: string };
-    throw new Error(problem.detail || (response.status === 404 ? "This tenant or administration page is unavailable." : "The request could not be completed."));
+    const problem = await response.json().catch(() => ({})) as { detail?: string; errors?: Record<string, string[]> };
+    // ASP.NET model-validation failures carry per-field `errors` and no `detail`.
+    const fieldErrors = problem.errors ? Object.entries(problem.errors).map(([field, msgs]) => `${field}: ${msgs.join(" ")}`).join(" · ") : "";
+    throw new Error(problem.detail || fieldErrors || (response.status === 404 ? "This tenant or administration page is unavailable." : response.status === 429 ? "Too many attempts. Wait a minute and try again." : "The request could not be completed."));
   }
   return response.status === 204 ? undefined as T : await response.json() as T;
 }

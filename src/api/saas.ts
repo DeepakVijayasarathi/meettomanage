@@ -216,8 +216,9 @@ const publicBase = () => (import.meta.env.VITE_API_BASE_URL ?? "").replace(/\/$/
 async function publicRequest<T>(path: string, init?: RequestInit): Promise<T> {
   const response = await fetch(publicBase() + path, { ...init, headers: { "Content-Type": "application/json", ...(init?.headers ?? {}) } });
   if (!response.ok) {
-    const problem = await response.json().catch(() => ({})) as { detail?: string };
-    throw new Error(problem.detail || "The request could not be completed.");
+    const problem = await response.json().catch(() => ({})) as { detail?: string; errors?: Record<string, string[]> };
+    const fieldErrors = problem.errors ? Object.entries(problem.errors).map(([field, msgs]) => `${field}: ${msgs.join(" ")}`).join(" · ") : "";
+    throw new Error(problem.detail || fieldErrors || "The request could not be completed.");
   }
   return await response.json() as T;
 }
