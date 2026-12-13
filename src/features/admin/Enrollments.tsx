@@ -26,6 +26,7 @@ import { COURSES, getCourseById } from "@/data/courses";
 import { apiEnabled, userMessage } from "@/lib/api";
 import { SCHEDULE_DAYS, formatSchedulePreference, readSchedulePreference } from "@/lib/schedulePreference";
 import { describePreferredSlot, isAcademyClock } from "@/lib/familyTime";
+import { useSession } from "@/state/session";
 import { useApiData } from "@/api/hooks";
 import { listEnrollmentForms, reviewEnrollmentForm, updateEnrollmentForm, type ApiEnrollmentForm } from "@/api/parentPortal";
 import { listStudents, type StudentRow } from "@/api/users";
@@ -137,7 +138,20 @@ function toEnrollmentRow(form: ApiEnrollmentForm): EnrollmentRow {
   };
 }
 
-export default function AdminEnrollments() {
+/**
+ * Enrollment Review, shared by the admin portals and the delegated ones (features/subadmin/Enrollments).
+ * `delegated` applies the account's own grants, matching EnrollmentFormsController's permission checks:
+ * approving and removing need Admission: Approve, editing needs Admission: Edit, and viewing is already
+ * gated by the menu. Printing uses data already on screen, so it needs nothing more.
+ */
+export default function AdminEnrollments({ delegated = false }: { delegated?: boolean }) {
+  const { hasPermission } = useSession();
+  const canApprove = !delegated || !apiEnabled() || hasPermission("Admission", "Approve");
+  const canEdit = !delegated || !apiEnabled() || hasPermission("Admission", "Edit");
+  // The batch and billing-plan pickers read other modules, which an account that can approve
+  // enrollments may not have been granted. Asking anyway is refused with a 403.
+  const canSeeBatches = !delegated || !apiEnabled() || hasPermission("CourseBatchManagement", "View");
+  const canSeeBillingPlans = !delegated || !apiEnabled() || hasPermission("BillingFinance", "View");
   const { data: allRows, error: rowsError, reload } = useApiData<EnrollmentRow[]>(
     // A rejected submission (e.g. a duplicate the parent accidentally filed, or one with
     // wrong details later refiled correctly) has no reason to stay in this working queue —
@@ -189,7 +203,7 @@ export default function AdminEnrollments() {
   // Active billing plans for the approval picker; approving with one selected starts
   // the child's subscription and issues the first invoice straight away.
   const { data: activePlans } = useApiData<ApiPackagePlan[]>(
-    () => listPackagePlans().then((plans) => plans.filter((p) => p.isActive)),
+    () => (canSeeBillingPlans ? listPackagePlans().then((plans) => plans.filter((p) => p.isActive)) : Promise.resolve([])),
     []
   );
   const [approvePlanId, setApprovePlanId] = useState<string>("");
@@ -198,7 +212,13 @@ export default function AdminEnrollments() {
 
   // Open batches for the approval picker; approving with one selected places the
   // child straight on that batch's roster instead of leaving them unassigned.
-  const { data: allBatches } = useApiData<ApiBatch[]>(() => listBatches(), [], undefined, { cacheKey: "batches" });
+  const { data: allBatches } = useApiData<ApiBatch[]>(
+    () => (canSeeBatches ? listBatches() : Promise.resolve([])),
+    [],
+    undefined,
+    // Only a real answer goes in the cache every screen shares.
+    { cacheKey: canSeeBatches ? "batches" : undefined }
+  );
   const openBatches = useMemo(
     () => allBatches.filter((b) => b.status === "Active" && b.enrolledCount < b.capacity),
     [allBatches]
@@ -575,7 +595,7 @@ export default function AdminEnrollments() {
                 </div>
               </div>
 
-              {!isComplete(detail) && apiEnabled() && activePlans.length > 0 && (
+              {!isComplete(detail) && apiEnabled() && canApprove && activePlans.length > 0 && (
                 <div className="flex flex-col gap-1.5 rounded-xl border border-border bg-muted/40 p-4">
                   <Label htmlFor="approve-plan-select">Billing plan on approval</Label>
                   <Select value={approvePlanId || "__none"} onValueChange={(v) => setApprovePlanId(v === "__none" ? "" : v)}>
@@ -604,7 +624,7 @@ export default function AdminEnrollments() {
                 </div>
               )}
 
-              {!isComplete(detail) && apiEnabled() && (
+              {!isComplete(detail) && apiEnabled() && canApprove && canSeeBatches && (
                 <div className="flex flex-col gap-1.5 rounded-xl border border-border bg-muted/40 p-4">
                   <Label htmlFor="approve-batch-select">Batch on approval</Label>
                   <Select value={approveBatchId || "__none"} onValueChange={(v) => setApproveBatchId(v === "__none" ? "" : v)}>
@@ -641,17 +661,19 @@ export default function AdminEnrollments() {
                   <Download className="h-4 w-4" />
                   Print / Save PDF
                 </Button>
-                <Button variant="outline" disabled={isComplete(detail)} onClick={() => openEdit(detail)}>
-                  <FileEdit className="h-4 w-4" />
-                  Edit
-                </Button>
-                {!isComplete(detail) && (
+                {canEdit && (
+                  <Button variant="outline" disabled={isComplete(detail)} onClick={() => openEdit(detail)}>
+                    <FileEdit className="h-4 w-4" />
+                    Edit
+                  </Button>
+                )}
+                {!isComplete(detail) && canApprove && (
                   <Button variant="outline" className="text-destructive hover:text-destructive" onClick={() => setRejectTarget(detail)}>
                     <Trash2 className="h-4 w-4" />
                     Remove
                   </Button>
                 )}
-                {!isComplete(detail) && (
+                {!isComplete(detail) && canApprove && (
                   <Button disabled={approving} onClick={() => handleApprove(detail)}>
                     {approving ? <Loader2 className="h-4 w-4 animate-spin" /> : <CheckCircle2 className="h-4 w-4" />}
                     {approving ? "Approving…" : "Approve"}
