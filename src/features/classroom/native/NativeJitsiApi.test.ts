@@ -276,6 +276,19 @@ describe("NativeJitsiApi", () => {
     expect(api.getSnapshot().membersOnly).toBe(false);
   });
 
+  it("tells the page when a waiting-room guest is denied or gives up", async () => {
+    fake.moderator = true;
+    const { api, conf } = await start(fake);
+    const answered: unknown[] = [];
+    api.addListener("knockAnswered", (p) => answered.push(p));
+    conf.emit(EVENTS.conference.LOBBY_USER_JOINED, "k1", "Kid Deny");
+    conf.emit(EVENTS.conference.LOBBY_USER_JOINED, "k2", "Kid Gone");
+    api.executeCommand("answerKnockingParticipant", "k1", false);
+    conf.emit(EVENTS.conference.LOBBY_USER_LEFT, "k2");
+    expect(answered).toEqual([{ id: "k1", approve: false }, { id: "k2" }]);
+    expect(api.getSnapshot().knocking).toEqual([]);
+  });
+
   it("runs host commands: lobby, admit/deny, mute everyone, kick", async () => {
     fake.moderator = true;
     const { api, conf, events } = await start(fake);

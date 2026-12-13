@@ -49,6 +49,14 @@ Where a scan found a problem, the affected pages were fixed and scanned again. T
 2. The build could not pre-render 2 of 49 pages, both blog articles, and kept their existing HTML. This is the build's normal fallback.
 3. `/status` logs an error in demo mode because there is no API to read.
 
+## Follow-up, same day
+
+Settings navigation, phone payouts, the Tailwind `short` screen and three duplicated pages were improved after the results above. See "Follow-up improvements" in [UI_UX_IMPROVEMENTS.md](UI_UX_IMPROVEMENTS.md).
+
+- Five new tests cover which payout and course actions each permission allows.
+- The affected pages were re-scanned at desktop, tablet and phone sizes with no failures, overflow or serious accessibility issues.
+- Live classroom styles were compared before and after the Tailwind change at six screen sizes and were identical.
+
 ## Not covered
 
 - Pages that need a record in the URL, such as a single server or a payment link, were not in the route scan. One payment link is covered by e2e.

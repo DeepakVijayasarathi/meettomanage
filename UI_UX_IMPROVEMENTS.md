@@ -46,11 +46,14 @@ What changed for the people using Meet to Manage, and why. Component rules are i
 - Learning games are readable in dark mode, both the list and the game itself.
 - Login and PIN pages now have a main heading, and icon-only buttons have names.
 
+## Follow-up improvements
+
+- **Settings** has a grouped side list on desktop and a single "Section" picker on phones and tablets, instead of ten tabs over two rows. Existing links to a section still work. Warnings about live rates and credentials appear only on the sections they apply to.
+- **Teacher payouts on phones** show each month as its own block. Nothing scrolls sideways.
+- **Class logs, Courses and Payouts** are now one screen each for admin and delegated portals, with the same permission checks as before. Delegated portals gained the clearer Finalize message and a preselected department on new courses.
+- **`min-[…]` classes work again.** The raw media query that disabled them is gone from the Tailwind config.
+- **Hidden tab panels** no longer take keyboard focus.
+
 ## Suggested next
 
-These are not done:
-
-1. **Settings** has ten tabs and wraps to two rows. Grouping them into a side list would scale better.
-2. **Teacher payouts on phones** scrolls sideways inside each teacher's card. Stacked rows would read better.
-3. **The `short` screen in `tailwind.config.ts`** silently disables `min-[…]` classes. The WhatsApp label in the home page's phone bar is still affected.
-4. **Some admin and relationship manager pages are near-copies**, such as Batches, Courses and Payouts. Sharing them would stop the two drifting apart.
+1. **Share more of the duplicated admin and relationship manager pages.** Departments, Fee suspension, Email templates, Activity bank and Quiz questions differ least. Batches, Users and Permissions differ a lot and should be handled one at a time, with permission tests first.

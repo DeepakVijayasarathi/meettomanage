@@ -1,5 +1,5 @@
 import { INITIALS_TEXT, initialsStyle } from "@/lib/initialsColor";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { Fragment, useEffect, useMemo, useRef, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { Bell, Building2, CalendarOff, CheckCircle2, CreditCard, Eye, EyeOff, Globe2, ListTree, Loader2, Mail, MessageCircle, PanelLeft, Palette, Pencil, Plug, Plus, Puzzle, Save, Settings2, ShieldAlert, StickyNote, Trash2, type LucideIcon, Video, Wallet, X } from "lucide-react";
 import { PageHeader } from "@/components/PageHeader";
@@ -17,7 +17,7 @@ import { Switch } from "@/components/ui/switch";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Separator } from "@/components/ui/separator";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Select, SelectContent, SelectGroup, SelectItem, SelectLabel, SelectTrigger, SelectValue } from "@/components/ui/select";
 import {
   Dialog,
   DialogContent,
@@ -166,19 +166,49 @@ const EMPTY_MENU_FORM: SaveMenuItemRequest = {
  */
 const HEADER_SAVE_TABS = new Set(["general", "branding", "notifications", "widgets"]);
 
-/** Every tab this screen renders — used to reject an unknown ?tab= deep link. */
-const SETTINGS_TABS = new Set([
-  "appearance",
-  "general",
-  "branding",
-  "notifications",
-  "widgets",
-  "menus",
-  "payroll",
-  "leave",
-  "integrations",
-  "security",
-]);
+/** The settings sections in menu order, grouped by what an admin comes here to do. */
+const SETTINGS_GROUPS: { label: string; sections: { id: string; label: string; icon: LucideIcon }[] }[] = [
+  {
+    label: "Academy",
+    sections: [
+      { id: "general", label: "General", icon: Building2 },
+      { id: "branding", label: "Branding", icon: Palette },
+      { id: "notifications", label: "Notifications", icon: Bell },
+    ],
+  },
+  {
+    label: "Workspace",
+    sections: [
+      { id: "menus", label: "Menus", icon: ListTree },
+      { id: "widgets", label: "Widgets", icon: StickyNote },
+      { id: "appearance", label: "Appearance", icon: PanelLeft },
+    ],
+  },
+  {
+    label: "Teachers",
+    sections: [
+      { id: "payroll", label: "Payroll", icon: Wallet },
+      { id: "leave", label: "Leave Policy", icon: CalendarOff },
+    ],
+  },
+  {
+    label: "System",
+    sections: [
+      { id: "integrations", label: "Integrations", icon: Plug },
+      { id: "security", label: "Security", icon: ShieldAlert },
+    ],
+  },
+];
+
+/** Every section this screen renders — used to reject an unknown ?tab= deep link. */
+const SETTINGS_TABS = new Set(SETTINGS_GROUPS.flatMap((group) => group.sections.map((section) => section.id)));
+
+/** Shown above the sections where a wrong value costs money or breaks a connection. */
+const SECTION_NOTES: Record<string, string> = {
+  payroll: "These are live payout rates. Double-check before changing them.",
+  leave: "Sets how many classes a teacher may self-cancel each month.",
+  integrations: "These are live credentials, including the payment gateway. Double-check before changing them.",
+};
 
 export default function AdminSettings() {
   const { toast } = useToast();
@@ -282,51 +312,50 @@ export default function AdminSettings() {
               {saving ? "Saving…" : saved ? "Saved!" : "Save Changes"}
             </Button>
           ) : (
-            <p className="text-xs text-muted-foreground">This tab saves each change automatically.</p>
+            <p className="text-xs text-muted-foreground">Changes here save automatically.</p>
           )
         }
       />
 
       {error && <InlineAlert variant="error" className="mb-4">{error}</InlineAlert>}
 
-      <Tabs value={activeTab} onValueChange={changeTab}>
-        <TabsList className="h-auto flex-wrap justify-start gap-y-1.5">
-          <TabsTrigger value="general" className="gap-1.5">
-            <Building2 className="h-4 w-4" /> General
-          </TabsTrigger>
-          <TabsTrigger value="branding" className="gap-1.5">
-            <Palette className="h-4 w-4" /> Branding
-          </TabsTrigger>
-          <TabsTrigger value="notifications" className="gap-1.5">
-            <Bell className="h-4 w-4" /> Notifications
-          </TabsTrigger>
-          <TabsTrigger value="widgets" className="gap-1.5">
-            <StickyNote className="h-4 w-4" /> Widgets
-          </TabsTrigger>
-          <TabsTrigger value="appearance" className="gap-1.5">
-            <PanelLeft className="h-4 w-4" /> Appearance
-          </TabsTrigger>
-          <span className="mx-1 h-6 w-px shrink-0 self-center bg-border" aria-hidden />
-          <TabsTrigger value="menus" className="gap-1.5">
-            <ListTree className="h-4 w-4" /> Menus
-          </TabsTrigger>
-          <TabsTrigger value="payroll" className="gap-1.5">
-            <Wallet className="h-4 w-4" /> Payroll
-          </TabsTrigger>
-          <TabsTrigger value="leave" className="gap-1.5">
-            <CalendarOff className="h-4 w-4" /> Leave Policy
-          </TabsTrigger>
-          <TabsTrigger value="integrations" className="gap-1.5">
-            <Plug className="h-4 w-4" /> Integrations
-          </TabsTrigger>
-          <TabsTrigger value="security" className="gap-1.5">
-            <ShieldAlert className="h-4 w-4" /> Security
-          </TabsTrigger>
-        </TabsList>
-        <p className="mb-4 mt-2 text-xs text-muted-foreground">
-          <ShieldAlert className="mr-1 inline h-3 w-3 align-[-1px] text-warning-foreground" />
-          Payroll and Integrations hold live payout rates and payment-gateway credentials — double-check before changing them. Leave Policy sets how many classes a teacher may self-cancel each month.
-        </p>
+      <Tabs value={activeTab} onValueChange={changeTab} orientation="vertical" className="lg:grid lg:grid-cols-[13rem_minmax(0,1fr)] lg:items-start lg:gap-8">
+        <div className="mb-5 grid gap-1.5 lg:hidden">
+          <Label htmlFor="settings-section">Section</Label>
+          <Select value={activeTab} onValueChange={changeTab}>
+            <SelectTrigger id="settings-section">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              {SETTINGS_GROUPS.map((group) => (
+                <SelectGroup key={group.label}>
+                  <SelectLabel>{group.label}</SelectLabel>
+                  {group.sections.map((section) => (
+                    <SelectItem key={section.id} value={section.id}>{section.label}</SelectItem>
+                  ))}
+                </SelectGroup>
+              ))}
+            </SelectContent>
+          </Select>
+        </div>
+
+        <div className="hidden lg:sticky lg:top-20 lg:block">
+          <TabsList aria-label="Settings sections" className="flex h-auto w-full flex-col items-stretch gap-0.5 border-0 bg-transparent p-0">
+            {SETTINGS_GROUPS.map((group, index) => (
+              <Fragment key={group.label}>
+                <span aria-hidden className={cn("px-3 pb-1 text-xs font-medium text-muted-foreground", index > 0 && "mt-4")}>{group.label}</span>
+                {group.sections.map(({ id, label, icon: Icon }) => (
+                  <TabsTrigger key={id} value={id} className="justify-start gap-2.5 py-2 hover:bg-accent hover:text-foreground data-[state=active]:bg-accent data-[state=active]:shadow-none">
+                    <Icon aria-hidden className="h-4 w-4 shrink-0" /> {label}
+                  </TabsTrigger>
+                ))}
+              </Fragment>
+            ))}
+          </TabsList>
+        </div>
+
+        <div className="min-w-0 [&>[role=tabpanel]]:mt-0">
+        {SECTION_NOTES[activeTab] && <InlineAlert variant="warning" className="mb-4">{SECTION_NOTES[activeTab]}</InlineAlert>}
 
         <TabsContent value="security">
           <SecuritySettings />
@@ -810,6 +839,7 @@ export default function AdminSettings() {
             </CardContent>
           </Card>
         </TabsContent>
+        </div>
       </Tabs>
     </div>
   );

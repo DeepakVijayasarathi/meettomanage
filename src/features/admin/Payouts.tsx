@@ -38,7 +38,8 @@ import { listAttendance, type ApiSessionAttendance } from "@/api/academicOps";
 import { downloadReportCsv } from "@/api/reports";
 import { PayoutDetailDialog } from "./PayoutDetailDialog";
 import type { TeacherPayout, TeacherPayoutItem } from "@/types";
-import { formatCurrency, formatNumber, getInitials, toCsv } from "@/lib/utils";
+import { cn, formatCurrency, formatNumber, getInitials, toCsv } from "@/lib/utils";
+import { useSession } from "@/state/session";
 import { utcIsoToLocalDateTime } from "@/lib/datetime";
 
 function formatClockTime(isoUtc: string) {
@@ -61,7 +62,15 @@ function downloadCsv(filename: string, csv: string) {
   URL.revokeObjectURL(url);
 }
 
-export default function AdminPayouts() {
+/**
+ * Teacher payouts, shared by the admin portals and the delegated ones (features/subadmin/Payouts).
+ * `delegated` applies the account's own Payouts grants to each action, matching PayoutsController's
+ * [HasPermission] checks, and hides the link to admin-only settings.
+ */
+export default function AdminPayouts({ delegated = false }: { delegated?: boolean }) {
+  const { hasPermission } = useSession();
+  const canEdit = !delegated || !apiEnabled() || hasPermission("Payouts", "Edit");
+  const canApprove = !delegated || !apiEnabled() || hasPermission("Payouts", "Approve");
   const { toast } = useToast();
   const { data: payouts, loading: payoutsLoading, error: payoutsError, reload: reloadPayouts } = useApiData(
     () => listPayouts().then((items) => items.map(toFrontendPayout)),
@@ -309,6 +318,9 @@ export default function AdminPayouts() {
   }
 
   function renderActions(row: TeacherPayout) {
+    // Finalizing needs Approve; reviewing and marking paid need Edit.
+    const allowed = row.status === "pending" && !row.requiresReview ? canApprove : canEdit;
+    if (row.status !== "paid" && !allowed) return <span className="text-xs text-muted-foreground">—</span>;
     if (row.status === "pending" && row.requiresReview) {
       return (
         <Button size="sm" variant="outline" className="text-warning-foreground" onClick={() => openReview(row)}>
@@ -346,19 +358,21 @@ export default function AdminPayouts() {
     <div>
       <PageHeader
         title="Teacher Payouts"
-        description="Monthly payout calculation from each teacher's rate card, and payment history. Rate cards (and the no-show penalty) are configured in Settings & Branding → Payroll."
+        description={`Monthly payout calculation from each teacher's rate card, and payment history.${delegated ? "" : " Rate cards (and the no-show penalty) are configured in Settings & Branding → Payroll."}`}
         actions={
           <div className="flex flex-wrap items-center gap-2">
             <Button size="sm" variant="outline" onClick={handleExport} disabled={exporting}>
               {exporting ? <Loader2 className="h-4 w-4 animate-spin" /> : <Download className="h-4 w-4" />}
               {exporting ? "Exporting…" : "Export CSV"}
             </Button>
-            <Button size="sm" variant="outline" asChild>
-              <Link to="/admin/settings?tab=payroll">
-                <Settings2 className="h-4 w-4" />
-                Configure Rates
-              </Link>
-            </Button>
+            {!delegated && (
+              <Button size="sm" variant="outline" asChild>
+                <Link to="/admin/settings?tab=payroll">
+                  <Settings2 className="h-4 w-4" />
+                  Configure Rates
+                </Link>
+              </Button>
+            )}
           </div>
         }
       />
@@ -445,14 +459,49 @@ export default function AdminPayouts() {
                 </button>
 
                 {expanded && (
-                  <div className="relative border-t border-border">
-                    {/* This breakdown table has 8 columns and is genuinely wider than a phone
-                        screen — Table already makes it horizontally scrollable, but with no
-                        visible cue a user has no reason to think there's more to the right.
-                        A static edge fade (unlike DataTable's scroll-position-aware version)
-                        is enough here since this is a small, per-row nested table rather than
-                        a primary page table. */}
-                    <div className="pointer-events-none absolute inset-y-0 right-0 z-10 w-6 bg-gradient-to-l from-card to-transparent sm:hidden" />
+                  <div className="border-t border-border">
+                    {/* Eight columns don't fit a phone, so each month becomes its own block there. */}
+                    <ul className="divide-y divide-border sm:hidden">
+                      {group.rows.map((row) => (
+                        <li key={row.id} className="px-4 py-3.5">
+                          <div className="flex items-start justify-between gap-3">
+                            <div className="min-w-0">
+                              <p className="text-sm font-semibold text-foreground">{row.month}</p>
+                              <p className="text-xs text-muted-foreground">{row.sessionsCompleted} session{row.sessionsCompleted === 1 ? "" : "s"}</p>
+                            </div>
+                            <p className="tabular text-base font-semibold text-foreground">{formatCurrency(row.finalAmount)}</p>
+                          </div>
+                          <dl className="mt-2.5 grid grid-cols-3 gap-2 text-xs">
+                            <div>
+                              <dt className="text-muted-foreground">Base</dt>
+                              <dd className="tabular mt-0.5 font-medium text-foreground">{formatCurrency(row.baseAmount)}</dd>
+                            </div>
+                            <div>
+                              <dt className="text-muted-foreground">Deductions</dt>
+                              <dd className={cn("tabular mt-0.5 font-medium", row.deductions > 0 ? "text-destructive" : "text-muted-foreground")}>
+                                {row.deductions > 0 ? `-${formatCurrency(row.deductions)}` : "—"}
+                              </dd>
+                            </div>
+                            <div>
+                              <dt className="text-muted-foreground">Waiting</dt>
+                              <dd className={cn("tabular mt-0.5 font-medium", row.waitingAmountAdded > 0 ? "text-success" : "text-muted-foreground")}>
+                                {row.waitingAmountAdded > 0 ? `+${formatCurrency(row.waitingAmountAdded)}` : "—"}
+                              </dd>
+                            </div>
+                          </dl>
+                          <div className="mt-3 flex flex-wrap items-center justify-between gap-2">
+                            {renderStatus(row)}
+                            <div className="flex items-center gap-2">
+                              <Button size="sm" variant="outline" aria-label={`View ${group.teacherName}'s ${row.month} payout`} onClick={() => setDetailPayoutId(row.id)}>
+                                View
+                              </Button>
+                              {renderActions(row)}
+                            </div>
+                          </div>
+                        </li>
+                      ))}
+                    </ul>
+                    <div className="hidden sm:block">
                     <Table>
                       <TableHeader>
                         <TableRow className="bg-muted/30 hover:bg-muted/30">
@@ -505,6 +554,7 @@ export default function AdminPayouts() {
                         ))}
                       </TableBody>
                     </Table>
+                    </div>
                   </div>
                 )}
               </div>
@@ -518,6 +568,8 @@ export default function AdminPayouts() {
           payout={detailPayout}
           onClose={() => setDetailPayoutId(null)}
           onChanged={() => reloadPayouts()}
+          canEditLines={canEdit}
+          canFinalize={canApprove}
           onFinalize={(payout) => setConfirmTarget({ payout, action: "finalize" })}
         />
       )}

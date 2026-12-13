@@ -81,6 +81,8 @@ Use sentence case for labels and headers. Avoid all-caps micro-labels and arbitr
 
 **StatusBadge and Badge.** `StatusBadge` for record states, `Badge` for other tags. Capitalise raw API values (`capitalize`).
 
+**Tabs.** Up to about six, in one row. With more, group them in a side list and use a `Select` on small screens, as Settings does.
+
 **Dialog.** For a short task or confirmation. The title says the action, and the confirm button repeats the verb ("Cancel session", not "OK").
 
 **EmptyState, ErrorState, InlineAlert, Skeleton.** Empty: what would be here and the next step. Error: what failed and a retry. InlineAlert: a problem on an otherwise working page. Skeletons match the shape of what is loading.
@@ -100,7 +102,7 @@ Use sentence case for labels and headers. Avoid all-caps micro-labels and arbitr
 | 1024px (`lg`) | Sidebar fixed; below this it is a drawer |
 | 1280px and up | Full dashboards |
 
-**Do not use `min-[480px]:` or `max-[…]:` classes.** The `short` screen in the Tailwind config is a raw media query, which makes Tailwind drop these variants. It prints a build warning but no error, and the class does nothing. Use `sm:`, `md:` and so on, or a full `[@media(min-width:…)]:` variant.
+**Keep `screens` in the Tailwind config to plain widths.** One raw media query there makes Tailwind drop every `min-[…]` and `max-[…]` class, with only a build warning. Write that kind of query as a variant in the class itself, for example `[@media(orientation:landscape)_and_(max-height:520px)]:`.
 
 ## Motion
 

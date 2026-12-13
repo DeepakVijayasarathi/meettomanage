@@ -823,7 +823,10 @@ export class NativeJitsiApi {
       });
     }
     if (E.LOBBY_USER_LEFT) {
-      conf.on(E.LOBBY_USER_LEFT, (id: string) => this.update({ knocking: this.state.knocking.filter((k) => k.id !== id) }));
+      conf.on(E.LOBBY_USER_LEFT, (id: string) => {
+        this.update({ knocking: this.state.knocking.filter((k) => k.id !== id) });
+        this.emit("knockAnswered", { id });
+      });
     }
     if (E.MEMBERS_ONLY_CHANGED) {
       conf.on(E.MEMBERS_ONLY_CHANGED, (enabled: boolean) => this.update({ membersOnly: Boolean(enabled) }));
@@ -1021,6 +1024,8 @@ export class NativeJitsiApi {
     if (approve) this.conference?.lobbyApproveAccess?.(id);
     else this.conference?.lobbyDenyAccess?.(id);
     this.update({ knocking: this.state.knocking.filter((k) => k.id !== id) });
+    // The page keeps its own waiting-room list; tell it this person has been dealt with.
+    this.emit("knockAnswered", { id, approve });
   }
 
   private startRecording() {

@@ -12,10 +12,8 @@ export default {
       screens: { "2xl": "1400px" },
     },
     extend: {
-      screens: {
-        // A phone held sideways: wide enough for two columns but too short to stack them.
-        short: { raw: "(orientation: landscape) and (max-height: 520px)" },
-      },
+      // Keep `screens` to plain widths: one raw media query here makes Tailwind drop every min-[…]/max-[…]
+      // class. Write such a query as an arbitrary variant (see the sideways-phone layout in JitsiLive.tsx).
       fontFamily: {
         // Driven by --brand-font-sans (default in index.css) so a client's chosen font applies at runtime.
         sans: ["var(--brand-font-sans)", "system-ui", "sans-serif"],

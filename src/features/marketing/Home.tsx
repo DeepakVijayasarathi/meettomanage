@@ -694,7 +694,7 @@ export default function MarketingHome() {
         <div className="mx-auto flex max-w-lg gap-2">
           <Link to="/get-started" className="flex min-h-12 flex-1 items-center justify-center gap-2 rounded-xl bg-[#C2410C] px-4 text-sm font-bold text-white">{c.hero.demo} <ArrowRight className="h-4 w-4 rtl:-scale-x-100" /></Link>
           <Link to="/demo-login" onClick={() => trackMarketingEvent("sales_cta_clicked", "/", "mobile-bar:live-demo")} className="flex min-h-12 flex-1 items-center justify-center gap-1.5 rounded-xl border-2 border-[#EA580C] bg-[#FFF1E6] px-3 text-sm font-extrabold text-[#9A3412]"><CirclePlay className="h-4 w-4" />{lang === "ar" ? "مباشر" : "Live demo"}</Link>
-          <a href="https://wa.me/919344773231" target="_blank" rel="noopener noreferrer" aria-label="Chat with Meet to Manage on WhatsApp" className="flex min-h-12 items-center justify-center gap-2 rounded-xl border border-[#E8C8AD] bg-white px-3 text-sm font-bold text-[#9A3412]" onClick={() => trackMarketingEvent("whatsapp_clicked", "/", "footer:whatsapp")}><MessageSquare className="h-4 w-4" /><span className="hidden min-[420px]:inline">WhatsApp</span></a>
+          <a href="https://wa.me/919344773231" target="_blank" rel="noopener noreferrer" aria-label="Chat with Meet to Manage on WhatsApp" className="flex min-h-12 items-center justify-center gap-2 rounded-xl border border-[#E8C8AD] bg-white px-3 text-sm font-bold text-[#9A3412]" onClick={() => trackMarketingEvent("whatsapp_clicked", "/", "footer:whatsapp")}><MessageSquare className="h-4 w-4" /><span className="hidden min-[480px]:inline">WhatsApp</span></a>
         </div>
       </div>
       {chatReady && (

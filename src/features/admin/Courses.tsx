@@ -23,6 +23,7 @@ import { COURSES } from "@/data/courses";
 import { DEMO_DEPARTMENTS } from "@/data/departments";
 import type { Course } from "@/types";
 import { formatCurrency, formatNumber } from "@/lib/utils";
+import { useSession } from "@/state/session";
 import { CHART_PALETTE } from "@/lib/roles";
 import { apiEnabled, userMessage } from "@/lib/api";
 import { useApiData } from "@/api/hooks";
@@ -57,7 +58,15 @@ const STATUS_VARIANT: Record<Course["status"], "success" | "warning" | "muted"> 
   archived: "muted",
 };
 
-export default function AdminCourses() {
+/**
+ * Courses, shared by the admin portals and the delegated ones (features/subadmin/Courses).
+ * `delegated` applies the account's own CourseBatchManagement grants, matching CoursesController's
+ * [HasPermission] checks; viewing is already gated by the menu.
+ */
+export default function AdminCourses({ delegated = false }: { delegated?: boolean }) {
+  const { hasPermission } = useSession();
+  const canCreate = !delegated || !apiEnabled() || hasPermission("CourseBatchManagement", "Create");
+  const canEdit = !delegated || !apiEnabled() || hasPermission("CourseBatchManagement", "Edit");
   const { toast } = useToast();
   const { data: courses, error: apiError, reload } = useApiData(
     () => listCourses().then((list) => list.map(toFrontendCourse)),
@@ -299,18 +308,19 @@ export default function AdminCourses() {
       {
         key: "actions",
         header: "",
-        render: (row) => (
-          <div className="flex items-center justify-end gap-1">
-            <Button variant="ghost" size="sm" onClick={(e) => { e.stopPropagation(); void openEdit(row); }}>
-              <Pencil className="h-3.5 w-3.5" />
-              Edit
-            </Button>
-          </div>
-        ),
+        render: (row) =>
+          canEdit ? (
+            <div className="flex items-center justify-end gap-1">
+              <Button variant="ghost" size="sm" onClick={(e) => { e.stopPropagation(); void openEdit(row); }}>
+                <Pencil className="h-3.5 w-3.5" />
+                Edit
+              </Button>
+            </div>
+          ) : null,
       },
     ],
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    []
+    [canEdit]
   );
 
   return (
@@ -319,10 +329,12 @@ export default function AdminCourses() {
         title="Courses"
         description="Manage the course catalogue, pricing, duration and enrollment across all departments."
         actions={
-          <Button onClick={openCreate}>
-            <Plus className="h-4 w-4" />
-            Create Course
-          </Button>
+          canCreate ? (
+            <Button onClick={openCreate}>
+              <Plus className="h-4 w-4" />
+              Create Course
+            </Button>
+          ) : undefined
         }
       />
 
@@ -348,7 +360,7 @@ export default function AdminCourses() {
         emptyDescription="Add your first course, or import a batch of courses using the button above."
         error={apiEnabled() ? apiError : null}
         onRetry={reload}
-        onRowClick={openEdit}
+        onRowClick={canEdit ? openEdit : undefined}
         toolbar={
           <BulkImportExportBar
             entityLabel="courses"
@@ -356,6 +368,7 @@ export default function AdminCourses() {
             onImport={bulkImportCourses}
             onExport={exportCourses}
             onImported={reload}
+            canImport={canCreate}
           />
         }
       />

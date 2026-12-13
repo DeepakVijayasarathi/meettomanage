@@ -1857,6 +1857,12 @@ export default function JitsiLive({
       // The waiting room couldn't be switched (on or off) — usually because another person holds the
       // host role in this room right now. Put the chip back so it never says "On" while guests can
       // still walk straight in.
+      // Someone in the waiting room was admitted, denied, or gave up and left: drop them from our list too.
+      api.addListener("knockAnswered", (payload) => {
+        if (!payload?.id) return;
+        knockingRef.current.delete(payload.id);
+        removeWaiting({ knockId: payload.id });
+      });
       api.addListener("lobbyChangeFailed", (payload) => {
         if (payload?.enabled === undefined) return;
         setLobbyEnabled(!payload.enabled);
@@ -2108,6 +2114,11 @@ export default function JitsiLive({
           return;
         }
         setReconnecting(null);
+        if (payload?.error === "conference.connectionError.accessDenied") {
+          // Not a fault: the host said no to this person's knock. Don't send them off to retry a "broken" server.
+          setError("The teacher didn't let you into this class. If you should be in, ask them to admit you, then rejoin.");
+          return;
+        }
         setError(
           `The video call couldn't connect (${payload?.error ?? "unknown error"}). ` +
             "Try rejoining — if this keeps happening, the video server may be down."
@@ -2313,7 +2324,7 @@ export default function JitsiLive({
     >
       <header
         ref={headerRef}
-        className="relative z-50 flex shrink-0 items-center justify-between gap-3 border-b border-call-ink/15 bg-call-surface px-4 py-3 shadow-sm shadow-black/5 short:py-1.5 sm:px-5"
+        className="relative z-50 flex shrink-0 items-center justify-between gap-3 border-b border-call-ink/15 bg-call-surface px-4 py-3 shadow-sm shadow-black/5 [@media(orientation:landscape)_and_(max-height:520px)]:py-1.5 sm:px-5"
       >
         {/* Thin brand-gradient hairline instead of a flat border — ties the header to the
             same violet/amber accent used by the celebrate button and active toggles below,
@@ -2990,7 +3001,7 @@ export default function JitsiLive({
         </div>
       )}
       {mode === "student" && !isRecordingObserver && jitsiReady && engine === "iframe" && !soundHintDismissed && (
-        <div className="mx-3 mt-3 flex shrink-0 items-start short:hidden gap-2.5 rounded-xl border border-call-ink/10 bg-call-surface px-4 py-3 text-xs text-call-ink/70 shadow-sm">
+        <div className="mx-3 mt-3 flex shrink-0 items-start [@media(orientation:landscape)_and_(max-height:520px)]:hidden gap-2.5 rounded-xl border border-call-ink/10 bg-call-surface px-4 py-3 text-xs text-call-ink/70 shadow-sm">
           <Volume2 className="h-4 w-4 shrink-0 translate-y-0.5 text-call-warn" />
           <p className="flex-1">
             <span className="sm:hidden">Can't hear? Tap the video once.</span>
@@ -3063,7 +3074,7 @@ export default function JitsiLive({
         // separate inset, rounded cards with real breathing room between them and the
         // window edge, instead of both stretching edge-to-edge with a flat divider —
         // reads as a deliberately designed workspace rather than a raw video embed.
-        <div className="flex min-h-0 flex-1 flex-col gap-3 p-3 short:flex-row short:gap-2 short:p-2 lg:flex-row">
+        <div className="flex min-h-0 flex-1 flex-col gap-3 p-3 [@media(orientation:landscape)_and_(max-height:520px)]:flex-row [@media(orientation:landscape)_and_(max-height:520px)]:gap-2 [@media(orientation:landscape)_and_(max-height:520px)]:p-2 lg:flex-row">
           {/* min-h-[300px]: this app can't read individual participant video out of the
               cross-origin call iframe (the desktop "Mini Window" works around that by capturing
               this whole card instead — see useMeetingPip). This is the in-app layout side of
@@ -3092,7 +3103,7 @@ export default function JitsiLive({
             ref={floatRef}
             style={boardMaximized && !shareTakesStage && floatPos ? { left: floatPos.x, top: floatPos.y, right: "auto", bottom: "auto" } : undefined}
             className={cn(
-              "relative min-h-[300px] min-w-0 flex-1 overflow-hidden rounded-2xl short:min-h-0 bg-call-bg",
+              "relative min-h-[300px] min-w-0 flex-1 overflow-hidden rounded-2xl [@media(orientation:landscape)_and_(max-height:520px)]:min-h-0 bg-call-bg",
               // Board full-screen covers the whole stage (fixed, z-40), hiding the call. Same
               // element, restyled to a floating tile above it (z-50) — the iframe is never
               // re-parented, so the call doesn't reconnect.
@@ -3109,9 +3120,9 @@ export default function JitsiLive({
                   !shareTakesStage && floatSize === "normal" && "h-[min(46vh,340px)] min-h-[320px] w-[min(90vw,340px)] sm:w-[360px]",
                   !shareTakesStage && floatSize === "large" && "h-[min(64vh,460px)] min-h-[320px] w-[min(94vw,680px)]",
                   // A landscape phone is only ~350px tall: the fixed 320px minimum overflowed it.
-                  !shareTakesStage && "short:bottom-2 short:right-2 short:h-[calc(100dvh-1rem)] short:min-h-0",
-                  !shareTakesStage && floatSize === "normal" && "short:w-[min(55vw,560px)]",
-                  !shareTakesStage && floatSize === "large" && "short:w-[calc(100vw-1rem)]",
+                  !shareTakesStage && "[@media(orientation:landscape)_and_(max-height:520px)]:bottom-2 [@media(orientation:landscape)_and_(max-height:520px)]:right-2 [@media(orientation:landscape)_and_(max-height:520px)]:h-[calc(100dvh-1rem)] [@media(orientation:landscape)_and_(max-height:520px)]:min-h-0",
+                  !shareTakesStage && floatSize === "normal" && "[@media(orientation:landscape)_and_(max-height:520px)]:w-[min(55vw,560px)]",
+                  !shareTakesStage && floatSize === "large" && "[@media(orientation:landscape)_and_(max-height:520px)]:w-[calc(100vw-1rem)]",
                   // Cards/buttons that live inside the tile (celebrate, leaderboard, roster, hints)
                   // are laid out for the big view and would swamp a small tile.
                   "[&_[data-float-hide]]:hidden",
@@ -3427,7 +3438,7 @@ export default function JitsiLive({
             <aside
               style={{ ["--panel-w" as string]: `${panelWidth}px` }}
               className={cn(
-                "flex max-h-[38vh] min-h-0 w-full shrink-0 flex-col overflow-hidden rounded-2xl bg-call-surface short:max-h-none short:w-[min(42vw,340px)] lg:max-h-none lg:w-[var(--panel-w)]",
+                "flex max-h-[38vh] min-h-0 w-full shrink-0 flex-col overflow-hidden rounded-2xl bg-call-surface [@media(orientation:landscape)_and_(max-height:520px)]:max-h-none [@media(orientation:landscape)_and_(max-height:520px)]:w-[min(42vw,340px)] lg:max-h-none lg:w-[var(--panel-w)]",
                 !panelOpen && "hidden"
               )}
             >
