@@ -1,0 +1,156 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Meet to Manage test dashboard</title>
+  <style>
+    :root { font-family: "Segoe UI", system-ui, sans-serif; color: #202622; background: #f3f4ee; }
+    * { box-sizing: border-box; }
+    body { margin: 0; }
+    main { max-width: 1350px; margin: auto; padding: 36px clamp(16px, 4vw, 56px); }
+    header { display: flex; align-items: end; justify-content: space-between; gap: 16px; flex-wrap: wrap; padding-bottom: 24px; }
+    header p { margin: 0 0 7px; color: #496252; font-size: .85rem; font-weight: 650; }
+    h1 { margin: 0; font-size: clamp(1.9rem, 5vw, 3.25rem); letter-spacing: -.055em; line-height: 1.05; }
+    h2 { margin: 0; font-size: 1.15rem; letter-spacing: -.025em; }
+    section { border: 1px solid #dce1d6; border-radius: 16px; background: #fff; padding: 18px; margin-bottom: 16px; }
+    .controls, .section-title { display: flex; align-items: center; flex-wrap: wrap; gap: 10px; }
+    .controls label { margin-right: 2px; font-weight: 650; }
+    .section-title { justify-content: space-between; margin-bottom: 12px; }
+    button, select { min-height: 40px; font: inherit; border-radius: 8px; padding: 8px 13px; border: 1px solid #cad2c8; background: #fff; color: inherit; }
+    button { cursor: pointer; font-weight: 650; }
+    button[type=submit] { background: #23563b; color: #fff; border-color: #23563b; }
+    button:disabled, select:disabled { opacity: .5; cursor: default; }
+    #status { border: 1px solid #d3dacd; border-radius: 20px; padding: 6px 12px; font-weight: 650; }
+    #status[data-state=passed] { color: #23563b; background: #e4f3e9; }
+    #status[data-state=failed] { color: #8b322b; background: #fff0ed; }
+    #status[data-state=running], #status[data-state=stopping] { color: #6d4b09; background: #fff1ce; }
+    #error { color: #8b322b; margin: 12px 0 0; }
+    pre { min-height: 135px; max-height: 320px; overflow: auto; margin: 0; padding: 16px; border-radius: 9px; background: #202923; color: #e1eee4; font: .83rem/1.55 Consolas, monospace; white-space: pre-wrap; overflow-wrap: anywhere; }
+    iframe { width: 100%; height: min(72vh, 760px); border: 1px solid #dce1d6; border-radius: 9px; background: #fff; }
+    a { color: #23563b; font-weight: 650; }
+    :focus-visible { outline: 3px solid #547d63; outline-offset: 3px; }
+  </style>
+</head>
+<body>
+  <main>
+    <header>
+      <div><p>Meet to Manage</p><h1>Test dashboard</h1></div>
+      <span id="status" role="status">Connecting…</span>
+    </header>
+    <section aria-label="Run controls">
+      <form class="controls" id="controls">
+        <label for="suite">Test suite</label>
+        <select id="suite" disabled>
+          <option value="classroom">Classroom journey</option>
+          <option value="operations">Academy operations and classroom</option>
+          <option value="tenants">Tenant isolation</option>
+          <option value="browser">All browser tests</option>
+        </select>
+        <label><input id="headed" type="checkbox" checked disabled> Show test browser</label>
+        <button type="submit" id="start" disabled>Start tests</button>
+        <button type="button" id="stop" disabled>Stop run</button>
+      </form>
+      <p id="error" role="alert" hidden></p>
+    </section>
+    <section aria-labelledby="output-heading">
+      <div class="section-title"><h2 id="output-heading">Run output</h2></div>
+      <pre id="output" tabindex="0">Start a test to see its output here.</pre>
+    </section>
+    <section aria-labelledby="report-heading">
+      <div class="section-title">
+        <h2 id="report-heading">Latest completed report</h2>
+        <div class="controls">
+          <a id="report-link" href="/report/" target="_blank" rel="noopener" hidden>Open report in new tab</a>
+          <a id="pdf-link" href="/report/meet-to-manage-test-results.pdf" download hidden>Download PDF</a>
+        </div>
+      </div>
+      <p id="empty-report">Complete a test run to generate a report.</p>
+      <iframe id="report" title="Playwright test report" hidden></iframe>
+    </section>
+  </main>
+  <script>
+    const byId = (id) => document.getElementById(id);
+    const suite = byId("suite");
+    const headed = byId("headed");
+    const start = byId("start");
+    const stop = byId("stop");
+    const output = byId("output");
+    const error = byId("error");
+    const status = byId("status");
+    const report = byId("report");
+    const statusLabels = { idle: "Ready", running: "Running", reporting: "Saving report…", stopping: "Stopping…", stopped: "Stopped", passed: "Passed", failed: "Failed" };
+    let reportVersion;
+    let busy = false;
+    let lastStatus;
+
+    function updateControls() {
+      const active = ["running", "reporting", "stopping"].includes(lastStatus);
+      start.disabled = suite.disabled = headed.disabled = busy || !lastStatus || active;
+      stop.disabled = busy || lastStatus !== "running";
+    }
+
+    function showError(message) {
+      error.hidden = !message;
+      error.textContent = message;
+    }
+
+    async function refresh() {
+      try {
+        const response = await fetch("/api/status");
+        if (!response.ok) throw new Error("Unable to read test status.");
+        const run = await response.json();
+        lastStatus = run.status;
+        status.dataset.state = run.status;
+        const label = statusLabels[run.status];
+        if (status.textContent !== label) status.textContent = label;
+        const log = run.log || (run.status === "idle" ? "Start a test to see its output here." : "Waiting for test output…");
+        if (output.textContent !== log) {
+          const follow = output.scrollHeight - output.scrollTop - output.clientHeight < 24;
+          output.textContent = log;
+          if (follow) output.scrollTop = output.scrollHeight;
+        }
+        if (run.reportVersion !== reportVersion) {
+          reportVersion = run.reportVersion;
+          report.hidden = byId("report-link").hidden = reportVersion === null;
+          byId("empty-report").hidden = reportVersion !== null;
+          if (reportVersion !== null) report.src = "/report/?run=" + reportVersion;
+        }
+        byId("pdf-link").hidden = !run.pdfAvailable;
+      } catch {
+        lastStatus = undefined;
+        status.textContent = "Disconnected";
+        status.dataset.state = "";
+      } finally {
+        updateControls();
+      }
+    }
+
+    async function send(path) {
+      if (busy) return;
+      busy = true;
+      showError("");
+      updateControls();
+      try {
+        const response = await fetch(path, { method: "POST", headers: { "X-Test-Dashboard": "1" } });
+        if (!response.ok) throw new Error((await response.json()).error);
+        await refresh();
+      } catch (problem) {
+        showError(problem.message);
+      } finally {
+        busy = false;
+        updateControls();
+      }
+    }
+
+    byId("controls").addEventListener("submit", (event) => {
+      event.preventDefault();
+      const params = new URLSearchParams({ suite: suite.value, headed: headed.checked ? "1" : "0" });
+      void send("/api/start?" + params);
+    });
+    stop.addEventListener("click", () => void send("/api/stop"));
+    void refresh();
+    setInterval(refresh, 700);
+  </script>
+</body>
+</html>

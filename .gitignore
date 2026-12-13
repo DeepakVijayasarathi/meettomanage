@@ -13,5 +13,6 @@ dist-ssr
 /output/
 /playwright-report/
 /test-results/
+/.test-dashboard/
 /.s3.mjs
 /qa-report/

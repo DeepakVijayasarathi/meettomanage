@@ -148,7 +148,7 @@ export default function TeacherAttendance() {
     ? completed.flatMap((s) => (apiData.attendanceBySession[s.id] ?? []).filter((r) => r.participantType === "Student"))
     : [];
   const totalPresent = apiEnabled()
-    ? apiStudentRecords.filter((r) => r.status === "Present").length
+    ? apiStudentRecords.filter((r) => r.status !== "Absent").length
     : completed.reduce((sum, s) => sum + (ATTENDANCE_RECORDS[s.id]?.filter((r) => r.present).length ?? s.childIds.length), 0);
   const totalSeats = apiEnabled()
     ? apiStudentRecords.length
@@ -217,7 +217,7 @@ export default function TeacherAttendance() {
         if (apiEnabled()) {
           const records = (apiData.attendanceBySession[row.id] ?? []).filter((r) => r.participantType === "Student");
           if (records.length === 0) return <span className="text-sm text-muted-foreground">—</span>;
-          const present = records.filter((r) => r.status === "Present").length;
+          const present = records.filter((r) => r.status !== "Absent").length;
           const pct = Math.round((present / records.length) * 100);
           return (
             <Badge variant={pct === 100 ? "success" : pct >= 50 ? "warning" : "destructive"}>

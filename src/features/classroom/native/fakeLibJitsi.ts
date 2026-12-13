@@ -81,9 +81,17 @@ export class FakeTrack {
     if (this.stream && "srcObject" in el) el.srcObject = this.stream;
   }
   detach(el: HTMLMediaElement) { this.attached = this.attached.filter((e) => e !== el); }
-  async mute() { this.muted = true; this.conference?.emit(EVENTS.conference.TRACK_MUTE_CHANGED, this); }
-  async unmute() { this.muted = false; this.conference?.emit(EVENTS.conference.TRACK_MUTE_CHANGED, this); }
-  async dispose() { this.stopped = true; }
+  async mute() { this.setMuted(true); }
+  async unmute() { this.setMuted(false); }
+  private setMuted(muted: boolean) {
+    this.muted = muted;
+    this.stream?.getTracks().forEach((track) => { track.enabled = !muted; });
+    this.conference?.emit(EVENTS.conference.TRACK_MUTE_CHANGED, this);
+  }
+  async dispose() {
+    this.stopped = true;
+    this.stream?.getTracks().forEach((track) => track.stop());
+  }
   addEventListener(e: string, h: (...a: any[]) => void) { this.handlers.set(e, [...(this.handlers.get(e) ?? []), h]); }
   removeEventListener(e: string, h: (...a: any[]) => void) { this.handlers.set(e, (this.handlers.get(e) ?? []).filter((x) => x !== h)); }
   fire(e: string, ...a: any[]) { this.handlers.get(e)?.forEach((h) => h(...a)); }

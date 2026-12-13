@@ -11,9 +11,24 @@ export default defineConfig({
   },
   server: {
     port: 5173,
+    // Routes are lazy-loaded, so a cold dev server compiles each on first visit. Under parallel
+    // E2E load that left login, classroom and guest-join pages on "Loading" past the test timeouts.
+    warmup: {
+      clientFiles: [
+        "./src/main.tsx",
+        "./src/App.tsx",
+        "./src/features/auth/Login.tsx",
+        "./src/features/parent/Schedule.tsx",
+        "./src/components/AppShell.tsx",
+        "./src/features/classroom/*.tsx",
+        "./src/features/{teacher,parent,coordinator,admission,management,subadmin,admin}/*.tsx",
+        "./src/features/public/GuestJoin.tsx",
+        "./src/features/public/PersonalRoomGuestJoin.tsx",
+      ],
+    },
     proxy: {
       "^/__api/": {
-        target: "https://api.meettomanage.cloud",
+        target: process.env.E2E_TENANT_API_ORIGIN ?? "https://api.meettomanage.cloud",
         changeOrigin: true,
         ws: true,
         rewrite: (requestPath) => requestPath.slice("/__api".length),

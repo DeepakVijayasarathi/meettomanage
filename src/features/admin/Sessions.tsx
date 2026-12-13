@@ -1,3 +1,4 @@
+import { tenantPath } from "@/lib/tenantPath";
 import { INITIALS_TEXT, initialsStyle } from "@/lib/initialsColor";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { CalendarClock, Link2, Loader2, Plus, Users2, Video } from "lucide-react";
@@ -266,7 +267,7 @@ export default function AdminSessions() {
     try {
       const join = await getJitsiJoin(session.id);
       // The in-app monitor view (StaffLiveClassroom), not a raw Jitsi tab — see its doc comment.
-      window.open(`/staff/live/${join.sessionId}`, "_blank", "noopener");
+      window.open(`${tenantPath()}/staff/live/${join.sessionId}`, "_blank", "noopener");
     } catch (err) {
       notify(false, userMessage(err, "Couldn't join this class."));
     } finally {

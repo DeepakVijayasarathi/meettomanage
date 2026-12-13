@@ -1,3 +1,4 @@
+import { tenantPath } from "@/lib/tenantPath";
 import { useMemo, useState } from "react";
 import { Link2, Loader2, PartyPopper, Plus, RefreshCcw, Trash2, Video } from "lucide-react";
 import { PageHeader } from "@/components/PageHeader";
@@ -299,7 +300,7 @@ export default function CoordinatorCalendar() {
     try {
       const join = await getJitsiJoin(session.id);
       // The in-app monitor view (StaffLiveClassroom), not a raw Jitsi tab — see its doc comment.
-      window.open(`/staff/live/${join.sessionId}`, "_blank", "noopener");
+      window.open(`${tenantPath()}/staff/live/${join.sessionId}`, "_blank", "noopener");
     } catch (err) {
       setJoinError(userMessage(err, "Couldn't join this class."));
     } finally {

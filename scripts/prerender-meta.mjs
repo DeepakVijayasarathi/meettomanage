@@ -176,6 +176,10 @@ function render(shell, page) {
 
 const API = (process.env.PRERENDER_API_URL ?? "https://api.meettomanage.cloud").replace(/\/$/, "");
 
+// A deploy or gateway blip (502/503/504) usually clears within seconds, so back off for ~30s in total
+// before failing the build. Override with PRERENDER_API_ATTEMPTS when needed.
+const API_ATTEMPTS = Math.max(1, Number(process.env.PRERENDER_API_ATTEMPTS) || 6);
+
 async function getJson(url, attempts = 1) {
   let lastError;
   for (let attempt = 1; attempt <= attempts; attempt += 1) {
@@ -187,7 +191,7 @@ async function getJson(url, attempts = 1) {
       lastError = err;
       if (attempt < attempts) {
         console.warn(`prerender-meta: retrying ${url} (${attempt}/${attempts})`);
-        await new Promise((resolve) => setTimeout(resolve, 400 * attempt));
+        await new Promise((resolve) => setTimeout(resolve, 2_000 * attempt));
       }
     }
   }
@@ -232,13 +236,13 @@ function blogProductBridge(post) {
 /** Every published post with its full text, from the API. Missing API data must fail the
  * production build: otherwise published articles silently ship with homepage metadata. */
 async function blogPages() {
-    const posts = (await getJson(`${API}/api/blog`, 3)).filter((p) => typeof p.slug === "string" && /^[a-z0-9-]+$/.test(p.slug));
+    const posts = (await getJson(`${API}/api/blog`, API_ATTEMPTS)).filter((p) => typeof p.slug === "string" && /^[a-z0-9-]+$/.test(p.slug));
     if (posts.length < 10) {
       throw new Error(`expected at least 10 published blog posts, received ${posts.length}`);
     }
     const pages = [];
     const makePage = async (p) => {
-      const content = (await getJson(`${API}/api/blog/${p.slug}`, 3)).content ?? "";
+      const content = (await getJson(`${API}/api/blog/${p.slug}`, API_ATTEMPTS)).content ?? "";
       if (!content.trim()) {
         throw new Error(`published blog post ${p.slug} has no body`);
       }

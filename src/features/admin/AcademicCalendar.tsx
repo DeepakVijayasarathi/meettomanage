@@ -1,3 +1,4 @@
+import { tenantPath } from "@/lib/tenantPath";
 import { useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import { CalendarClock, Loader2, Plus, RefreshCcw, Trash2, Video } from "lucide-react";
@@ -78,7 +79,7 @@ export default function AdminAcademicCalendar() {
     try {
       const join = await getJitsiJoin(session.id);
       // The in-app monitor view (StaffLiveClassroom), not a raw Jitsi tab — see its doc comment.
-      window.open(`/staff/live/${join.sessionId}`, "_blank", "noopener");
+      window.open(`${tenantPath()}/staff/live/${join.sessionId}`, "_blank", "noopener");
     } catch (err) {
       toast({ variant: "error", title: "Couldn't join this class", description: userMessage(err, "Please try again.") });
     } finally {
