@@ -67,8 +67,9 @@ export interface BackupStatus { running: boolean; current: BackupRun | null; run
 export interface BackupLogLine { t: string; level: "info" | "error"; msg: string }
 export interface BackupFile { id: string; name: string; size: number; createdTime: string | null; db: string | null }
 /** Secrets are write-only: the server returns only whether they are set, never their value. */
-export interface BackupConfig { cron: string; enabled: boolean; timeZone: string; keep: number; pgDumpPath: string; driveFolderId: string; driveClientId: string; hasDriveClientSecret: boolean; hasDriveRefreshToken: boolean; driveConfigured: boolean; nextRunUtc: string | null }
-export interface BackupConfigInput { cron: string; enabled: boolean; timeZone: string; keep: number; pgDumpPath: string; driveFolderId: string; driveClientId: string; driveClientSecret?: string; driveRefreshToken?: string }
+export type BackupMode = "time" | "interval";
+export interface BackupConfig { mode: BackupMode; intervalMinutes: number; cron: string; enabled: boolean; timeZone: string; keep: number; pgDumpPath: string; driveFolderId: string; driveClientId: string; hasDriveClientSecret: boolean; hasDriveRefreshToken: boolean; driveConfigured: boolean; nextRunUtc: string | null }
+export interface BackupConfigInput { mode: BackupMode; intervalMinutes: number; cron: string; enabled: boolean; timeZone: string; keep: number; pgDumpPath: string; driveFolderId: string; driveClientId: string; driveClientSecret?: string; driveRefreshToken?: string }
 export const getBackupConfig = (token: string) => platformRequest<BackupConfig>("/backups/config", token);
 export const saveBackupConfig = (token: string, value: BackupConfigInput) => platformRequest<BackupConfig>("/backups/config", token, "PUT", value);
 export const testBackupDrive = (token: string) => platformRequest<{ ok: boolean; folder: string }>("/backups/test-drive", token, "POST");

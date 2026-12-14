@@ -3,9 +3,9 @@ import { CheckCircle2, CloudUpload, Database, Loader2, Play, PlugZap, RefreshCw,
 import PlatformShell, { usePlatformAdmin } from "./PlatformShell";
 import {
   getBackupConfig, getBackupFiles, getBackupRunLog, getBackupStatus, saveBackupConfig, startBackupRun, testBackupDrive,
-  type BackupConfig, type BackupFile, type BackupLogLine, type BackupRun, type BackupStatus,
+  type BackupConfig, type BackupFile, type BackupMode, type BackupLogLine, type BackupRun, type BackupStatus,
 } from "@/api/platform";
-import { ConsoleHeader, Notices, StatCard, inputClass, labelClass, panel, primaryButton, smallButton, td, th, tableHead } from "./saasUi";
+import { ConsoleHeader, Notices, Segmented, StatCard, inputClass, labelClass, panel, primaryButton, smallButton, td, th, tableHead } from "./saasUi";
 
 const fmtDate = (value?: string | null) => value ? new Date(value).toLocaleString() : "—";
 const fmtSize = (bytes?: number | null) => bytes ? (bytes >= 1073741824 ? `${(bytes / 1073741824).toFixed(2)} GB` : `${(bytes / 1048576).toFixed(2)} MB`) : "—";
@@ -15,8 +15,8 @@ const badge: Record<string, string> = {
 };
 const Badge = ({ value }: { value: string }) => <span className={`rounded-full px-2.5 py-0.5 text-xs font-semibold capitalize ${badge[value] ?? "bg-muted text-muted-foreground"}`}>{value}</span>;
 
-type Form = { cron: string; enabled: boolean; timeZone: string; keep: number; pgDumpPath: string; driveFolderId: string; driveClientId: string; driveClientSecret: string; driveRefreshToken: string };
-const toForm = (c: BackupConfig): Form => ({ cron: c.cron, enabled: c.enabled, timeZone: c.timeZone, keep: c.keep, pgDumpPath: c.pgDumpPath, driveFolderId: c.driveFolderId, driveClientId: c.driveClientId, driveClientSecret: "", driveRefreshToken: "" });
+type Form = { mode: BackupMode; intervalMinutes: number; cron: string; enabled: boolean; timeZone: string; keep: number; pgDumpPath: string; driveFolderId: string; driveClientId: string; driveClientSecret: string; driveRefreshToken: string };
+const toForm = (c: BackupConfig): Form => ({ mode: c.mode, intervalMinutes: c.intervalMinutes, cron: c.cron, enabled: c.enabled, timeZone: c.timeZone, keep: c.keep, pgDumpPath: c.pgDumpPath, driveFolderId: c.driveFolderId, driveClientId: c.driveClientId, driveClientSecret: "", driveRefreshToken: "" });
 
 export default function Backups() { return <PlatformShell><BackupsPage /></PlatformShell>; }
 
@@ -65,9 +65,10 @@ function BackupsPage() {
 
   async function save(): Promise<boolean> {
     if (!form) return false;
+    if (form.mode === "interval" && !(Number.isInteger(form.intervalMinutes) && form.intervalMinutes >= 5 && form.intervalMinutes <= 10080)) { setError("Enter a whole number of minutes between 5 and 10080."); return false; }
     setBusy(true); setError(""); setNotice("");
     try {
-      const saved = await saveBackupConfig(token, { ...form, keep: Number(form.keep), driveClientSecret: form.driveClientSecret || undefined, driveRefreshToken: form.driveRefreshToken || undefined });
+      const saved = await saveBackupConfig(token, { ...form, keep: Number(form.keep), intervalMinutes: Number(form.intervalMinutes), driveClientSecret: form.driveClientSecret || undefined, driveRefreshToken: form.driveRefreshToken || undefined });
       setConfig(saved); setForm(toForm(saved)); // secrets never stay in the page after they are submitted
       setNotice(saved.driveConfigured ? "Settings saved. The Google secrets are stored encrypted." : "Settings saved. Add the remaining Google Drive details to finish.");
       return true;
@@ -111,7 +112,7 @@ function BackupsPage() {
       <StatCard label="Last backup" value={last ? <span className="capitalize">{last.status}</span> : "—"} hint={last ? fmtDate(last.startedAt) : loaded ? "No runs yet" : "Loading…"}
         tone={last?.status === "success" ? "text-success" : last ? "text-destructive" : "text-foreground"} icon={last?.status === "success" ? CheckCircle2 : XCircle} />
       <StatCard label="Next scheduled run" value={config ? (config.enabled && config.driveConfigured ? "Scheduled" : "Paused") : "—"}
-        hint={config?.enabled && config.driveConfigured ? `${fmtDate(config.nextRunUtc)} (${config.timeZone})` : "Enable it below once Drive is configured"} icon={Database} />
+        hint={config?.enabled && config.driveConfigured ? (config.mode === "interval" ? `Every ${config.intervalMinutes} min · next ${fmtDate(config.nextRunUtc)}` : `${fmtDate(config.nextRunUtc)} (${config.timeZone})`) : "Enable it below once Drive is configured"} icon={Database} />
       <StatCard label="Databases (last run)" value={last ? last.total : "—"} hint={last ? `${last.ok} succeeded, ${last.failed} failed` : ""} icon={Database} />
       <StatCard label="Files on Drive" value={files.length} hint={`${Object.keys(byDb).length} database(s), ${fmtSize(files.reduce((a, f) => a + (f.size || 0), 0))}`} icon={CloudUpload} />
     </div>
@@ -124,13 +125,18 @@ function BackupsPage() {
       <form className="space-y-6 p-5" autoComplete="off" onSubmit={e => { e.preventDefault(); void save(); }}>
         <div>
           <h3 className="mb-3 text-sm font-semibold">Schedule</h3>
-          <div className="grid gap-4 md:grid-cols-4">
-            <label className={labelClass}>Cron expression<input className={`${inputClass} font-mono`} value={form.cron} maxLength={100} placeholder="30 2 * * *" onChange={e => set("cron", e.target.value)} /></label>
-            <label className={labelClass}>Time zone<input className={inputClass} value={form.timeZone} maxLength={60} placeholder="Asia/Kolkata" onChange={e => set("timeZone", e.target.value)} /></label>
+          <Segmented label="Schedule type" value={form.mode} onChange={mode => set("mode", mode)} options={[{ id: "time", label: "Time based" }, { id: "interval", label: "Interval based" }]} />
+          <div className="mt-4 grid gap-4 md:grid-cols-4">
+            {form.mode === "time" ? <>
+              <label className={labelClass}>Cron expression<input className={`${inputClass} font-mono`} value={form.cron} maxLength={100} placeholder="30 2 * * *" onChange={e => set("cron", e.target.value)} /></label>
+              <label className={labelClass}>Time zone<input className={inputClass} value={form.timeZone} maxLength={60} placeholder="Asia/Kolkata" onChange={e => set("timeZone", e.target.value)} /></label>
+            </> : <label className={labelClass}>Duration (minutes)<input className={inputClass} type="number" min={5} max={10080} step={1} value={form.intervalMinutes || ""} placeholder="30" onChange={e => set("intervalMinutes", e.target.value === "" ? 0 : Number(e.target.value))} /></label>}
             <label className={labelClass}>Backups to keep per database<input className={inputClass} type="number" min={1} max={30} value={form.keep} onChange={e => set("keep", Number(e.target.value))} /></label>
             <label className="flex items-end gap-2 pb-2 text-sm font-medium"><input type="checkbox" checked={form.enabled} onChange={e => set("enabled", e.target.checked)} />Scheduled backups enabled</label>
           </div>
-          <p className="mt-2 text-xs text-muted-foreground">Cron is minute hour day month weekday in the chosen time zone. <code>30 2 * * *</code> = every day at 02:30. Older backups beyond the number to keep are deleted from Drive after each successful upload.</p>
+          <p className="mt-2 text-xs text-muted-foreground">{form.mode === "time"
+            ? <>Cron is minute hour day month weekday in the chosen time zone. <code>30 2 * * *</code> = every day at 02:30.</>
+            : <>A backup runs every <b>{form.intervalMinutes || "N"}</b> minutes, counted from the last backup (or from when you save this). Minimum 5, maximum 10080 (7 days).</>} Older backups beyond the number to keep are deleted from Drive after each successful upload.</p>
         </div>
         <div>
           <h3 className="mb-3 text-sm font-semibold">Google Drive</h3>
