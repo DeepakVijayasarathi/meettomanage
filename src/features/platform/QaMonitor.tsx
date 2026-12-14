@@ -2,7 +2,7 @@ import { Fragment, useCallback, useEffect, useMemo, useState } from "react";
 import PlatformShell, { usePlatformAdmin } from "./PlatformShell";
 import { saasPlatform, type TestLevel, type TestRunDetail, type TestRunSummary, type TestSuiteResult } from "@/api/saas";
 import { formatDuration, passRate } from "./testRunMetrics";
-import { ConsoleHeader, Notices, Pill, StatStrip, panel, smallButton, td, th, useLoader } from "./saasUi";
+import { ConsoleHeader, Notices, Pill, StatStrip, panel, primaryButton, smallButton, td, th, useLoader } from "./saasUi";
 
 const LEVELS: { id: TestLevel; label: string; question: string; description: string; command: string }[] = [
   { id: "smoke", label: "Smoke", question: "Is it alive?", command: "--only live --level smoke",
@@ -29,6 +29,9 @@ function QaMonitorPage() {
   const [detailError, setDetailError] = useState("");
   const [open, setOpen] = useState<string | null>(null);
   const [failingOnly, setFailingOnly] = useState(false);
+  const [running, setRunning] = useState(false);
+  const [runError, setRunError] = useState("");
+  const [notice, setNotice] = useState("");
 
   // The run shown for a level is the newest run that actually contains that level.
   const latestFor = useMemo(() => {
@@ -55,12 +58,22 @@ function QaMonitorPage() {
     .map(r => { const t = r.levels?.[level] ?? r.totals; return { id: r.id, at: r.createdAtUtc, rate: passRate(t.passed, t.total), failed: t.failed }; }), [runs.data, level]);
   const meta = LEVELS.find(l => l.id === level)!;
 
+  const runSmoke = async () => {
+    setRunning(true); setRunError(""); setNotice("");
+    try {
+      const run = await saasPlatform.runSmoke(token);
+      setNotice(run.totals.failed > 0 ? `Smoke finished: ${run.totals.failed} of ${run.totals.total} checks failed.` : `Smoke finished: all ${run.totals.passed} checks passed.`);
+      await runs.reload();
+    } catch (err) { setRunError(err instanceof Error ? err.message : "The smoke run could not be completed."); }
+    finally { setRunning(false); }
+  };
+
   return <div className="space-y-6">
     <ConsoleHeader
       title="QA Monitor"
       description="The three levels of UI quality assurance, run with Playwright against the live site: Smoke, Regression and UAT. Every test case is listed with its latest result."
       actions={<button className={smallButton} onClick={() => void runs.reload()}>Refresh</button>} />
-    <Notices error={runs.error || detailError} notice="" />
+    <Notices error={runs.error || detailError || runError} notice={notice} />
 
     <section className="grid gap-3 sm:grid-cols-3" role="tablist" aria-label="QA level">
       {LEVELS.map(l => {
@@ -83,7 +96,11 @@ function QaMonitorPage() {
     <section className={`${panel} p-4 sm:px-6`}>
       <h2 className="text-sm font-semibold">{meta.label} — {meta.question}</h2>
       <p className="mt-1 text-sm text-muted-foreground">{meta.description}</p>
-      <p className="mt-2 text-xs text-muted-foreground">Run it: <code className="rounded bg-muted px-1.5 py-0.5">node scripts/qa-run.mjs {meta.command} --submit</code></p>
+      {level === "smoke" && <div className="mt-3 flex flex-wrap items-center gap-3">
+        <button className={primaryButton} disabled={running} onClick={() => void runSmoke()}>{running ? "Running smoke…" : "Run smoke now"}</button>
+        <span className="text-xs text-muted-foreground">Checks the API, access protection and public pages from the server in a few seconds, with no sign-in and no data changes.</span>
+      </div>}
+      <p className="mt-3 text-xs text-muted-foreground">{level === "smoke" ? "Full browser run, including the signed-in admin dashboard:" : "This level drives a real browser, so run it from the command line:"} <code className="rounded bg-muted px-1.5 py-0.5">node scripts/qa-run.mjs {meta.command} --submit</code></p>
     </section>
 
     {runs.loaded && !current && <section className={`${panel} p-8 text-center text-sm text-muted-foreground`}>

@@ -73,4 +73,39 @@ describe("platform QA monitor", () => {
     expect(await screen.findByText(/No Smoke run has been submitted yet/)).toBeInTheDocument();
     expect(screen.getByText(/--only live --level smoke/)).toBeInTheDocument();
   });
+
+  it("runs smoke from one button, then shows the new result", async () => {
+    let submitted = false;
+    const fresh: TestRunSummary = { ...summary, id: "run-2", levels: { smoke: { total: 12, passed: 12, failed: 0, skipped: 0, durationMs: 2_000 } } };
+    const calls: string[] = [];
+    vi.spyOn(globalThis, "fetch").mockImplementation(async (input, init) => {
+      const url = String(input);
+      calls.push(`${init?.method ?? "GET"} ${url}`);
+      if (url.endsWith("/api/platform/test-runs/smoke")) { submitted = true; return json({ ...detail, id: "run-2", totals: { total: 12, passed: 12, failed: 0, skipped: 0, durationMs: 2_000 } }); }
+      if (url.includes("/api/platform/test-runs/run-")) return json(detail);
+      if (url.includes("/api/platform/test-runs")) return json(submitted ? [fresh] : []);
+      return json([]);
+    });
+    const user = userEvent.setup();
+    render(<MemoryRouter><QaMonitor /></MemoryRouter>);
+
+    await user.click(await screen.findByRole("button", { name: "Run smoke now" }));
+    expect(await screen.findByText("Smoke finished: all 12 checks passed.")).toBeInTheDocument();
+    expect(calls.some(c => c.startsWith("POST ") && c.endsWith("/api/platform/test-runs/smoke"))).toBe(true);
+    expect(await screen.findByText("12/12")).toBeInTheDocument();
+  });
+
+  it("offers the one-button run only on smoke, and shows server errors", async () => {
+    vi.spyOn(globalThis, "fetch").mockImplementation(async (_input, init) =>
+      init?.method === "POST" ? new Response(JSON.stringify({ detail: "A smoke run is already in progress." }), { status: 409 }) : json([]));
+    const user = userEvent.setup();
+    render(<MemoryRouter><QaMonitor /></MemoryRouter>);
+
+    await user.click(await screen.findByRole("button", { name: "Run smoke now" }));
+    expect(await screen.findByRole("alert")).toHaveTextContent("already in progress");
+
+    await user.click((await screen.findAllByRole("tab"))[1]);
+    expect(screen.queryByRole("button", { name: "Run smoke now" })).not.toBeInTheDocument();
+    expect(screen.getByText(/drives a real browser/)).toBeInTheDocument();
+  });
 });

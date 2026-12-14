@@ -117,6 +117,8 @@ export const saasPlatform = {
   },
   testRuns: (token: string) => platformRequest<TestRunSummary[]>("/test-runs", token),
   testRun: (token: string, id: string) => platformRequest<TestRunDetail>(`/test-runs/${id}`, token),
+  /** Runs the server-side smoke checks (API + public pages) and stores the result as a run. */
+  runSmoke: (token: string) => platformRequest<TestRunDetail>("/test-runs/smoke", token, "POST"),
   templates: (token: string) => platformRequest<EmailTemplateRow[]>("/email-templates", token),
   saveTemplate: (token: string, key: string, body: { subject: string; body: string; isActive: boolean }) =>
     platformRequest<void>(`/email-templates/${key}`, token, "PUT", body),
