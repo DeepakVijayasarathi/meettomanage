@@ -61,6 +61,7 @@ import { listPayoutRates, savePayoutRate, type ApiPayoutRate } from "@/api/payou
 import { listLeaveAllowances, saveLeaveAllowance, type ApiLeaveAllowance } from "@/api/academicOps";
 import { listTeacherOptions } from "@/api/batches";
 import { TENANT_AI_SETTING_KEY } from "@/lib/tenantAi";
+import { ACADEMY_CURRENCIES, ACADEMY_CURRENCY_KEY, currencySymbol, normalizeCurrency, setAcademyCurrency } from "@/lib/currency";
 
 const SWATCHES = CHART_PALETTE;
 
@@ -80,6 +81,8 @@ const SETTING_META: Record<string, { category: SettingCategory; isPublic?: boole
   "org.supportEmail": { category: "General", isPublic: true, fallback: "support@meettomanage.cloud" },
   "org.supportPhone": { category: "General", fallback: "+91 98200 00000" },
   "org.timezone": { category: "General", fallback: "Asia/Kolkata (GMT +5:30)" },
+  // Public: the app reads it before login so every price renders in the right currency.
+  [ACADEMY_CURRENCY_KEY]: { category: "General", isPublic: true, fallback: "INR" },
   // Printed on every generated invoice PDF (Admin Billing → Download PDF) — these were
   // fixed constants in the PDF generator until now; editing them here changes every
   // invoice generated from here on, with no code change or redeploy needed. No fallback
@@ -263,6 +266,7 @@ export default function AdminSettings() {
           isPublic: meta.isPublic ?? false,
         }));
         await updateSettings(items);
+        setAcademyCurrency(values[ACADEMY_CURRENCY_KEY]);
         window.dispatchEvent(new CustomEvent("m2m:tenant-ai-changed", { detail: values[TENANT_AI_SETTING_KEY] !== "false" }));
       } catch (err) {
         const message = userMessage(err, "Could not save settings.");
@@ -396,9 +400,27 @@ export default function AdminSettings() {
                 <Label htmlFor="org-phone">Support phone</Label>
                 <Input placeholder="Enter support phone" id="org-phone" value={values["org.supportPhone"]} onChange={(e) => setValue("org.supportPhone", e.target.value)} />
               </div>
-              <div className="grid gap-1.5 sm:col-span-2">
+              <div className="grid gap-1.5">
                 <Label htmlFor="org-timezone">Timezone</Label>
                 <Input placeholder="Enter timezone" id="org-timezone" value={values["org.timezone"]} onChange={(e) => setValue("org.timezone", e.target.value)} />
+              </div>
+              <div className="grid gap-1.5">
+                <Label htmlFor="org-currency">Currency</Label>
+                <Select value={normalizeCurrency(values[ACADEMY_CURRENCY_KEY])} onValueChange={(v) => setValue(ACADEMY_CURRENCY_KEY, v)}>
+                  <SelectTrigger id="org-currency">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {ACADEMY_CURRENCIES.map((c) => (
+                      <SelectItem key={c.code} value={c.code}>
+                        {c.label}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+                <p className="text-xs text-muted-foreground">
+                  Fees, invoices, payouts and reports all use this. It applies to new invoices only; invoices already issued keep their own currency. Make sure your payment gateway accepts it before switching to USD.
+                </p>
               </div>
             </CardContent>
           </Card>
@@ -1366,7 +1388,7 @@ function PayoutRatesManager() {
                   </Select>
                 </div>
                 <div className="grid gap-1.5">
-                  <Label htmlFor="rate-per-minute">Rate per minute (₹)</Label>
+                  <Label htmlFor="rate-per-minute">Rate per minute ({currencySymbol()})</Label>
                   <Input placeholder="Enter rate per minute"
                     id="rate-per-minute"
                     type="number"

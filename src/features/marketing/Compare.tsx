@@ -1,9 +1,10 @@
-import { Fragment } from "react";
+import { Fragment, useMemo } from "react";
 import { Link } from "react-router-dom";
 import { ArrowRight, Check, X } from "lucide-react";
 import { useApiData } from "@/api/hooks";
 import { saasPublic } from "@/api/saas";
 import { academyPricing } from "@/lib/academyPricing";
+import { detectMarketCurrency, formatMarketPrice, inrPriceIn, planPrice } from "@/lib/region";
 import { PageShell } from "./PageShell";
 import { WalkthroughCta } from "./WalkthroughCta";
 import { cn } from "@/lib/utils";
@@ -96,12 +97,13 @@ function CheckCell({ value }: { value: string | boolean | null | undefined }) {
 
 export default function Compare() {
   const { data: catalogue } = useApiData(saasPublic.plans, []);
+  const currency = useMemo(detectMarketCurrency, []);
   function planRate(code: keyof typeof academyPricing) {
     const live = catalogue.find((plan) => plan.code === code);
-    const monthly = live?.prices.find((price) => price.currency === "INR" && price.billingInterval === "Month");
+    const monthly = live ? planPrice(live, "Month", currency) : undefined;
     return {
       name: live?.name ?? academyPricing[code].name,
-      price: `₹${(monthly?.amount ?? academyPricing[code].monthlyINR).toLocaleString("en-IN")}/mo`,
+      price: `${formatMarketPrice(monthly?.amount ?? inrPriceIn(academyPricing[code].monthlyINR, currency), currency)}/mo`,
     };
   }
   const basic = planRate("basic");
@@ -129,7 +131,7 @@ export default function Compare() {
             {[
               {
                 name: "Free",
-                price: "₹0/mo",
+                price: `${formatMarketPrice(0, currency)}/mo`,
                 cta: "Create free account",
                 ctaTo: "/signup?plan=free",
                 badge: "Free forever",
@@ -233,10 +235,10 @@ export default function Compare() {
           <p className="mt-3 text-[15px] leading-relaxed text-[#57534E]">Grow without jumping a whole plan. Ask us on WhatsApp and we'll add any of these to your account.</p>
           <div className="mt-6 grid gap-3 sm:grid-cols-2">
             {[
-              { name: "50 more students", price: "₹399 / month" },
-              { name: "50 GB more storage", price: "₹299 / month" },
-              { name: "Keep recordings 180 days", price: "₹499 / month" },
-              { name: "Custom domain on Pro", price: "₹499 / month" },
+              { name: "50 more students", price: `${formatMarketPrice(inrPriceIn(399, currency), currency)} / month` },
+              { name: "50 GB more storage", price: `${formatMarketPrice(inrPriceIn(299, currency), currency)} / month` },
+              { name: "Keep recordings 180 days", price: `${formatMarketPrice(inrPriceIn(499, currency), currency)} / month` },
+              { name: "Custom domain on Pro", price: `${formatMarketPrice(inrPriceIn(499, currency), currency)} / month` },
               { name: "WhatsApp messages", price: "Prepaid credit" },
             ].map((addon) => (
               <div key={addon.name} className="flex items-center justify-between rounded-xl border border-[#E5DDD1] bg-[#FFFBF7] p-4">

@@ -19,6 +19,7 @@
 import { useSyncExternalStore } from "react";
 import { apiEnabled } from "@/lib/api";
 import { getPublicSettings, toSettingsMap } from "@/api/settings";
+import { ACADEMY_CURRENCY_KEY, setAcademyCurrency } from "@/lib/currency";
 import { hexToHslTriple } from "@/lib/utils";
 
 export const BRAND_NAME: string = (import.meta.env.VITE_BRAND_NAME as string | undefined) ?? "Meet to Manage";
@@ -139,6 +140,7 @@ export function applyBranding() {
 
 /** Clears a signed-out tenant's identity so it never leaks into the next login. */
 export function resetBranding() {
+  setAcademyCurrency("INR");
   setBrand({ ...DEFAULT_BRAND });
 }
 
@@ -150,6 +152,7 @@ export async function loadBrandingFromApi(): Promise<void> {
   if (!apiEnabled()) return;
   try {
     const map = toSettingsMap(await getPublicSettings());
+    setAcademyCurrency(map[ACADEMY_CURRENCY_KEY]);
     const primaryHex = map["brand.primaryColor"];
     const accentHex = map["brand.accentColor"];
     setBrand({

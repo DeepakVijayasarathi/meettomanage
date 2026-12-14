@@ -41,6 +41,7 @@ import { listCourseOptions, type ApiCourseOption } from "@/api/courses";
 import { listStudents, type StudentRow } from "@/api/users";
 import { formatCurrency, formatDate } from "@/lib/utils";
 import { BulkImportExportBar } from "@/components/BulkImportExportBar";
+import { currencySymbol } from "@/lib/currency";
 
 const BILLING_TYPES: { value: ApiBillingType; label: string }[] = [
   { value: "Subscription", label: "Subscription (recurring)" },
@@ -612,7 +613,7 @@ export default function AdminPackages({ delegated = false }: { delegated?: boole
 
             <div className="grid grid-cols-2 gap-3">
               <div className="grid gap-1.5">
-                <Label htmlFor="plan-price">Price (₹) <span className="text-destructive">*</span></Label>
+                <Label htmlFor="plan-price">Price ({currencySymbol()}) <span className="text-destructive">*</span></Label>
                 <Input
                   id="plan-price"
                   type="number"

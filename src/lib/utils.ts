@@ -1,6 +1,7 @@
 import { clsx, type ClassValue } from "clsx";
 import { extendTailwindMerge } from "tailwind-merge";
 import { getUserTimeZone } from "@/lib/datetime";
+import { currencyLocale, currencySymbol, getAcademyCurrency } from "@/lib/currency";
 
 // Teach tailwind-merge the tokens tailwind.config.ts adds. Without this, `text-2xs` reads as a text
 // colour (and is dropped next to `text-muted-foreground`), and custom shadows never override each other.
@@ -17,11 +18,14 @@ export function cn(...inputs: ClassValue[]) {
   return twMerge(clsx(inputs));
 }
 
-export function formatCurrency(value: number, currency = "INR") {
-  return new Intl.NumberFormat("en-IN", {
+/** Formats money in the academy's currency unless a specific one (e.g. an invoice's own) is passed. */
+export function formatCurrency(value: number, currency: string = getAcademyCurrency()) {
+  const isInr = currency.toUpperCase() === "INR";
+  return new Intl.NumberFormat(currencyLocale(currency), {
     style: "currency",
     currency,
-    maximumFractionDigits: 0,
+    // Rupee amounts are shown whole as before; dollars keep cents when there are any ($12.50, not $13).
+    maximumFractionDigits: isInr || Number.isInteger(value) ? 0 : 2,
   }).format(value);
 }
 
@@ -43,7 +47,7 @@ export function formatCurrencyAxisTick(value: number) {
   const thousands = value / 1000;
   const rounded = Math.round(thousands);
   const label = Math.abs(thousands - rounded) < 0.05 ? String(rounded) : thousands.toFixed(1);
-  return `₹${label}k`;
+  return `${currencySymbol()}${label}k`;
 }
 
 function formatDateWithZone(date: Date, pattern: "short" | "long" | "time" | "datetime", timeZone: string) {

@@ -1,3 +1,4 @@
+import { formatCurrency } from "@/lib/utils";
 import { apiFetch } from "@/lib/api";
 import type { ApiInvoice } from "@/api/billing";
 
@@ -44,6 +45,6 @@ export const applyDiscountToMyInvoice = (invoiceId: string, code: string) =>
 /** "10% off" or "₹500 off". */
 export function describeDiscount(c: Pick<ApiDiscountCode, "percentOff" | "amountOff">): string {
   if (c.percentOff != null) return `${Number(c.percentOff)}% off`;
-  if (c.amountOff != null) return `₹${Number(c.amountOff).toLocaleString("en-IN")} off`;
+  if (c.amountOff != null) return `${formatCurrency(Number(c.amountOff))} off`;
   return "—";
 }

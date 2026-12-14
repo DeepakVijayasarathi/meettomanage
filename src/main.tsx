@@ -3,6 +3,7 @@ import { createRoot } from "react-dom/client";
 import App from "@/App";
 import { SessionProvider } from "@/state/session";
 import { ErrorBoundary, RELOAD_GUARD_KEY } from "@/components/ErrorBoundary";
+import { CurrencyBoundary } from "@/components/CurrencyBoundary";
 import { applyBranding, loadBrandingFromApi } from "@/lib/branding";
 import { loadSeoSettingsFromApi } from "@/lib/seoSettings";
 import { applyInitialTheme } from "@/lib/theme";
@@ -52,7 +53,9 @@ try {
     <ErrorBoundary>
       <SessionProvider>
         <HelmetProvider>
-          <App />
+          <CurrencyBoundary>
+            <App />
+          </CurrencyBoundary>
         </HelmetProvider>
       </SessionProvider>
     </ErrorBoundary>

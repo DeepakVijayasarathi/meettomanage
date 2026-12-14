@@ -14,6 +14,7 @@ import { addPayoutItem, adjustPayoutItem, getPayoutHistory, type ApiPayoutChange
 import type { TeacherPayout, TeacherPayoutItem } from "@/types";
 import { formatCurrency, formatDate, formatTimeLabel } from "@/lib/utils";
 import { utcIsoToLocalDateTime } from "@/lib/datetime";
+import { currencySymbol } from "@/lib/currency";
 
 const TYPE_LABELS: Record<string, string> = {
   SessionEarning: "Class",
@@ -176,7 +177,7 @@ export function PayoutDetailDialog({
         {editingId === item.id && (
           <div className="mt-3 grid gap-3 rounded-lg bg-muted/30 p-3 sm:grid-cols-[130px_1fr_auto] sm:items-end">
             <div className="grid gap-1.5">
-              <Label htmlFor={`edit-amount-${item.id}`}>New amount (₹)</Label>
+              <Label htmlFor={`edit-amount-${item.id}`}>New amount ({currencySymbol()})</Label>
               <Input placeholder="Enter new amount" id={`edit-amount-${item.id}`} type="number" value={editAmount} onChange={(e) => setEditAmount(e.target.value)} />
             </div>
             <div className="grid gap-1.5">
@@ -319,7 +320,7 @@ export function PayoutDetailDialog({
                   </Select>
                 </div>
                 <div className="grid gap-1.5">
-                  <Label htmlFor="add-amount">Amount (₹)</Label>
+                  <Label htmlFor="add-amount">Amount ({currencySymbol()})</Label>
                   <Input placeholder="Enter amount" id="add-amount" type="number" min={0} value={addAmount} onChange={(e) => setAddAmount(e.target.value)} />
                 </div>
                 <div className="grid gap-1.5">

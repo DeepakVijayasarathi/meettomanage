@@ -24,7 +24,7 @@ import {
 } from "@/components/ui/dialog";
 import { Separator } from "@/components/ui/separator";
 import { CHART_PALETTE } from "@/lib/roles";
-import { formatDate, getInitials } from "@/lib/utils";
+import { formatCurrency, formatDate, getInitials } from "@/lib/utils";
 import { displayEmail } from "@/lib/parentLogin";
 import { apiEnabled, userMessage } from "@/lib/api";
 import { useSession } from "@/state/session";
@@ -391,7 +391,7 @@ export default function AdmissionLeads() {
                     <div className="mb-2 flex items-center justify-between">
                       <p className="text-xs font-medium text-muted-foreground">Demo history</p>
                       <p className="text-xs font-semibold text-foreground">
-                        {history.totalDemos} demo{history.totalDemos === 1 ? "" : "s"} · {history.enrolledCount} enrolled · ₹{history.totalPayable} payable
+                        {history.totalDemos} demo{history.totalDemos === 1 ? "" : "s"} · {history.enrolledCount} enrolled · {formatCurrency(history.totalPayable)} payable
                       </p>
                     </div>
                     <div className="flex max-h-36 flex-col gap-1.5 overflow-y-auto">
@@ -404,7 +404,7 @@ export default function AdmissionLeads() {
                               · {b.scheduledStartAtUtc ? formatDate(b.scheduledStartAtUtc.slice(0, 10)) : "—"} · {b.teacherName ?? "—"}
                             </span>
                           </span>
-                          <span className="shrink-0 text-xs font-semibold text-foreground">₹{b.payableAmount}</span>
+                          <span className="shrink-0 text-xs font-semibold text-foreground">{formatCurrency(b.payableAmount)}</span>
                         </div>
                       ))}
                     </div>

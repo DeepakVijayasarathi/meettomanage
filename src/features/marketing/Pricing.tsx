@@ -10,7 +10,7 @@ import { useLightBrandScope } from "@/lib/theme";
 import { useLang } from "@/lib/i18n";
 import { trackMarketingEvent } from "@/lib/analytics";
 import { cn } from "@/lib/utils";
-import { detectMarketCurrency, formatMarketPrice, planPrice } from "@/lib/region";
+import { detectMarketCurrency, formatMarketPrice, localizeInrText, planPrice } from "@/lib/region";
 import { MarketingHero } from "./MarketingHero";
 import { MarketingFooter } from "./MarketingFooter";
 import { MarketingNav } from "./MarketingNav";
@@ -527,8 +527,8 @@ export default function Pricing() {
             </div>
             <div className="rounded-2xl border border-[#F2C7A7] bg-white/90 p-5 text-[#4A2718] shadow-sm sm:p-6">
               <p className="text-xs font-bold uppercase tracking-[0.1em] text-[#C2410C]">Founding annual price</p>
-              <p className="font-display mt-2 text-4xl font-extrabold">₹24,999</p>
-              <p className="text-sm text-[#5B6472]">for the first year · plus GST</p>
+              <p className="font-display mt-2 text-4xl font-extrabold">{localizeInrText("₹24,999", currency)}</p>
+              <p className="text-sm text-[#5B6472]">for the first year · {currency === "INR" ? "plus GST" : "plus applicable taxes"}</p>
               <p className="mt-4 text-xs leading-5 text-[#5B6472]">Subject to onboarding fit and the published founding-customer agreement. Renewal price is confirmed in writing before purchase.</p>
               <Link
                 to="/get-started?plan=founding-500&cycle=Year&intent=migration&from=pricing-founding"
@@ -608,7 +608,7 @@ export default function Pricing() {
             <p className="flex items-center gap-2 text-xs font-bold uppercase tracking-[0.08em] text-[#C2410C] rtl:tracking-normal"><Building2 className="h-4 w-4" />{t.own.eyebrow}</p>
             <h2 className="font-display mt-2 text-2xl font-extrabold tracking-[-0.02em] rtl:tracking-normal sm:text-3xl">{t.own.name}</h2>
             <p className="mt-3 max-w-xl text-sm leading-relaxed text-[#6B4A3A]">{t.own.description}</p>
-            <p className="mt-4 text-sm"><span className="font-display text-xl font-extrabold">{t.own.price}</span> <span className="text-[#7C5A49]">· {t.own.note}</span></p>
+            <p className="mt-4 text-sm"><span className="font-display text-xl font-extrabold">{localizeInrText(t.own.price, currency)}</span> <span className="text-[#7C5A49]">· {t.own.note}</span></p>
           </div>
           <div className="flex flex-col gap-5">
             <ul className="grid gap-2.5 sm:grid-cols-2 lg:grid-cols-1">
@@ -641,7 +641,7 @@ export default function Pricing() {
             {t.addons.items.map((a) => (
               <li key={a.name} className="rounded-2xl bg-white p-4 ring-1 ring-[#EFE3D7]">
                 <p className="text-sm font-semibold text-[#4A2718]">{a.name}</p>
-                <p className="mt-1 text-sm text-[#C2410C]">{a.price}</p>
+                <p className="mt-1 text-sm text-[#C2410C]">{localizeInrText(a.price, currency)}</p>
               </li>
             ))}
           </ul>

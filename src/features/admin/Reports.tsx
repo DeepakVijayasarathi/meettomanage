@@ -17,6 +17,7 @@ import { ATTENDANCE_TREND, ENROLLMENT_FUNNEL, REVENUE_TREND, TEACHER_UTILIZATION
 import { CHART_PALETTE } from "@/lib/roles";
 import { useTenantAiEnabled } from "@/lib/tenantAi";
 import { formatPercent, toCsv } from "@/lib/utils";
+import { currencySymbol } from "@/lib/currency";
 
 type ReportType = "attendance" | "revenue" | "performance" | "conversion";
 type ViewType = "bar" | "line" | "table";
@@ -33,7 +34,7 @@ interface ReportSources { attendance: { week: string; attendance: number }[]; re
 
 function reportRows(type: ReportType, sources: ReportSources): { columns: string[]; rows: (string | number)[][] } {
   if (type === "attendance") return { columns: ["Week", "Attendance %"], rows: sources.attendance.map((item) => [item.week, item.attendance]) };
-  if (type === "revenue") return { columns: ["Month", "Revenue (₹)"], rows: sources.revenueTrend.map((item) => [item.month, item.revenue]) };
+  if (type === "revenue") return { columns: ["Month", `Revenue (${currencySymbol()})`], rows: sources.revenueTrend.map((item) => [item.month, item.revenue]) };
   if (type === "performance") return { columns: ["Teacher", "Attendance %"], rows: sources.utilization.map((item) => [item.teacher, item.utilization]) };
   return { columns: ["Stage", "Count"], rows: sources.funnel.map((item) => [item.stage, item.value]) };
 }

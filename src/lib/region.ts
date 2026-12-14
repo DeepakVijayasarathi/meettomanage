@@ -29,6 +29,23 @@ export function planPrice(plan: PublicPlan, interval: BillingInterval, currency:
   return undefined;
 }
 
+/** A rupee list price in the visitor's currency: unchanged for INR, converted at the same rate as plan prices for USD. */
+export function inrPriceIn(inr: number, currency: MarketCurrency): number {
+  return currency === "USD" ? Math.round(inr / INR_PER_USD) : inr;
+}
+
+/**
+ * Rewrites rupee amounts inside fixed marketing copy ("₹399 / month", "₹1.5 lakh") into the visitor's
+ * currency. INR text passes through untouched.
+ */
+export function localizeInrText(text: string, currency: MarketCurrency): string {
+  if (currency === "INR") return text;
+  return text.replace(/₹\s?([\d,]+(?:\.\d+)?)(\s?lakh)?/g, (_m, num: string, lakh?: string) => {
+    const inr = parseFloat(num.replace(/,/g, "")) * (lakh ? 100000 : 1);
+    return formatMarketPrice(inrPriceIn(inr, currency), currency);
+  });
+}
+
 export function formatMarketPrice(amount: number, currency: string): string {
   return new Intl.NumberFormat(currency === "INR" ? "en-IN" : "en-US", { style: "currency", currency, maximumFractionDigits: amount % 1 === 0 ? 0 : 2 }).format(amount);
 }
