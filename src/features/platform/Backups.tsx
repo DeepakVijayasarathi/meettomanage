@@ -5,7 +5,7 @@ import {
   getBackupConfig, getBackupFiles, getBackupRunLog, getBackupStatus, saveBackupConfig, startBackupRun, testBackupDrive,
   type BackupConfig, type BackupFile, type BackupMode, type BackupLogLine, type BackupRun, type BackupStatus,
 } from "@/api/platform";
-import { ConsoleHeader, Notices, Segmented, StatCard, inputClass, labelClass, panel, primaryButton, smallButton, td, th, tableHead } from "./saasUi";
+import { ConsoleHeader, Notices, StatCard, inputClass, labelClass, panel, primaryButton, smallButton, td, th, tableHead } from "./saasUi";
 
 const fmtDate = (value?: string | null) => value ? new Date(value).toLocaleString() : "—";
 const fmtSize = (bytes?: number | null) => bytes ? (bytes >= 1073741824 ? `${(bytes / 1073741824).toFixed(2)} GB` : `${(bytes / 1048576).toFixed(2)} MB`) : "—";
@@ -125,7 +125,13 @@ function BackupsPage() {
       <form className="space-y-6 p-5" autoComplete="off" onSubmit={e => { e.preventDefault(); void save(); }}>
         <div>
           <h3 className="mb-3 text-sm font-semibold">Schedule</h3>
-          <Segmented label="Schedule type" value={form.mode} onChange={mode => set("mode", mode)} options={[{ id: "time", label: "Time based" }, { id: "interval", label: "Interval based" }]} />
+          <fieldset className="flex flex-wrap gap-3" aria-label="Schedule type">
+            {([["time", "Time based", "Run at set times (cron), e.g. every day at 02:30"], ["interval", "Interval based", "Run every N minutes, e.g. every 30 minutes"]] as const).map(([id, title, hint]) =>
+              <label key={id} className={`flex min-w-64 cursor-pointer items-start gap-3 rounded-lg border px-4 py-3 text-sm transition ${form.mode === id ? "border-primary bg-primary/5 ring-1 ring-primary/30" : "border-border hover:bg-muted/50"}`}>
+                <input type="radio" name="backup-schedule-type" value={id} checked={form.mode === id} onChange={() => set("mode", id)} className="mt-1" />
+                <span><span className="block font-semibold">{title}</span><span className="text-xs text-muted-foreground">{hint}</span></span>
+              </label>)}
+          </fieldset>
           <div className="mt-4 grid gap-4 md:grid-cols-4">
             {form.mode === "time" ? <>
               <label className={labelClass}>Cron expression<input className={`${inputClass} font-mono`} value={form.cron} maxLength={100} placeholder="30 2 * * *" onChange={e => set("cron", e.target.value)} /></label>
