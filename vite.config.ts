@@ -11,6 +11,11 @@ export default defineConfig({
   },
   server: {
     port: 5173,
+    // Test runs write HTML reports and traces inside the project. Vite treats any changed .html file as a
+    // reason to reload every open page, which reloaded the browsers mid-test and made the suite flaky and slow.
+    watch: {
+      ignored: ["**/.test-dashboard/**", "**/playwright-report/**", "**/test-results/**", "**/qa-report/**"],
+    },
     // Routes are lazy-loaded, so a cold dev server compiles each on first visit. Under parallel
     // E2E load that left login, classroom and guest-join pages on "Loading" past the test timeouts.
     warmup: {
