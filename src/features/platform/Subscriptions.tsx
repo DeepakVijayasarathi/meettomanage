@@ -24,12 +24,14 @@ function SubscriptionManagement() {
   const detailRef = useRef<HTMLDivElement>(null);
   useEffect(() => { if (selected) detailRef.current?.scrollIntoView({ behavior: "smooth", block: "start" }); }, [selected]);
   const closeDetail = () => { setSelected(null); if (search.has("tenant")) { const next = new URLSearchParams(search); next.delete("tenant"); setSearch(next, { replace: true }); } };
+  const [adjusting, setAdjusting] = useState<InvoiceRow | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
   const subs = useLoader(useCallback(() => saasPlatform.subscriptions(token, filter || undefined), [token, filter]), [] as SubscriptionRow[]);
   const invoices = useLoader(useCallback(() => saasPlatform.invoices(token), [token]), [] as InvoiceRow[]);
   const plans = useLoader(useCallback(() => saasPlatform.plans(token), [token]), [] as PlanView[]);
+  const settings = useLoader(useCallback(() => saasPlatform.settings(token), [token]), null as { taxRatePercent: number } | null);
 
   async function run(work: () => Promise<unknown>, success: string) {
     setBusy(true); setError(""); setNotice("");
@@ -63,18 +65,25 @@ function SubscriptionManagement() {
       {!subs.loaded && <p className="p-6 text-sm text-muted-foreground">Loading…</p>}
       {subs.loaded && subs.data.length === 0 && <p className="p-8 text-center text-sm text-muted-foreground">No subscriptions match.</p>}</section>}
 
+    {tab === "invoices" && adjusting && <AdjustInvoice key={adjusting.id} invoice={adjusting} taxRatePercent={settings.data?.taxRatePercent ?? 18} busy={busy}
+      onCancel={() => setAdjusting(null)}
+      onApply={(body) => { const i = adjusting; void run(() => saasPlatform.adjustInvoice(token, i.id, body), `${i.invoiceNumber} updated.`).then(() => setAdjusting(null)); }} />}
+
     {tab === "invoices" && <section className={`${panel} overflow-hidden`}><div className="overflow-x-auto"><table className="w-full text-left text-sm">
       <thead className="bg-muted/40 text-xs text-muted-foreground"><tr>
         <th className={th}>Invoice</th><th className={th}>Tenant</th><th className={th}>Total</th><th className={th}>Status</th><th className={th}>Due</th><th className={th}>Actions</th></tr></thead>
       <tbody className="divide-y divide-border">{invoices.data.map(i => <tr key={i.id} className="hover:bg-muted/40">
         <td className={`${td} font-mono text-xs`}>{i.invoiceNumber}<div className="font-sans text-muted-foreground">{formatDay(i.periodStartUtc)} → {formatDay(i.periodEndUtc)}</div></td>
         <td className={td}>{i.tenantName}</td>
-        <td className={td}>{formatMoney(i.total, i.currency)}<div className="text-xs text-muted-foreground">GST {formatMoney(i.taxAmount, i.currency)}</div></td>
+        <td className={td}>{formatMoney(i.total, i.currency)}
+          {(i.discountAmount ?? 0) > 0 && <div className="text-xs text-muted-foreground">Discount −{formatMoney(i.discountAmount ?? 0, i.currency)}{i.discountType === "Percent" ? ` (${i.discountPercent}%)` : ""}</div>}
+          <div className="text-xs text-muted-foreground">{i.taxAmount > 0 ? `GST ${formatMoney(i.taxAmount, i.currency)}` : "No GST"}</div></td>
         <td className={td}>{i.overdue ? <Pill value="Overdue" /> : <Pill value={i.status} />}{i.paidAtUtc && <div className="text-xs text-muted-foreground">{formatDay(i.paidAtUtc)}</div>}</td>
         <td className={td}>{formatDay(i.dueAtUtc)}</td>
         <td className={td}><div className="flex flex-wrap gap-2">
           <button className={smallButton} onClick={() => { void openPlatformInvoicePdf(token, i.id).catch(err => setError(err.message)); }}><FileText className="h-3 w-3" />PDF</button>
           {i.status === "Open" && <>
+            <button disabled={busy} className={smallButton} onClick={() => { setAdjusting(i); window.scrollTo({ top: 0, behavior: "smooth" }); }}>Discount / GST</button>
             <button disabled={busy} className={smallButton} onClick={() => { const ref = window.prompt("Payment reference (UPI/bank ref, optional):", ""); if (ref !== null) void run(() => saasPlatform.markPaid(token, i.id, ref || undefined), `${i.invoiceNumber} marked as paid.`); }}>Mark paid</button>
             <button disabled={busy} className={smallButton} onClick={() => { void run(async () => { const r = await saasPlatform.paymentLink(token, i.id); if (r.paymentUrl) await navigator.clipboard?.writeText(r.paymentUrl); }, "Payment link created and copied (when the gateway is enabled).") }}><Link2 className="h-3 w-3" />Link</button>
             <button disabled={busy} className={smallButton} onClick={() => { if (window.confirm(`Void ${i.invoiceNumber}? It can no longer be paid.`)) void run(() => saasPlatform.voidInvoice(token, i.id), `${i.invoiceNumber} voided.`); }}>Void</button></>}
@@ -83,6 +92,51 @@ function SubscriptionManagement() {
       {invoices.loaded && invoices.data.length === 0 && <p className="p-8 text-center text-sm text-muted-foreground">No invoices have been issued yet.</p>}</section>}
 
   </div>;
+}
+
+/** Sets the discount and GST of an open invoice. The new terms replace the old ones and apply to the original line items. */
+function AdjustInvoice({ invoice, taxRatePercent, busy, onApply, onCancel }: {
+  invoice: InvoiceRow; taxRatePercent: number; busy: boolean; onCancel: () => void;
+  onApply: (body: { discountType?: "Percent" | "Amount"; discountValue?: number; applyGst: boolean }) => void;
+}) {
+  const [type, setType] = useState<"none" | "Percent" | "Amount">(invoice.discountType ?? "none");
+  const [value, setValue] = useState(invoice.discountType === "Percent" ? String(invoice.discountPercent ?? "") : invoice.discountType === "Amount" ? String(invoice.discountAmount ?? "") : "");
+  const [withGst, setWithGst] = useState((invoice.taxRatePercent ?? taxRatePercent) > 0 || invoice.taxAmount > 0);
+  const n = Number(value) || 0;
+  // Gross before any discount; this estimate ignores credit lines, so the server's figures are final.
+  const gross = invoice.subtotal;
+  const error = type === "Percent" && (n < 0 || n > 100) ? "A percentage discount must be between 0 and 100."
+    : type === "Amount" && (n < 0 || n > gross) ? `The discount cannot exceed ${formatMoney(gross, invoice.currency)}.` : "";
+  const round = (x: number) => Math.round(x * 100) / 100;
+  const discount = error ? 0 : type === "Percent" ? round(gross * n / 100) : type === "Amount" ? round(n) : 0;
+  const taxable = round(gross - discount); const gst = withGst ? round(taxable * taxRatePercent / 100) : 0;
+  return <section className={`${panel} space-y-4 p-6`} aria-label="Adjust invoice">
+    <div className="flex items-start justify-between gap-3">
+      <div><h2 className="console-heading text-lg font-semibold">Discount &amp; GST · {invoice.invoiceNumber}</h2>
+        <p className="text-sm text-muted-foreground">{invoice.tenantName}. The new terms replace any discount already on this invoice.</p></div>
+      <button className={smallButton} onClick={onCancel} aria-label="Close"><X className="h-3 w-3" />Close</button>
+    </div>
+    <div className="grid gap-3 sm:grid-cols-3">
+      <label className={labelClass}><span>Discount</span>
+        <select className={inputClass} value={type} onChange={e => { setType(e.target.value as typeof type); setValue(""); }}>
+          <option value="none">No discount</option><option value="Percent">Percentage (%)</option><option value="Amount">Fixed amount</option></select></label>
+      <label className={labelClass}><span>{type === "Percent" ? "Discount %" : "Discount amount"}</span>
+        <input type="number" min={0} step="any" disabled={type === "none"} className={inputClass} value={value} onChange={e => setValue(e.target.value)} /></label>
+      <label className={labelClass}><span>GST</span>
+        <select className={inputClass} value={withGst ? "with" : "without"} onChange={e => setWithGst(e.target.value === "with")}>
+          <option value="with">With GST ({taxRatePercent}%)</option><option value="without">Without GST</option></select></label>
+    </div>
+    {error && <p role="alert" className="text-xs text-destructive">{error}</p>}
+    <dl className="max-w-sm space-y-1 text-sm" aria-label="Invoice preview">
+      <div className="flex justify-between"><dt>Subtotal</dt><dd>{formatMoney(gross, invoice.currency)}</dd></div>
+      {discount > 0 && <div className="flex justify-between"><dt>Discount</dt><dd>−{formatMoney(discount, invoice.currency)}</dd></div>}
+      <div className="flex justify-between"><dt>{withGst ? `GST (${taxRatePercent}%)` : "GST"}</dt><dd>{withGst ? formatMoney(gst, invoice.currency) : "Not charged"}</dd></div>
+      <div className="flex justify-between font-semibold"><dt>New total</dt><dd>{formatMoney(taxable + gst, invoice.currency)}</dd></div>
+    </dl>
+    <p className="text-xs text-muted-foreground">If this invoice has an online payment link it is replaced by one for the new amount; an older link is not cancelled at the gateway, so share the new one.</p>
+    <button disabled={busy || !!error} className={smallButton} onClick={() => onApply({ applyGst: withGst, ...(type !== "none" && n > 0 ? { discountType: type, discountValue: n } : {}) })}>
+      {busy && <Loader2 className="h-3 w-3 animate-spin" />}Apply to invoice</button>
+  </section>;
 }
 
 function Detail({ tenantId, token, plans, busy, run, onClose }: {
@@ -95,13 +149,30 @@ function Detail({ tenantId, token, plans, busy, run, onClose }: {
   const [priceId, setPriceId] = useState("");
   const [planCode, setPlanCode] = useState("trial");
   const [days, setDays] = useState(14);
+  const [discountType, setDiscountType] = useState<"none" | "Percent" | "Amount">("none");
+  const [discountValue, setDiscountValue] = useState("");
+  const [withGst, setWithGst] = useState(true);
+  const settings = useLoader(useCallback(() => saasPlatform.settings(token), [token]), null as { taxRatePercent: number } | null);
   const [overrideKey, setOverrideKey] = useState("");
   const [overrideValue, setOverrideValue] = useState("");
   const [overrideReason, setOverrideReason] = useState("");
 
   const d = detail.data;
   const withReload = async (work: () => Promise<unknown>, success: string) => { await run(work, success); await detail.reload(); };
-  const priced = plans.flatMap(p => p.prices.filter(x => x.isActive).map(x => ({ id: x.id, label: `${p.name} · ${formatMoney(x.amount, x.currency)}/${x.billingInterval === "Month" ? "mo" : "yr"}` })));
+  const priced = plans.flatMap(p => p.prices.filter(x => x.isActive).map(x => ({ id: x.id, amount: x.amount, currency: x.currency, label: `${p.name} · ${formatMoney(x.amount, x.currency)}/${x.billingInterval === "Month" ? "mo" : "yr"}` })));
+  const chosen = priced.find(p => p.id === priceId);
+  const rawDiscount = Number(discountValue) || 0;
+  const discountError = discountType === "Percent" && (rawDiscount < 0 || rawDiscount > 100) ? "A percentage discount must be between 0 and 100."
+    : discountType === "Amount" && chosen && (rawDiscount < 0 || rawDiscount > chosen.amount) ? `The discount cannot exceed the plan price (${formatMoney(chosen.amount, chosen.currency)}).`
+    : rawDiscount < 0 ? "A discount cannot be negative." : "";
+  const gstRate = withGst ? settings.data?.taxRatePercent ?? 18 : 0;
+  // Preview only: the invoice also credits any unused time on the current plan, and the server computes the final figures.
+  const preview = chosen && mode === "invoice" && !discountError ? (() => {
+    const round = (n: number) => Math.round(n * 100) / 100;
+    const discount = discountType === "Percent" ? round(chosen.amount * rawDiscount / 100) : discountType === "Amount" ? Math.min(round(rawDiscount), chosen.amount) : 0;
+    const taxable = round(chosen.amount - discount); const gst = round(taxable * gstRate / 100);
+    return { discount, taxable, gst, total: round(taxable + gst) };
+  })() : null;
 
   async function saveOverride() {
     if (!d || !overrideKey) return;
@@ -126,9 +197,33 @@ function Detail({ tenantId, token, plans, busy, run, onClose }: {
             <select className={inputClass} value={priceId} onChange={e => setPriceId(e.target.value)}><option value="">{mode === "complimentary" ? "Choose a priced plan, or pick a plan code below" : "Choose…"}</option>{priced.map(p => <option key={p.id} value={p.id}>{p.label}</option>)}</select></label>}
           {mode !== "invoice" && <label className={labelClass}><span>Plan code{mode === "trial" ? " (trial plan)" : " (used when no price is chosen)"}</span>
             <select className={inputClass} value={planCode} onChange={e => setPlanCode(e.target.value)}>{plans.map(p => <option key={p.id} value={p.code}>{p.name} ({p.code})</option>)}</select></label>}
+          {mode === "invoice" && <div className="space-y-3 rounded-lg border border-border p-3">
+            <div className="grid gap-3 sm:grid-cols-2">
+              <label className={labelClass}><span>Discount</span>
+                <select className={inputClass} value={discountType} onChange={e => { setDiscountType(e.target.value as typeof discountType); setDiscountValue(""); }}>
+                  <option value="none">No discount</option><option value="Percent">Percentage (%)</option><option value="Amount">Fixed amount</option></select></label>
+              <label className={labelClass}><span>{discountType === "Percent" ? "Discount %" : "Discount amount"}</span>
+                <input type="number" min={0} max={discountType === "Percent" ? 100 : undefined} step="any" disabled={discountType === "none"} className={inputClass} value={discountValue} onChange={e => setDiscountValue(e.target.value)} /></label>
+            </div>
+            <label className={labelClass}><span>GST</span>
+              <select className={inputClass} value={withGst ? "with" : "without"} onChange={e => setWithGst(e.target.value === "with")}>
+                <option value="with">With GST ({settings.data?.taxRatePercent ?? 18}% added on the discounted price)</option><option value="without">Without GST</option></select></label>
+            {discountError && <p role="alert" className="text-xs text-destructive">{discountError}</p>}
+            {preview && chosen && <dl className="space-y-1 border-t border-border pt-2 text-sm" aria-label="Invoice preview">
+              <div className="flex justify-between"><dt>Plan price</dt><dd>{formatMoney(chosen.amount, chosen.currency)}</dd></div>
+              {preview.discount > 0 && <div className="flex justify-between"><dt>Discount</dt><dd>−{formatMoney(preview.discount, chosen.currency)}</dd></div>}
+              <div className="flex justify-between"><dt>Taxable value</dt><dd>{formatMoney(preview.taxable, chosen.currency)}</dd></div>
+              <div className="flex justify-between"><dt>{withGst ? `GST (${gstRate}%)` : "GST"}</dt><dd>{withGst ? formatMoney(preview.gst, chosen.currency) : "Not charged"}</dd></div>
+              <div className="flex justify-between font-semibold"><dt>Total</dt><dd>{formatMoney(preview.total, chosen.currency)}</dd></div>
+              <p className="pt-1 text-xs text-muted-foreground">Estimate. Any credit for unused time on the current plan is deducted when the invoice is issued.</p>
+            </dl>}
+          </div>}
           {mode === "trial" && <label className={labelClass}><span>Trial days</span><input type="number" min={1} max={365} className={inputClass} value={days} onChange={e => setDays(Math.min(365, Math.max(1, Number(e.target.value) || 1)))} /></label>}
           <p className="text-xs text-muted-foreground">{mode === "invoice" ? "Issues an invoice; the plan changes once it is paid." : mode === "complimentary" ? "Active immediately, never invoiced or renewed." : "Starts a fresh trial and reactivates a billing-suspended tenant."}</p>
-          <button disabled={busy || (mode === "invoice" && !priceId)} className={smallButton} onClick={() => { void withReload(() => saasPlatform.assign(token, tenantId, { mode, planCode: mode === "invoice" ? undefined : planCode, planPriceId: priceId || undefined, trialDays: mode === "trial" ? days : undefined }), "Plan assigned."); }}>
+          <button disabled={busy || (mode === "invoice" && (!priceId || !!discountError))} className={smallButton} onClick={() => { void withReload(() => saasPlatform.assign(token, tenantId, {
+            mode, planCode: mode === "invoice" ? undefined : planCode, planPriceId: priceId || undefined, trialDays: mode === "trial" ? days : undefined,
+            ...(mode === "invoice" ? { applyGst: withGst, ...(discountType !== "none" && rawDiscount > 0 ? { discountType, discountValue: rawDiscount } : {}) } : {}),
+          }), "Plan assigned."); }}>
             {busy && <Loader2 className="h-3 w-3 animate-spin" />}Apply</button>
         </div>
         <div className="space-y-3">

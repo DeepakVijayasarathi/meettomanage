@@ -64,7 +64,8 @@ export interface SubscriptionDetail {
 }
 
 export interface InvoiceRow {
-  id: string; invoiceNumber: string; status: "Open" | "Paid" | "Void"; subtotal: number; taxAmount: number; total: number; currency: string;
+  id: string; invoiceNumber: string; status: "Open" | "Paid" | "Void"; subtotal: number; discountType?: "Percent" | "Amount" | null; discountPercent?: number; discountAmount?: number; taxRatePercent?: number;
+  taxAmount: number; total: number; currency: string;
   issuedAtUtc: string; dueAtUtc: string; paidAtUtc: string | null; periodStartUtc: string; periodEndUtc: string; paymentUrl: string | null;
   tenantId?: string; tenantName?: string; tenantCode?: string; overdue?: boolean;
 }
@@ -95,7 +96,8 @@ export const saasPlatform = {
   updatePlan: (token: string, id: string, body: PlanInput) => platformRequest<PlanView>(`/plans/${id}`, token, "PUT", body),
   subscriptions: (token: string, status?: string) => platformRequest<SubscriptionRow[]>(`/subscriptions${status ? `?status=${status}` : ""}`, token),
   subscription: (token: string, tenantId: string) => platformRequest<SubscriptionDetail>(`/tenants/${tenantId}/subscription`, token),
-  assign: (token: string, tenantId: string, body: { mode: "trial" | "complimentary" | "invoice"; planCode?: string; planPriceId?: string; trialDays?: number }) =>
+  assign: (token: string, tenantId: string, body: { mode: "trial" | "complimentary" | "invoice"; planCode?: string; planPriceId?: string; trialDays?: number;
+    discountType?: "Percent" | "Amount"; discountValue?: number; applyGst?: boolean }) =>
     platformRequest<PlanChangeResult>(`/tenants/${tenantId}/subscription/assign`, token, "POST", body),
   extendTrial: (token: string, tenantId: string, days: number) => platformRequest<void>(`/tenants/${tenantId}/subscription/extend-trial`, token, "POST", { days }),
   cancel: (token: string, tenantId: string, immediate: boolean) => platformRequest<void>(`/tenants/${tenantId}/subscription/cancel`, token, "POST", { immediate }),
@@ -104,6 +106,8 @@ export const saasPlatform = {
     platformRequest<void>(`/tenants/${tenantId}/entitlement-overrides`, token, "PUT", body),
   invoices: (token: string, status?: string) => platformRequest<InvoiceRow[]>(`/invoices${status ? `?status=${status}` : ""}`, token),
   markPaid: (token: string, id: string, reference?: string) => platformRequest<void>(`/invoices/${id}/mark-paid`, token, "POST", { reference }),
+  adjustInvoice: (token: string, invoiceId: string, body: { discountType?: "Percent" | "Amount"; discountValue?: number; applyGst: boolean }) =>
+    platformRequest<{ id: string; total: number; paymentUrl: string | null }>(`/invoices/${invoiceId}/adjust`, token, "POST", body),
   voidInvoice: (token: string, id: string) => platformRequest<void>(`/invoices/${id}/void`, token, "POST"),
   paymentLink: (token: string, id: string) => platformRequest<{ paymentUrl: string | null }>(`/invoices/${id}/payment-link`, token, "POST"),
   revenue: (token: string) => platformRequest<RevenueSummary>("/revenue", token),
