@@ -547,6 +547,10 @@ export default function AdminBatches({ delegated = false }: { delegated?: boolea
       setCreateOpen(false);
       return;
     }
+    if (!teacherOptions.some((t) => t.teacherProfileId === newTeacher)) {
+      setCreateError("Choose a teacher from the list. If it is empty, add a teacher first or reload the page.");
+      return;
+    }
     setCreating(true);
     setCreateError(null);
     try {
@@ -1019,12 +1023,15 @@ export default function AdminBatches({ delegated = false }: { delegated?: boolea
                       <SelectValue placeholder="Select teacher" />
                     </SelectTrigger>
                     <SelectContent>
-                      {apiEnabled() && teacherOptions.length > 0
-                        ? teacherOptions.map((t) => (
+                      {apiEnabled()
+                        ? (teacherOptions.length > 0
+                            ? teacherOptions.map((t) => (
                             <SelectItem key={t.teacherProfileId} value={t.teacherProfileId}>
                               {t.fullName} {t.departmentName ? `· ${t.departmentName}` : ""}
                             </SelectItem>
-                          ))
+                            ))
+                            // Never fall back to the demo teachers here: their ids are not real teacher profile ids, so the save would be rejected.
+                            : [<SelectItem key="none" value="__none" disabled>No teachers available yet</SelectItem>])
                         : TEACHERS.map((t) => (
                             <SelectItem key={t.id} value={t.id}>
                               {t.name} · {t.department}
@@ -1506,12 +1513,15 @@ export default function AdminBatches({ delegated = false }: { delegated?: boolea
                     <SelectValue placeholder="Select teacher" />
                   </SelectTrigger>
                   <SelectContent>
-                    {apiEnabled() && teacherOptions.length > 0
-                      ? teacherOptions.map((t) => (
+                    {apiEnabled()
+                      ? (teacherOptions.length > 0
+                          ? teacherOptions.map((t) => (
                           <SelectItem key={t.teacherProfileId} value={t.teacherProfileId}>
                             {t.fullName} {t.departmentName ? `· ${t.departmentName}` : ""}
                           </SelectItem>
-                        ))
+                          ))
+                          // Never fall back to the demo teachers here: their ids are not real teacher profile ids, so the save would be rejected.
+                          : [<SelectItem key="none" value="__none" disabled>No teachers available yet</SelectItem>])
                       : TEACHERS.map((t) => (
                           <SelectItem key={t.id} value={t.id}>
                             {t.name} · {t.department}
