@@ -41,6 +41,7 @@ import type { TeacherPayout, TeacherPayoutItem } from "@/types";
 import { cn, formatCurrency, formatNumber, getInitials, toCsv } from "@/lib/utils";
 import { useSession } from "@/state/session";
 import { utcIsoToLocalDateTime } from "@/lib/datetime";
+import { currencySymbol } from "@/lib/currency";
 
 function formatClockTime(isoUtc: string) {
   const { time } = utcIsoToLocalDateTime(isoUtc);
@@ -627,7 +628,7 @@ export default function AdminPayouts({ delegated = false }: { delegated?: boolea
                     )}
                     <div className="mt-3 grid grid-cols-1 gap-3 rounded-lg bg-card p-3 sm:grid-cols-2">
                       <div className="grid gap-1.5">
-                        <Label htmlFor={`review-amount-${item.id}`}>Amount (₹)</Label>
+                        <Label htmlFor={`review-amount-${item.id}`}>Amount ({currencySymbol()})</Label>
                         <Input
                           id={`review-amount-${item.id}`}
                           type="number"

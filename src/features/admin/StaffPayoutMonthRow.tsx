@@ -11,6 +11,7 @@ import { userMessage } from "@/lib/api";
 import type { ApiPayoutChange } from "@/api/payouts";
 import { adjustStaffPayout, formatStaffPayoutPeriod, getStaffPayoutHistory, type ApiStaffPayout } from "@/api/staffPayouts";
 import { formatCurrency } from "@/lib/utils";
+import { currencySymbol } from "@/lib/currency";
 
 /** How the month's amount was arrived at, in one line. */
 function calculationLine(p: ApiStaffPayout): string {
@@ -123,7 +124,7 @@ export function StaffPayoutMonthRow({
       {editing && (
         <div className="mt-3 grid gap-3 rounded-lg bg-muted/30 p-3 sm:grid-cols-[130px_1fr_auto] sm:items-end">
           <div className="grid gap-1.5">
-            <Label htmlFor={`staff-amount-${id}`}>New amount (₹)</Label>
+            <Label htmlFor={`staff-amount-${id}`}>New amount ({currencySymbol()})</Label>
             <Input placeholder="Enter new amount" id={`staff-amount-${id}`} type="number" min={0} value={amount} onChange={(e) => setAmount(e.target.value)} />
           </div>
           <div className="grid gap-1.5">

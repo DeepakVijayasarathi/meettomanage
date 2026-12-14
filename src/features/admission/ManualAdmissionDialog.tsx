@@ -14,8 +14,9 @@ import {
   type ManualAdmissionResult,
 } from "@/api/demoBookings";
 import { userMessage } from "@/lib/api";
-import { isValidEmail } from "@/lib/utils";
+import { formatCurrency, isValidEmail } from "@/lib/utils";
 import { realEmail } from "@/lib/parentLogin";
+import { currencySymbol } from "@/lib/currency";
 
 interface ManualAdmissionDialogProps {
   bookingId: string | null;
@@ -281,13 +282,13 @@ export function ManualAdmissionDialog({ bookingId, onClose, onAdmitted }: Manual
                     {options.plans.map((p) => (
                       <SelectItem key={p.id} value={p.id}>
                         {p.name}
-                        {p.courseName ? ` · ${p.courseName}` : ""} · ₹{p.price.toLocaleString("en-IN")}
+                        {p.courseName ? ` · ${p.courseName}` : ""} · {formatCurrency(p.price)}
                       </SelectItem>
                     ))}
                   </SelectContent>
                 </Select>
                 {attempted && errors.planId && <p className="text-xs font-medium text-destructive">Pick the plan to bill.</p>}
-                <Label htmlFor="ma-plan-fee" className="mt-2">Fee (₹)</Label>
+                <Label htmlFor="ma-plan-fee" className="mt-2">Fee ({currencySymbol()})</Label>
                 <Input id="ma-plan-fee" type="number" min={0} inputMode="decimal" placeholder="Enter amount" value={fee} onChange={(e) => setFee(e.target.value)} aria-invalid={attempted && errors.fee} />
                 {attempted && errors.fee && <p className="text-xs font-medium text-destructive">Enter the fee.</p>}
               </div>
@@ -302,7 +303,7 @@ export function ManualAdmissionDialog({ bookingId, onClose, onAdmitted }: Manual
                     <SelectContent>
                       {options.courses.map((c) => (
                         <SelectItem key={c.id} value={c.id}>
-                          {c.name} · ₹{c.price.toLocaleString("en-IN")}
+                          {c.name} · {formatCurrency(c.price)}
                         </SelectItem>
                       ))}
                     </SelectContent>
@@ -310,7 +311,7 @@ export function ManualAdmissionDialog({ bookingId, onClose, onAdmitted }: Manual
                   {attempted && errors.courseId && <p className="text-xs font-medium text-destructive">Pick the course.</p>}
                 </div>
                 <div className="flex flex-col gap-1.5">
-                  <Label htmlFor="ma-fee">Fee (₹)</Label>
+                  <Label htmlFor="ma-fee">Fee ({currencySymbol()})</Label>
                   <Input id="ma-fee" type="number" min={0} inputMode="decimal" placeholder="Enter amount" value={fee} onChange={(e) => setFee(e.target.value)} aria-invalid={attempted && errors.fee} />
                   {attempted && errors.fee && <p className="text-xs font-medium text-destructive">Enter the fee.</p>}
                 </div>

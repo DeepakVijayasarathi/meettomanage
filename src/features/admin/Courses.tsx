@@ -41,6 +41,7 @@ import {
 } from "@/api/courses";
 import { listDepartments, type ApiDepartment } from "@/api/departments";
 import { BulkImportExportBar } from "@/components/BulkImportExportBar";
+import { currencySymbol } from "@/lib/currency";
 
 const CATEGORY_COLOR: Record<string, string> = {
   Phonics: CHART_PALETTE[3],
@@ -449,7 +450,7 @@ export default function AdminCourses({ delegated = false }: { delegated?: boolea
                 />
               </div>
               <div className="grid gap-1.5">
-                <Label htmlFor="course-price">Price (₹)</Label>
+                <Label htmlFor="course-price">Price ({currencySymbol()})</Label>
                 <Input id="course-price" type="number" placeholder="2500" value={price} onChange={(e) => setPrice(e.target.value)} />
               </div>
             </div>

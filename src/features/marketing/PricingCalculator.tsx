@@ -5,6 +5,7 @@ import { Seo } from "@/components/Seo";
 import { useApiData } from "@/api/hooks";
 import { saasPublic } from "@/api/saas";
 import { academyPricing } from "@/lib/academyPricing";
+import { detectMarketCurrency, formatMarketPrice, inrPriceIn, planPrice } from "@/lib/region";
 import { MarketingFooter } from "./MarketingFooter";
 import { MarketingNav } from "./MarketingNav";
 import { cn } from "@/lib/utils";
@@ -14,8 +15,8 @@ import { trackMarketingEvent } from "@/lib/analytics";
 interface PlanData {
   code: keyof typeof academyPricing;
   name: string;
-  monthlyINR: number;
-  yearlyINR: number;
+  monthlyPrice: number;
+  yearlyPrice: number;
   students: number;
   staff: number;
   storageGB: number;
@@ -27,7 +28,10 @@ interface PlanData {
   hasWhiteLabel: boolean;
 }
 
-const PLANS: PlanData[] = [
+/** List prices are kept in rupees; the page converts them to the visitor's currency for display. */
+type StaticPlan = Omit<PlanData, "monthlyPrice" | "yearlyPrice"> & { monthlyINR: number; yearlyINR: number };
+
+const PLANS: StaticPlan[] = [
   {
     code: "basic",
     ...academyPricing.basic,
@@ -69,7 +73,7 @@ const PLANS: PlanData[] = [
   },
 ];
 
-const ADDONS = [
+const ADDONS_INR = [
   { name: "50 extra students", monthlyINR: 399 },
   { name: "50 GB extra storage", monthlyINR: 299 },
   { name: "Recording retention 180 days", monthlyINR: 499 },
@@ -99,7 +103,7 @@ const FAQ = [
   },
   {
     q: "What happens if I reach my student limit?",
-    a: "You can add a 50-student add-on for ₹399/month, or upgrade to the next plan. Nothing is removed from your account.",
+    a: "You can add a 50-student add-on from {ADDON_PRICE}/month, or upgrade to the next plan. Nothing is removed from your account.",
   },
 ];
 
@@ -160,12 +164,16 @@ export default function PricingCalculator() {
   const [addons, setAddons] = useState<string[]>([]);
   const [billingCycle, setBillingCycle] = useState<"Monthly" | "Yearly">("Monthly");
   const { data: catalogue } = useApiData(saasPublic.plans, []);
-  const plans = useMemo(() => PLANS.map((plan) => {
+  const currency = useMemo(detectMarketCurrency, []);
+  const money = (amount: number) => formatMarketPrice(amount, currency);
+  const ADDONS = useMemo(() => ADDONS_INR.map((a) => ({ name: a.name, monthlyPrice: inrPriceIn(a.monthlyINR, currency) })), [currency]);
+  const plans: PlanData[] = useMemo(() => PLANS.map((plan) => {
     const live = catalogue.find((entry) => entry.code === plan.code);
-    const monthly = live?.prices.find((price) => price.currency === "INR" && price.billingInterval === "Month");
-    const yearly = live?.prices.find((price) => price.currency === "INR" && price.billingInterval === "Year");
-    return { ...plan, name: live?.name ?? plan.name, monthlyINR: monthly?.amount ?? plan.monthlyINR, yearlyINR: yearly?.amount ?? plan.yearlyINR };
-  }), [catalogue]);
+    const monthly = live ? planPrice(live, "Month", currency) : undefined;
+    const yearly = live ? planPrice(live, "Year", currency) : undefined;
+    const { monthlyINR, yearlyINR, ...rest } = plan;
+    return { ...rest, name: live?.name ?? plan.name, monthlyPrice: monthly?.amount ?? inrPriceIn(monthlyINR, currency), yearlyPrice: yearly?.amount ?? inrPriceIn(yearlyINR, currency) };
+  }), [catalogue, currency]);
 
   /** Recommend the best plan based on student and teacher count. */
   const recommendedPlan = useMemo(() => {
@@ -173,23 +181,23 @@ export default function PricingCalculator() {
       if (a.students >= students && b.students < students) return -1;
       if (b.students >= students && a.students < students) return 1;
       return 0;
-    })[0] ?? PLANS[0];
+    })[0] ?? plans[0];
   }, [plans, students]);
 
   /** Calculate monthly cost including addons. */
   const monthlyCost = useMemo(() => {
     const plan = recommendedPlan;
-    const cost = billingCycle === "Yearly" ? plan.yearlyINR / 12 : plan.monthlyINR;
+    const cost = billingCycle === "Yearly" ? plan.yearlyPrice / 12 : plan.monthlyPrice;
     const addOnMonthly = addons.reduce((sum, a) => {
       const found = ADDONS.find((o) => o.name === a);
-      return sum + (found?.monthlyINR ?? 0);
+      return sum + (found?.monthlyPrice ?? 0);
     }, 0);
     return Math.round(cost + addOnMonthly);
-  }, [recommendedPlan, addons, billingCycle]);
+  }, [recommendedPlan, addons, billingCycle, ADDONS]);
 
   /** Yearly savings */
   const yearlySavings = useMemo(() => {
-    return Math.round((recommendedPlan.monthlyINR * 12 - recommendedPlan.yearlyINR) / recommendedPlan.monthlyINR / 12 * 100);
+    return Math.round((recommendedPlan.monthlyPrice * 12 - recommendedPlan.yearlyPrice) / recommendedPlan.monthlyPrice / 12 * 100);
   }, [recommendedPlan]);
 
   function toggleAddon(name: string) {
@@ -306,7 +314,7 @@ export default function PricingCalculator() {
                       </div>
                       <div>
                         <p className="text-sm font-semibold text-[#1C1917]">{addon.name}</p>
-                        <p className="mt-0.5 text-xs font-bold text-[#C2410C]">₹{addon.monthlyINR}/month</p>
+                        <p className="mt-0.5 text-xs font-bold text-[#C2410C]">{money(addon.monthlyPrice)}/month</p>
                       </div>
                     </button>
                   </li>
@@ -339,7 +347,7 @@ export default function PricingCalculator() {
                 Estimated monthly cost
               </p>
               <p className="font-display mt-3 text-[clamp(2.8rem,5vw,4rem)] font-extrabold tracking-tight text-[#C2410C]">
-                ₹{monthlyCost.toLocaleString("en-IN")}
+                {money(monthlyCost)}
               </p>
               <p className="mt-1 text-sm text-[#57534E]">
                 {billingCycle === "Yearly" ? "per month (billed yearly)" : "per month"}
@@ -347,7 +355,7 @@ export default function PricingCalculator() {
 
               {billingCycle === "Yearly" && (
                 <p className="mt-2 text-sm font-semibold text-[#EA580C]">
-                  Save ₹{Math.round((recommendedPlan.monthlyINR - recommendedPlan.yearlyINR / 12) * 12)}/year
+                  Save {money(Math.round((recommendedPlan.monthlyPrice - recommendedPlan.yearlyPrice / 12) * 12))}/year
                 </p>
               )}
 
@@ -358,7 +366,7 @@ export default function PricingCalculator() {
                     return found ? (
                       <div key={a} className="mt-2 flex items-center justify-between text-sm">
                         <span className="text-[#57534E]">{a}</span>
-                        <span className="font-semibold text-[#C2410C]">+₹{found.monthlyINR}</span>
+                        <span className="font-semibold text-[#C2410C]">+{money(found.monthlyPrice)}</span>
                       </div>
                     ) : null;
                   })}
@@ -420,7 +428,7 @@ export default function PricingCalculator() {
           </h2>
           <div className="mt-8 border-t border-[#E7D6C5]">
             {FAQ.map((item, i) => (
-              <FAQItem key={i} question={item.q} answer={item.a} />
+              <FAQItem key={i} question={item.q} answer={item.a.replace("{ADDON_PRICE}", money(ADDONS[0].monthlyPrice))} />
             ))}
           </div>
         </div>

@@ -24,7 +24,7 @@ import { useSession } from "@/state/session";
 import { useApiData } from "@/api/hooks";
 import { listTeacherOptions } from "@/api/batches";
 import { createDemoBooking, deleteDemoBooking, getDemoJoinLink, listDemoBookings, rescheduleDemoBooking, resendDemoLink, updateConversionStatus, type ApiDemoBooking } from "@/api/demoBookings";
-import { formatDate, formatTimeLabel, getInitials, isValidEmail } from "@/lib/utils";
+import { formatCurrency, formatDate, formatTimeLabel, getInitials, isValidEmail } from "@/lib/utils";
 import { displayEmail } from "@/lib/parentLogin";
 import { getUserTimeZoneAbbreviation, localToUtcIso, utcIsoToLocalDateTime } from "@/lib/datetime";
 import { CHART_PALETTE } from "@/lib/roles";
@@ -488,7 +488,7 @@ export default function AdmissionDemoScheduling() {
         accessor: (row) => row.payableAmount,
         render: (row) => (
           <span className="text-sm font-semibold text-foreground" title="₹50 per demo · ₹100 once enrolled">
-            ₹{row.payableAmount}
+            {formatCurrency(row.payableAmount)}
           </span>
         ),
       },

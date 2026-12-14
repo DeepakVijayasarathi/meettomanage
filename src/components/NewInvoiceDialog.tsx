@@ -12,6 +12,7 @@ import { listCourses } from "@/api/courses";
 import { listDepartments } from "@/api/departments";
 import { createInvoice } from "@/api/billing";
 import { userMessage } from "@/lib/api";
+import { currencySymbol } from "@/lib/currency";
 
 const NO_COURSE = "none";
 
@@ -113,7 +114,7 @@ function NewInvoiceForm({ onDone, onCreated, saving, setSaving }: { onDone: () =
               </Select>
             </div>
             <div className="grid gap-1.5">
-              <Label htmlFor="inv-amount">Amount (₹) <span className="text-destructive">*</span></Label>
+              <Label htmlFor="inv-amount">Amount ({currencySymbol()}) <span className="text-destructive">*</span></Label>
               <Input placeholder="Enter amount" id="inv-amount" type="number" min={1} step="0.01" inputMode="decimal" value={amount} onChange={(e) => setAmount(e.target.value)} />
             </div>
             <div className="grid gap-1.5">

@@ -16,6 +16,7 @@ import { useToast } from "@/hooks/use-toast";
 import { apiEnabled, userMessage } from "@/lib/api";
 import { formatCurrency, formatDate } from "@/lib/utils";
 import { getSettings, toSettingsMap, updateSettings } from "@/api/settings";
+import { currencySymbol } from "@/lib/currency";
 import {
   createDiscountCode, describeDiscount, listDiscountCodes, SIBLING_DISCOUNT_SETTING, updateDiscountCode,
   type ApiDiscountCode, type SaveDiscountCode,
@@ -180,7 +181,7 @@ export default function Discounts() {
                     <Label>Type</Label>
                     <Select value={form.kind} onValueChange={(v) => setForm({ ...form, kind: v as Form["kind"] })}>
                       <SelectTrigger><SelectValue /></SelectTrigger>
-                      <SelectContent><SelectItem value="percent">Percentage</SelectItem><SelectItem value="amount">Fixed amount (₹)</SelectItem></SelectContent>
+                      <SelectContent><SelectItem value="percent">Percentage</SelectItem><SelectItem value="amount">Fixed amount ({currencySymbol()})</SelectItem></SelectContent>
                     </Select>
                   </div>
                   <div className="grid gap-1.5">

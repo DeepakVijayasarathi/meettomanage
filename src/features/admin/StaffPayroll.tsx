@@ -30,6 +30,7 @@ import { toast } from "@/hooks/use-toast";
 import { apiEnabled, userMessage } from "@/lib/api";
 import { formatCurrency } from "@/lib/utils";
 import { StaffPayoutMonthRow } from "./StaffPayoutMonthRow";
+import { currencySymbol } from "@/lib/currency";
 
 function todayIso(): string {
   const d = new Date();
@@ -301,14 +302,14 @@ export default function StaffPayroll() {
                 </div>
                 {basis === "FixedMonthly" ? (
                   <div className="grid gap-1.5">
-                    <Label htmlFor="fixed-amount">Monthly amount (₹)</Label>
+                    <Label htmlFor="fixed-amount">Monthly amount ({currencySymbol()})</Label>
                     <Input placeholder="Enter monthly amount" id="fixed-amount" type="number" min={0} value={fixedAmount} onChange={(e) => setFixedAmount(e.target.value)} />
                   </div>
                 ) : (
                   <div className="grid gap-1.5">
                     <Label htmlFor="percentage">Percentage (%)</Label>
                     <Input placeholder="Enter percentage" id="percentage" type="number" min={0} max={100} step="0.1" value={percentage} onChange={(e) => setPercentage(e.target.value)} />
-                    <p className="text-xs text-muted-foreground">Applied to the month's total collection after it's floored down to the nearest ₹10,000.</p>
+                    <p className="text-xs text-muted-foreground">Applied to the month's total collection after it's floored down to the nearest {currencySymbol()}10,000.</p>
                   </div>
                 )}
                 <div className="grid gap-1.5">
@@ -338,7 +339,7 @@ export default function StaffPayroll() {
               </DialogHeader>
               <div className="grid gap-3">
                 <div className="grid gap-1.5">
-                  <Label htmlFor="cash-amount">Amount (₹)</Label>
+                  <Label htmlFor="cash-amount">Amount ({currencySymbol()})</Label>
                   <Input placeholder="Enter amount" id="cash-amount" type="number" min={1} value={cashAmount} onChange={(e) => setCashAmount(e.target.value)} />
                 </div>
                 <div className="grid gap-1.5">

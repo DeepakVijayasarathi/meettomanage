@@ -10,6 +10,7 @@ import { useApiData } from "@/api/hooks";
 import { formatStaffPayoutPeriod, getMyStaffEarnings, type ApiStaffEarnings, type ApiStaffPayout } from "@/api/staffPayouts";
 import { apiEnabled, userMessage } from "@/lib/api";
 import { formatCurrency } from "@/lib/utils";
+import { currencySymbol } from "@/lib/currency";
 
 const EMPTY: ApiStaffEarnings = {
   currentMonth: { id: null, userId: "", staffName: null, periodYear: 0, periodMonth: 0, basis: "FixedMonthly", amount: 0, collectionAmountRaw: null, collectionAmountRounded: null, appliedPercentage: null, appliedFixedAmount: null, isFinalized: false, status: null, paidAtUtc: null },
@@ -19,7 +20,7 @@ const EMPTY: ApiStaffEarnings = {
 function basisDetail(p: ApiStaffPayout): string | null {
   if (p.basis === "PercentOfMonthlyCollection") {
     if (p.collectionAmountRaw === null) return null;
-    return `${p.appliedPercentage ?? 0}% of ${formatCurrency(p.collectionAmountRounded ?? 0)} (collected ${formatCurrency(p.collectionAmountRaw)}, floored to the nearest ₹10,000)`;
+    return `${p.appliedPercentage ?? 0}% of ${formatCurrency(p.collectionAmountRounded ?? 0)} (collected ${formatCurrency(p.collectionAmountRaw)}, floored to the nearest ${currencySymbol()}10,000)`;
   }
   return null;
 }

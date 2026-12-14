@@ -5,7 +5,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Label } from "@/components/ui/label";
 import { apiTenantPath } from "@/lib/tenantPath";
 
-function CopyBlock({ label, hint, value }: { label: string; hint: string; value: string }) {
+export function CopyBlock({ label, hint, value }: { label: string; hint: string; value: string }) {
   const [copied, setCopied] = useState(false);
   async function copy() {
     try { await navigator.clipboard.writeText(value); setCopied(true); window.setTimeout(() => setCopied(false), 1800); }
