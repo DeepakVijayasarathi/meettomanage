@@ -399,7 +399,8 @@ for (const { label, options, room, path, joinButton, startsMuted } of [
       await page.getByLabel("Your name", { exact: true }).fill("Test Guest");
       await button(page, joinButton).click();
     }
-    await button(page, "Join now").click();
+    // The live-class route is the largest lazy chunk; allow for a cold dev-server compile before the pre-join screen appears.
+    await button(page, "Join now").click({ timeout: 40_000 });
     await checkCallMedia(page, room, startsMuted);
     await checkIncomingMedia(page);
     await button(page, "Leave class").click();

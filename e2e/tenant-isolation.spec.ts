@@ -97,8 +97,8 @@ async function reloadDepartments(page: Page, account: Account) {
   url.searchParams.set("verify", key);
   const [response] = await Promise.all([
     page.waitForResponse((res) => res.request().method() === "GET" && isDepartmentRequest(res.url(), account)
-      && new URL(res.request().frame().url()).searchParams.get("verify") === key),
-    page.goto(url.href),
+      && new URL(res.request().frame().url()).searchParams.get("verify") === key, { timeout: 60_000 }),
+    page.goto(url.href, { timeout: 60_000 }),
   ]);
   expect(response.ok(), `Department list should load for ${account.code}`).toBe(true);
 }

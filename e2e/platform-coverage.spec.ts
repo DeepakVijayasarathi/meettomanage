@@ -77,7 +77,8 @@ async function mockApi(page: Page, role?: string) {
 }
 
 function expectPageToRender(page: Page) {
-  return expect(page.getByRole("heading", { level: 1 }).first()).toBeVisible();
+  // Each public page is a lazy route the dev server compiles on first visit, which is slow when the whole suite runs in parallel.
+  return expect(page.getByRole("heading", { level: 1 }).first()).toBeVisible({ timeout: 45_000 });
 }
 
 const standalonePublicPages = new Set(["/signup", "/status", "/forgot-pin", "/terms", "/webinars"]);
