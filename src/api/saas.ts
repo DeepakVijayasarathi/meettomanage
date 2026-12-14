@@ -30,6 +30,7 @@ export type TestArea = "backend" | "web" | "mobile" | "e2e";
 export interface TestTotals { total: number; passed: number; failed: number; skipped: number; durationMs: number }
 /** QA level: smoke = is it alive, regression = did anything break, uat = business scenarios as a user lives them. */
 export type TestLevel = "smoke" | "regression" | "uat";
+export interface BrowserRunStatus { configured: boolean; queued: boolean; running: boolean; lastResult: string | null; lastBuild: number | null; lastStartedUtc: string | null }
 export interface TestCaseResult { name: string; status: "passed" | "failed" | "skipped"; durationMs: number; message: string | null }
 export interface TestRunSummary {
   id: string; createdAtUtc: string; startedAtUtc: string | null; source: string; environment: string | null; commit: string | null;
@@ -119,6 +120,10 @@ export const saasPlatform = {
   testRun: (token: string, id: string) => platformRequest<TestRunDetail>(`/test-runs/${id}`, token),
   /** Runs the server-side smoke checks (API + public pages) and stores the result as a run. */
   runSmoke: (token: string) => platformRequest<TestRunDetail>("/test-runs/smoke", token, "POST"),
+  /** Whether the Jenkins browser job is set up, and whether a run is queued or running. */
+  browserStatus: (token: string) => platformRequest<BrowserRunStatus>("/test-runs/browser/status", token),
+  /** Starts a real-browser (Playwright) run of one level in Jenkins; its result arrives as a normal test run. */
+  runBrowser: (token: string, level: TestLevel) => platformRequest<{ message: string }>(`/test-runs/browser/${level}`, token, "POST"),
   templates: (token: string) => platformRequest<EmailTemplateRow[]>("/email-templates", token),
   saveTemplate: (token: string, key: string, body: { subject: string; body: string; isActive: boolean }) =>
     platformRequest<void>(`/email-templates/${key}`, token, "PUT", body),

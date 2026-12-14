@@ -1,0 +1,74 @@
+// Live QA run: Playwright smoke / regression / UAT against the deployed site, recorded in
+// Platform -> QA Monitor. Started by the buttons on that page (the API calls buildWithParameters
+// with LEVEL) or by hand from Jenkins ("Build with Parameters").
+//
+// One-time Jenkins setup (see Docs/QA_MONITOR_SETUP.md):
+//   1. New Pipeline job named meettomanageQA, "Pipeline script from SCM", this repo, script path Jenkinsfile.qa.
+//   2. Credentials (kind "Username with password"):
+//        m2m-qa-admin     the TEST tenant admin's email and PIN        (never a customer tenant)
+//        m2m-qa-platform  a Platform administrator used only to submit results
+//   3. A Jenkins user with an API token that may Build this job, given to the API as QaRunner__* settings.
+pipeline {
+    agent any
+
+    parameters {
+        choice(name: 'LEVEL', choices: ['smoke', 'regression', 'uat'], description: 'QA level to run')
+    }
+
+    options {
+        // A second click while one run is active waits instead of two browsers fighting over the same test data.
+        disableConcurrentBuilds()
+        timestamps()
+        timeout(time: 45, unit: 'MINUTES')
+    }
+
+    environment {
+        IMAGE_NAME     = 'deepakrajv/meettomanage-qa'
+        QA_BASE_URL    = 'https://meettomanage.cloud'
+        QA_API_URL     = 'https://api.meettomanage.cloud'
+        QA_SOURCE      = 'jenkins'
+        QA_ENVIRONMENT = 'production (test tenant)'
+    }
+
+    stages {
+        stage('Checkout') {
+            steps {
+                git(url: 'https://github.com/DeepakVijayasarathi/meettomanage.git', branch: 'main', credentialsId: 'github')
+            }
+        }
+
+        stage('Build QA image') {
+            steps {
+                // Docker build context, not a bind mount: Jenkins runs in a container and its workspace is not visible to the host Docker daemon.
+                sh 'docker build --pull --target qa --tag ${IMAGE_NAME}:${BUILD_NUMBER} -f Dockerfile .'
+            }
+        }
+
+        stage('Run') {
+            steps {
+                withCredentials([
+                    usernamePassword(credentialsId: 'm2m-qa-admin', usernameVariable: 'QA_ADMIN_EMAIL', passwordVariable: 'QA_ADMIN_PIN'),
+                    usernamePassword(credentialsId: 'm2m-qa-platform', usernameVariable: 'QA_PLATFORM_EMAIL', passwordVariable: 'QA_PLATFORM_PASSWORD'),
+                ]) {
+                    // Secrets are passed by name (-e NAME), so their values never appear on a command line or in the log.
+                    sh '''
+                        QA_COMMIT=$(git rev-parse HEAD)
+                        export QA_COMMIT
+                        docker run --rm --init --ipc=host \
+                          -e QA_BASE_URL -e QA_API_URL -e QA_SOURCE -e QA_ENVIRONMENT -e QA_COMMIT \
+                          -e QA_ADMIN_EMAIL -e QA_ADMIN_PIN -e QA_PLATFORM_EMAIL -e QA_PLATFORM_PASSWORD \
+                          ${IMAGE_NAME}:${BUILD_NUMBER} --only live --level ${LEVEL} --submit
+                    '''
+                }
+            }
+        }
+    }
+
+    post {
+        // A failing test fails the build (so the failure is visible in Jenkins too); the detail is in the QA Monitor.
+        always {
+            sh 'docker image rm ${IMAGE_NAME}:${BUILD_NUMBER} >/dev/null 2>&1 || true'
+            cleanWs()
+        }
+    }
+}

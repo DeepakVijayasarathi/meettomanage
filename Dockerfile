@@ -27,6 +27,15 @@ RUN npm ci
 COPY . .
 RUN npm run config:audit && npm run routes:audit && npm run lint && npm test -- --run && npm run test:e2e
 
+# Live QA runner (Jenkinsfile.qa, started from Platform -> QA Monitor). Runs the Playwright smoke, regression
+# or UAT suite against the deployed site and submits the result to the Platform console. Never part of a release.
+FROM mcr.microsoft.com/playwright:v1.65.1-noble AS qa
+WORKDIR /app
+COPY package.json package-lock.json ./
+RUN npm ci
+COPY . .
+ENTRYPOINT ["node", "scripts/qa-run.mjs"]
+
 FROM source AS build
 
 # VITE_* configuration comes from a Vite mode file (.env.production or .env.uat),

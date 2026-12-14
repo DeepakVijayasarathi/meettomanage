@@ -103,7 +103,7 @@ let payload;
 if (opt("from")) payload = JSON.parse(readFileSync(resolve(opt("from")), "utf8"));
 else {
   const results = await collect();
-  payload = buildPayload(results, { source: process.env.QA_SOURCE ?? "qa-run", environment: process.env.QA_ENVIRONMENT, commit: git(), startedAtUtc });
+  payload = buildPayload(results, { source: process.env.QA_SOURCE ?? "qa-run", environment: process.env.QA_ENVIRONMENT, commit: process.env.QA_COMMIT || git() || undefined, startedAtUtc });
   mkdirSync(join(webDir, "qa-report"), { recursive: true });
   writeFileSync(reportPath, JSON.stringify(payload, null, 2));
 }
