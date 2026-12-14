@@ -7,6 +7,7 @@ import type { ApiSetting, SettingCategory } from "@/api/settings";
 import { ConfirmDialog } from "@/components/ConfirmDialog";
 import { TenantSelector, useTenantSelection } from "./TenantSelection";
 import TenantIntegrations from "./TenantIntegrations";
+import TenantStorage from "./TenantStorage";
 import BrandingEditor, { BRAND_DEFAULTS, BRAND_EDITOR_KEYS } from "./BrandingEditor";
 import ParentAppEditor, { APP_DEFAULTS, APP_EDITOR_KEYS } from "./ParentAppEditor";
 
@@ -121,7 +122,7 @@ function ConfigurationEditor({ tenantId, token, appAccessGranted, onDirty, onSav
     {error && <p role="alert" className="rounded-xl bg-destructive/10 p-4 text-sm text-destructive">{error}</p>}
     {notice && <p role="status" className="flex items-center gap-2 rounded-xl bg-success/10 p-4 text-sm text-success"><CheckCircle2 className="h-4 w-4" />{notice}</p>}
     <div className="overflow-hidden rounded-xl border border-border bg-card shadow-[0_1px_2px_rgba(31,41,55,0.04)]"><div className="flex flex-wrap gap-1 border-b p-3" role="tablist" aria-label="Configuration categories">{categories.map(item => <button key={item} role="tab" type="button" aria-selected={category === item} onClick={() => setCategory(item)} className={`rounded-lg px-4 py-2 text-sm font-medium ${category === item ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:bg-muted hover:text-foreground"}`}>{categoryLabel(item)}</button>)}</div>
-      {category === "Integrations" ? <TenantIntegrations tenantId={tenantId} token={token} /> :
+      {category === "Integrations" ? <div className="flex flex-col gap-4 p-4"><TenantStorage tenantId={tenantId} token={token} /><TenantIntegrations tenantId={tenantId} token={token} /></div> :
       <form onSubmit={save}><div className="flex items-center justify-between gap-4 border-b p-5"><div className="flex items-center gap-3"><Settings2 className="h-5 w-5 text-muted-foreground" /><div><h2 className="font-semibold">{categoryLabel(category)} settings</h2><p className="mt-1 text-xs text-muted-foreground">Changes affect the selected tenant only.</p></div></div><button type="button" onClick={() => setAdding(!adding)} className="inline-flex items-center gap-1 rounded-lg border px-3 py-2 text-sm"><Plus className="h-4 w-4" />Add setting</button></div>
         {category === "App" && <ParentAppEditor values={draft} set={setDraftKey} disabled={saving} tenantId={tenantId} token={token} granted={appGranted} onGrantedChange={setAppGranted} />}
         {category === "Branding" && <BrandingEditor values={draft} set={setDraftKey} disabled={saving} tenantId={tenantId} token={token} onLogoChanged={logoChanged} />}
