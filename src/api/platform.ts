@@ -62,16 +62,17 @@ export const getStatusPageSettings = (token: string) => platformRequest<StatusPa
 export const saveStatusPageSettings = (token: string, value: StatusPageSetting) => platformRequest<StatusPageSetting>("/status-page-settings", token, "PUT", value);
 
 export interface BackupItem { code: string; name: string; db: string; status: "pending" | "dumping" | "uploading" | "success" | "failed"; size?: number; error?: string; durationMs?: number }
-export interface BackupRun { id: string; trigger: "manual" | "scheduled"; status: "running" | "success" | "partial" | "failed"; startedAt: string; finishedAt: string | null; total: number; done: number; ok: number; failed: number; items: BackupItem[]; error?: string }
-export interface BackupStatus { settings: { cron: string; enabled: boolean }; timezone: string; keep: number; driveConfigured: boolean; running: boolean; current: BackupRun | null; runs: BackupRun[] }
+export interface BackupRun { id: string; trigger: "manual" | "scheduled"; status: "running" | "success" | "partial" | "failed"; startedAt: string; finishedAt: string | null; total: number; done: number; ok: number; failed: number; items: BackupItem[]; error?: string | null }
+export interface BackupStatus { running: boolean; current: BackupRun | null; runs: BackupRun[] }
 export interface BackupLogLine { t: string; level: "info" | "error"; msg: string }
-export interface BackupFile { id: string; name: string; size: number; createdTime: string; db: string }
+export interface BackupFile { id: string; name: string; size: number; createdTime: string | null; db: string | null }
+/** Secrets are write-only: the server returns only whether they are set, never their value. */
+export interface BackupConfig { cron: string; enabled: boolean; timeZone: string; keep: number; pgDumpPath: string; driveFolderId: string; driveClientId: string; hasDriveClientSecret: boolean; hasDriveRefreshToken: boolean; driveConfigured: boolean; nextRunUtc: string | null }
+export interface BackupConfigInput { cron: string; enabled: boolean; timeZone: string; keep: number; pgDumpPath: string; driveFolderId: string; driveClientId: string; driveClientSecret?: string; driveRefreshToken?: string }
+export const getBackupConfig = (token: string) => platformRequest<BackupConfig>("/backups/config", token);
+export const saveBackupConfig = (token: string, value: BackupConfigInput) => platformRequest<BackupConfig>("/backups/config", token, "PUT", value);
+export const testBackupDrive = (token: string) => platformRequest<{ ok: boolean; folder: string }>("/backups/test-drive", token, "POST");
 export const getBackupStatus = (token: string, signal?: AbortSignal) => platformRequest<BackupStatus>("/backups/status", token, "GET", undefined, signal);
 export const getBackupFiles = (token: string) => platformRequest<BackupFile[]>("/backups/files", token);
 export const getBackupRunLog = (token: string, id: string) => platformRequest<BackupLogLine[]>(`/backups/runs/${id}/log`, token);
 export const startBackupRun = (token: string) => platformRequest<{ started: boolean }>("/backups/run", token, "POST");
-export const saveBackupSettings = (token: string, value: { cron?: string; enabled?: boolean }) => platformRequest<{ cron: string; enabled: boolean }>("/backups/settings", token, "PUT", value);
-/** The API key is write-only: it is sent on save and never returned, only `hasApiKey` is. */
-export interface BackupConfig { baseUrl: string; hasApiKey: boolean; configured: boolean }
-export const getBackupConfig = (token: string) => platformRequest<BackupConfig>("/backups/config", token);
-export const saveBackupConfig = (token: string, value: { baseUrl: string; apiKey?: string }) => platformRequest<BackupConfig>("/backups/config", token, "PUT", value);
