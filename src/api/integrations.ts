@@ -45,3 +45,23 @@ export async function sendTestEmail(to: string): Promise<{ ok: boolean; message:
     body: JSON.stringify({ to }),
   });
 }
+
+/**
+ * The calls the integration screens need. The academy's own admin uses the default (its tenant API); the platform
+ * tenant page supplies one that targets /api/platform/tenants/{id}/integrations with the operator's token.
+ */
+export interface IntegrationsApi {
+  list: () => Promise<ApiIntegration[]>;
+  create: (request: SaveIntegrationRequest) => Promise<ApiIntegration>;
+  update: (id: string, request: SaveIntegrationRequest) => Promise<ApiIntegration>;
+  remove: (id: string) => Promise<void>;
+  testEmail: (to: string) => Promise<{ ok: boolean; message: string }>;
+}
+
+export const academyIntegrationsApi: IntegrationsApi = {
+  list: listIntegrations,
+  create: createIntegration,
+  update: updateIntegration,
+  remove: deleteIntegration,
+  testEmail: sendTestEmail,
+};

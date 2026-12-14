@@ -3,7 +3,7 @@ import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter } from "react-router-dom";
 import QaMonitor from "./QaMonitor";
-import type { TestRunDetail, TestRunSummary } from "@/api/saas";
+import type { BrowserRunStatus, TestRunDetail, TestRunSummary } from "@/api/saas";
 
 const json = (value: unknown) => new Response(JSON.stringify(value), { status: 200 });
 
@@ -72,5 +72,91 @@ describe("platform QA monitor", () => {
     render(<MemoryRouter><QaMonitor /></MemoryRouter>);
     expect(await screen.findByText(/No Smoke run has been submitted yet/)).toBeInTheDocument();
     expect(screen.getByText(/--only live --level smoke/)).toBeInTheDocument();
+  });
+
+  it("runs smoke from one button, then shows the new result", async () => {
+    let submitted = false;
+    const fresh: TestRunSummary = { ...summary, id: "run-2", levels: { smoke: { total: 12, passed: 12, failed: 0, skipped: 0, durationMs: 2_000 } } };
+    const calls: string[] = [];
+    vi.spyOn(globalThis, "fetch").mockImplementation(async (input, init) => {
+      const url = String(input);
+      calls.push(`${init?.method ?? "GET"} ${url}`);
+      if (url.endsWith("/api/platform/test-runs/smoke")) { submitted = true; return json({ ...detail, id: "run-2", totals: { total: 12, passed: 12, failed: 0, skipped: 0, durationMs: 2_000 } }); }
+      if (url.includes("/api/platform/test-runs/run-")) return json(detail);
+      if (url.includes("/api/platform/test-runs")) return json(submitted ? [fresh] : []);
+      return json([]);
+    });
+    const user = userEvent.setup();
+    render(<MemoryRouter><QaMonitor /></MemoryRouter>);
+
+    await user.click(await screen.findByRole("button", { name: "Run smoke now" }));
+    expect(await screen.findByText("Smoke finished: all 12 checks passed.")).toBeInTheDocument();
+    expect(calls.some(c => c.startsWith("POST ") && c.endsWith("/api/platform/test-runs/smoke"))).toBe(true);
+    expect(await screen.findByText("12/12")).toBeInTheDocument();
+  });
+
+  it("offers the one-button run only on smoke, and shows server errors", async () => {
+    vi.spyOn(globalThis, "fetch").mockImplementation(async (_input, init) =>
+      init?.method === "POST" ? new Response(JSON.stringify({ detail: "A smoke run is already in progress." }), { status: 409 }) : json([]));
+    const user = userEvent.setup();
+    render(<MemoryRouter><QaMonitor /></MemoryRouter>);
+
+    await user.click(await screen.findByRole("button", { name: "Run smoke now" }));
+    expect(await screen.findByRole("alert")).toHaveTextContent("already in progress");
+
+    await user.click((await screen.findAllByRole("tab"))[1]);
+    expect(screen.queryByRole("button", { name: "Run smoke now" })).not.toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Run Regression in browser" })).toBeInTheDocument();
+  });
+
+  const status = (over: Partial<BrowserRunStatus> = {}): BrowserRunStatus => ({ configured: true, queued: false, running: false, lastResult: null, lastBuild: null, lastStartedUtc: null, ...over });
+
+  it("explains that browser runs need Jenkins when it is not set up", async () => {
+    vi.spyOn(globalThis, "fetch").mockImplementation(async (input) => String(input).endsWith("/browser/status") ? json(status({ configured: false })) : json([]));
+    render(<MemoryRouter><QaMonitor /></MemoryRouter>);
+    expect(await screen.findByText(/Browser runs are not set up yet/)).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Run Smoke in browser" })).toBeDisabled();
+  });
+
+  it("starts a UAT browser run from the button and shows it queued", async () => {
+    let started = false;
+    const calls: string[] = [];
+    vi.spyOn(globalThis, "fetch").mockImplementation(async (input, init) => {
+      const url = String(input);
+      calls.push(`${init?.method ?? "GET"} ${url}`);
+      if (url.endsWith("/browser/uat")) { started = true; return json({ message: "Started a uat run. It takes a few minutes; results appear here when it finishes." }); }
+      if (url.endsWith("/browser/status")) return json(status({ queued: started }));
+      return json([]);
+    });
+    const user = userEvent.setup();
+    render(<MemoryRouter><QaMonitor /></MemoryRouter>);
+
+    await user.click((await screen.findAllByRole("tab"))[2]);
+    await user.click(await screen.findByRole("button", { name: "Run UAT in browser" }));
+    expect(await screen.findByText(/Started a uat run/)).toBeInTheDocument();
+    expect(calls.some(c => c.startsWith("POST ") && c.endsWith("/api/platform/test-runs/browser/uat"))).toBe(true);
+    expect(await screen.findByRole("button", { name: "Queued in Jenkins…" })).toBeDisabled();
+  });
+
+  it("checks on a running job and shows the new results when it finishes", async () => {
+    let finished = false;
+    let runsFetches = 0;
+    vi.spyOn(globalThis, "fetch").mockImplementation(async (input) => {
+      const url = String(input);
+      if (url.endsWith("/browser/status")) return json(finished ? status({ lastResult: "SUCCESS", lastBuild: 4 }) : status({ running: true }));
+      if (url.endsWith("/test-runs")) { runsFetches++; return json([]); }
+      return json([]);
+    });
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    try {
+      render(<MemoryRouter><QaMonitor /></MemoryRouter>);
+      expect(await screen.findByRole("button", { name: "Running in browser…" })).toBeDisabled();
+      const before = runsFetches;
+      finished = true;
+      await vi.advanceTimersByTimeAsync(8500);
+      expect(await screen.findByText("Browser run finished: all checks passed.")).toBeInTheDocument();
+      expect(runsFetches).toBeGreaterThan(before);
+      expect(screen.getByRole("button", { name: "Run Smoke in browser" })).toBeEnabled();
+    } finally { vi.useRealTimers(); }
   });
 });

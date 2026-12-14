@@ -1,8 +1,8 @@
-import { Fragment, useCallback, useEffect, useMemo, useState } from "react";
+import { Fragment, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import PlatformShell, { usePlatformAdmin } from "./PlatformShell";
-import { saasPlatform, type TestLevel, type TestRunDetail, type TestRunSummary, type TestSuiteResult } from "@/api/saas";
+import { saasPlatform, type BrowserRunStatus, type TestLevel, type TestRunDetail, type TestRunSummary, type TestSuiteResult } from "@/api/saas";
 import { formatDuration, passRate } from "./testRunMetrics";
-import { ConsoleHeader, Notices, Pill, StatStrip, panel, smallButton, td, th, useLoader } from "./saasUi";
+import { ConsoleHeader, Notices, Pill, StatStrip, panel, primaryButton, smallButton, td, th, useLoader } from "./saasUi";
 
 const LEVELS: { id: TestLevel; label: string; question: string; description: string; command: string }[] = [
   { id: "smoke", label: "Smoke", question: "Is it alive?", command: "--only live --level smoke",
@@ -14,6 +14,7 @@ const LEVELS: { id: TestLevel; label: string; question: string; description: str
 ];
 
 const none: TestRunSummary[] = [];
+const noBrowser: BrowserRunStatus | null = null;
 const levelOf = (s: TestSuiteResult): TestLevel => s.level ?? "regression";
 
 export default function QaMonitor() {
@@ -29,6 +30,29 @@ function QaMonitorPage() {
   const [detailError, setDetailError] = useState("");
   const [open, setOpen] = useState<string | null>(null);
   const [failingOnly, setFailingOnly] = useState(false);
+  const [running, setRunning] = useState(false);
+  const [runError, setRunError] = useState("");
+  const [notice, setNotice] = useState("");
+  const [starting, setStarting] = useState(false);
+  const browser = useLoader(useCallback(() => saasPlatform.browserStatus(token), [token]), noBrowser);
+  const browserActive = !!(browser.data?.queued || browser.data?.running);
+  const wasActive = useRef(false);
+
+  // While Jenkins is working, check on it; when it finishes, show the new results.
+  const { reload: reloadBrowser } = browser;
+  const { reload: reloadRuns } = runs;
+  useEffect(() => {
+    if (!browserActive) return;
+    const timer = setInterval(() => void reloadBrowser(), 8000);
+    return () => clearInterval(timer);
+  }, [browserActive, reloadBrowser]);
+  useEffect(() => {
+    if (wasActive.current && !browserActive) {
+      void reloadRuns();
+      setNotice(browser.data?.lastResult === "SUCCESS" ? "Browser run finished: all checks passed." : `Browser run finished (${(browser.data?.lastResult ?? "unknown").toLowerCase()}). The results are below.`);
+    }
+    wasActive.current = browserActive;
+  }, [browserActive, browser.data?.lastResult, reloadRuns]);
 
   // The run shown for a level is the newest run that actually contains that level.
   const latestFor = useMemo(() => {
@@ -55,12 +79,32 @@ function QaMonitorPage() {
     .map(r => { const t = r.levels?.[level] ?? r.totals; return { id: r.id, at: r.createdAtUtc, rate: passRate(t.passed, t.total), failed: t.failed }; }), [runs.data, level]);
   const meta = LEVELS.find(l => l.id === level)!;
 
+  const runBrowser = async () => {
+    setStarting(true); setRunError(""); setNotice("");
+    try {
+      const res = await saasPlatform.runBrowser(token, level);
+      setNotice(res.message);
+      await reloadBrowser();
+    } catch (err) { setRunError(err instanceof Error ? err.message : "The browser run could not be started."); }
+    finally { setStarting(false); }
+  };
+
+  const runSmoke = async () => {
+    setRunning(true); setRunError(""); setNotice("");
+    try {
+      const run = await saasPlatform.runSmoke(token);
+      setNotice(run.totals.failed > 0 ? `Smoke finished: ${run.totals.failed} of ${run.totals.total} checks failed.` : `Smoke finished: all ${run.totals.passed} checks passed.`);
+      await runs.reload();
+    } catch (err) { setRunError(err instanceof Error ? err.message : "The smoke run could not be completed."); }
+    finally { setRunning(false); }
+  };
+
   return <div className="space-y-6">
     <ConsoleHeader
       title="QA Monitor"
       description="The three levels of UI quality assurance, run with Playwright against the live site: Smoke, Regression and UAT. Every test case is listed with its latest result."
       actions={<button className={smallButton} onClick={() => void runs.reload()}>Refresh</button>} />
-    <Notices error={runs.error || detailError} notice="" />
+    <Notices error={runs.error || detailError || runError} notice={notice} />
 
     <section className="grid gap-3 sm:grid-cols-3" role="tablist" aria-label="QA level">
       {LEVELS.map(l => {
@@ -83,7 +127,22 @@ function QaMonitorPage() {
     <section className={`${panel} p-4 sm:px-6`}>
       <h2 className="text-sm font-semibold">{meta.label} — {meta.question}</h2>
       <p className="mt-1 text-sm text-muted-foreground">{meta.description}</p>
-      <p className="mt-2 text-xs text-muted-foreground">Run it: <code className="rounded bg-muted px-1.5 py-0.5">node scripts/qa-run.mjs {meta.command} --submit</code></p>
+      {level === "smoke" && <div className="mt-3 flex flex-wrap items-center gap-3">
+        <button className={primaryButton} disabled={running} onClick={() => void runSmoke()}>{running ? "Running smoke…" : "Run smoke now"}</button>
+        <span className="text-xs text-muted-foreground">Checks the API, access protection and public pages from the server in a few seconds, with no sign-in and no data changes.</span>
+      </div>}
+      <div className="mt-3 flex flex-wrap items-center gap-3">
+        <button className={level === "smoke" ? smallButton : primaryButton} disabled={starting || browserActive || browser.data?.configured === false} onClick={() => void runBrowser()}>
+          {browserActive ? (browser.data?.queued ? "Queued in Jenkins…" : "Running in browser…") : `Run ${meta.label} in browser`}
+        </button>
+        <span className="text-xs text-muted-foreground">
+          {browser.data?.configured === false
+            ? "Browser runs are not set up yet (see Docs/QA_MONITOR_SETUP.md)."
+            : browserActive ? "A real browser is working through the live site. Results appear here when it finishes."
+            : `A real browser signs in to the test academy${level === "smoke" ? " and opens the admin dashboard" : ""}; it takes a few minutes.`}
+        </span>
+      </div>
+      <p className="mt-3 text-xs text-muted-foreground">From a terminal: <code className="rounded bg-muted px-1.5 py-0.5">node scripts/qa-run.mjs {meta.command} --submit</code></p>
     </section>
 
     {runs.loaded && !current && <section className={`${panel} p-8 text-center text-sm text-muted-foreground`}>
