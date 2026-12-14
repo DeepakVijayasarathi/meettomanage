@@ -71,3 +71,7 @@ export const getBackupFiles = (token: string) => platformRequest<BackupFile[]>("
 export const getBackupRunLog = (token: string, id: string) => platformRequest<BackupLogLine[]>(`/backups/runs/${id}/log`, token);
 export const startBackupRun = (token: string) => platformRequest<{ started: boolean }>("/backups/run", token, "POST");
 export const saveBackupSettings = (token: string, value: { cron?: string; enabled?: boolean }) => platformRequest<{ cron: string; enabled: boolean }>("/backups/settings", token, "PUT", value);
+/** The API key is write-only: it is sent on save and never returned, only `hasApiKey` is. */
+export interface BackupConfig { baseUrl: string; hasApiKey: boolean; configured: boolean }
+export const getBackupConfig = (token: string) => platformRequest<BackupConfig>("/backups/config", token);
+export const saveBackupConfig = (token: string, value: { baseUrl: string; apiKey?: string }) => platformRequest<BackupConfig>("/backups/config", token, "PUT", value);

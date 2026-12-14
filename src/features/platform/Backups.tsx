@@ -1,9 +1,9 @@
 import { Fragment, useCallback, useEffect, useRef, useState } from "react";
-import { CheckCircle2, CloudUpload, Database, Loader2, Play, RefreshCw, Save, XCircle } from "lucide-react";
+import { CheckCircle2, CloudUpload, Database, KeyRound, Loader2, Play, RefreshCw, Save, XCircle } from "lucide-react";
 import PlatformShell, { usePlatformAdmin } from "./PlatformShell";
 import {
-  getBackupFiles, getBackupRunLog, getBackupStatus, saveBackupSettings, startBackupRun,
-  type BackupFile, type BackupLogLine, type BackupRun, type BackupStatus,
+  getBackupConfig, getBackupFiles, getBackupRunLog, getBackupStatus, saveBackupConfig, saveBackupSettings, startBackupRun,
+  type BackupConfig, type BackupFile, type BackupLogLine, type BackupRun, type BackupStatus,
 } from "@/api/platform";
 import { ConsoleHeader, Notices, StatCard, inputClass, labelClass, panel, primaryButton, smallButton, td, th, tableHead } from "./saasUi";
 
@@ -29,14 +29,20 @@ function BackupsPage() {
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
   const [loaded, setLoaded] = useState(false);
+  const [config, setConfig] = useState<BackupConfig | null>(null);
+  const [baseUrl, setBaseUrl] = useState("");
+  const [apiKey, setApiKey] = useState("");
+  const configured = useRef(false);
   const formTouched = useRef(false);
   const logBox = useRef<HTMLDivElement>(null);
 
   const loadFiles = useCallback(async () => {
+    if (!configured.current) return;
     try { setFiles(await getBackupFiles(token)); } catch (err) { setError(err instanceof Error ? err.message : "Could not load Drive files."); }
   }, [token]);
 
   const refresh = useCallback(async () => {
+    if (!configured.current) { setLoaded(true); return; }
     try {
       const s = await getBackupStatus(token);
       setStatus(s); setError("");
@@ -48,7 +54,12 @@ function BackupsPage() {
     finally { setLoaded(true); }
   }, [token, logRun]);
 
-  useEffect(() => { void refresh().then(() => loadFiles()); }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => {
+    getBackupConfig(token)
+      .then(c => { setConfig(c); setBaseUrl(c.baseUrl); configured.current = c.configured; })
+      .catch(err => setError(err instanceof Error ? err.message : "Could not load the connection settings."))
+      .then(() => refresh()).then(() => loadFiles());
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
   // Poll quickly while a backup is running (live progress), slowly otherwise.
   useEffect(() => {
     const id = window.setInterval(() => { void refresh(); }, status?.running ? 2000 : 15000);
@@ -58,6 +69,17 @@ function BackupsPage() {
   useEffect(() => { if (wasRunning.current && status && !status.running) void loadFiles(); wasRunning.current = !!status?.running; }, [status, loadFiles]);
   useEffect(() => { logBox.current?.scrollTo({ top: logBox.current.scrollHeight }); }, [log]);
 
+  async function saveConnection() {
+    setBusy(true); setError(""); setNotice("");
+    try {
+      const saved = await saveBackupConfig(token, { baseUrl: baseUrl.trim(), apiKey: apiKey || undefined });
+      setApiKey(""); // the secret never stays in the page after it is submitted
+      setConfig(saved); setBaseUrl(saved.baseUrl); configured.current = saved.configured;
+      setNotice(saved.configured ? "Connection saved. The API key is stored encrypted." : "Address saved. Enter the API key to finish.");
+      await refresh(); await loadFiles();
+    } catch (err) { setError(err instanceof Error ? err.message : "Could not save the connection."); }
+    finally { setBusy(false); }
+  }
   async function runNow() {
     setBusy(true); setError(""); setNotice(""); setLog([]);
     try { await startBackupRun(token); setNotice("Backup started."); await refresh(); }
@@ -84,11 +106,28 @@ function BackupsPage() {
       description={`Backs up every tenant database to Google Drive on a schedule and keeps the latest ${status?.keep ?? 3} backups per database.`}
       actions={<>
         <button className={smallButton} onClick={() => { void refresh(); void loadFiles(); }}><RefreshCw className="h-4 w-4" />Refresh</button>
-        <button className={primaryButton} disabled={busy || !!status?.running || !status} onClick={() => void runNow()}>
+        <button className={primaryButton} disabled={busy || !!status?.running || !status || !config?.configured} onClick={() => void runNow()}>
           {status?.running ? <Loader2 className="h-4 w-4 animate-spin" /> : <Play className="h-4 w-4" />}{status?.running ? "Backup running…" : "Run backup now"}
         </button>
       </>} />
     <Notices error={error} notice={notice} />
+    <section className={panel}>
+      <div className="flex items-center justify-between gap-3 border-b border-border px-5 py-4">
+        <h2 className="flex items-center gap-2 font-semibold"><KeyRound className="h-4 w-4" />Connection</h2>
+        {config && <span className={`rounded-full px-2.5 py-0.5 text-xs font-semibold ${config.configured ? "bg-success/15 text-success" : "bg-warning/15 text-warning-foreground"}`}>{config.configured ? "Configured" : "Not configured"}</span>}
+      </div>
+      <form className="grid gap-4 p-5 md:grid-cols-2" autoComplete="off" onSubmit={e => { e.preventDefault(); void saveConnection(); }}>
+        <label className={labelClass}>Backup service address
+          <input className={inputClass} value={baseUrl} placeholder="http://localhost:4400" maxLength={300} inputMode="url" spellCheck={false} onChange={e => setBaseUrl(e.target.value)} />
+        </label>
+        <label className={labelClass}>API key
+          <input className={inputClass} type="password" value={apiKey} maxLength={256} autoComplete="new-password" spellCheck={false}
+            placeholder={config?.hasApiKey ? "•••••••• saved — leave blank to keep" : "Paste the key from the backup tool's .env"} onChange={e => setApiKey(e.target.value)} />
+        </label>
+        <p className="text-xs text-muted-foreground md:col-span-2">The key is encrypted before it is stored and is never shown again, here or through the API. Plain http is accepted only for localhost and private networks; use https for anything else.</p>
+        <div className="md:col-span-2"><button type="submit" className={primaryButton} disabled={busy || !baseUrl.trim() || (!config?.hasApiKey && !apiKey)}><Save className="h-4 w-4" />Save connection</button></div>
+      </form>
+    </section>
     {status && !status.driveConfigured && <section className={`${panel} border-warning/40 p-4 text-sm text-warning-foreground`}>Google Drive is not configured on the backup service, so backups will fail until it is.</section>}
 
     <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
