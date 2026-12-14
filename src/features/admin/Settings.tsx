@@ -4,7 +4,6 @@ import { Link, useSearchParams } from "react-router-dom";
 import { Bell, Building2, CalendarOff, CheckCircle2, CreditCard, Eye, EyeOff, Globe2, ListTree, Loader2, Mail, MessageCircle, PanelLeft, Palette, Pencil, Plug, Plus, Puzzle, Save, Settings2, ShieldAlert, StickyNote, Trash2, type LucideIcon, Video, Wallet, X } from "lucide-react";
 import { PageHeader } from "@/components/PageHeader";
 import { SecuritySettings } from "./SecuritySettings";
-import { WebsiteIntegrationCard } from "./WebsiteIntegrationCard";
 import { SidebarStyleOptions } from "@/components/SidebarStyleOptions";
 import { InlineAlert } from "@/components/InlineAlert";
 import { useToast } from "@/hooks/use-toast";
@@ -763,7 +762,6 @@ export default function AdminSettings() {
         </TabsContent>
 
         <TabsContent value="widgets">
-          <WebsiteIntegrationCard />
           <Card className="mb-6 border-primary/20"><CardHeader><CardTitle>AI features</CardTitle><CardDescription>Turn off every AI surface for this academy. AI menu items, assistants, voice controls and direct AI pages will be hidden or blocked for all portal users.</CardDescription></CardHeader><CardContent className="flex items-center justify-between gap-5"><div><p className="text-sm font-semibold">Enable AI across this academy</p><p className="mt-1 text-xs text-muted-foreground">Normal reports, classes, billing and administration remain available.</p></div><Switch aria-label="Enable AI across this academy" checked={values[TENANT_AI_SETTING_KEY] !== "false"} onCheckedChange={(enabled) => setValue(TENANT_AI_SETTING_KEY, String(enabled))} /></CardContent></Card>
           <Card>
             <CardHeader>
