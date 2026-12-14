@@ -28,6 +28,11 @@ const ENDPOINTS: Endpoint[] = [
   { id: "settings", title: "Academy name and branding", method: "GET", path: "/settings/public", description: "Your public settings, such as name, logo and colours." },
   { id: "rating", title: "Reviews: average rating", method: "GET", path: "/reviews/aggregate-rating", description: "Average parent rating and review count, for showing social proof." },
   {
+    id: "discount", title: "Check a discount code", method: "POST", path: "/store/discount-codes/check",
+    description: "Shows what a promo code would take off a course price, without using the code up. Use a plan id from the Course list.",
+    body: { code: "WELCOME25", packagePlanId: "<plan id from the course list>" },
+  },
+  {
     id: "book", title: "Book a demo", method: "POST", path: "/store/demo-bookings",
     description: "Creates a demo booking in Demo Bookings and assigns a teacher. Choose a time from Free demo times.",
     body: { parentName: "Asha", parentEmail: "asha@example.com", parentPhone: "9876543210", childName: "Ravi", childAge: 6, preferredStartAtUtc: "2026-12-20T10:30:00Z" },
