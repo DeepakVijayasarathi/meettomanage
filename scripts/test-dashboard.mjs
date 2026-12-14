@@ -19,13 +19,15 @@ const suites = {
   classroom: { title: "Classroom journey", args: ["classroom.spec.ts"] },
   operations: { title: "Academy operations and classroom", args: ["academy-operations.spec.ts", "classroom.spec.ts"] },
   tenants: { title: "Tenant isolation", args: ["tenant-isolation.spec.ts"] },
-  browser: { title: "All browser tests", args: ["--grep-invert", "staging teacher and parent"] },
+  menus: { title: "Menu navigation", args: ["menus.spec.ts"] },
+  browser: { title: "All browser tests", args: ["--grep-invert", "staging (teacher and parent|personal room recording)"] },
 };
 const mime = {
   ".html": "text/html; charset=utf-8", ".css": "text/css; charset=utf-8",
   ".js": "text/javascript; charset=utf-8", ".mjs": "text/javascript; charset=utf-8",
   ".json": "application/json", ".png": "image/png", ".jpg": "image/jpeg",
-  ".webm": "video/webm", ".woff2": "font/woff2", ".txt": "text/plain; charset=utf-8", ".pdf": "application/pdf",
+  ".webm": "video/webm", ".mp4": "video/mp4", ".woff2": "font/woff2",
+  ".txt": "text/plain; charset=utf-8", ".pdf": "application/pdf",
 };
 const pdfName = "meet-to-manage-test-results.pdf";
 let child;

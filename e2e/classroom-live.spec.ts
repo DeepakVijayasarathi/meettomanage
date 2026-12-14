@@ -91,3 +91,50 @@ test("staging teacher and parent join the same class, exchange chat and record a
     await Promise.all([teacherContext.close(), parentContext.close()]);
   }
 });
+
+test("staging personal room recording becomes playable within three minutes", async ({ page }) => {
+  test.skip(process.env.E2E_STAGING_PERSONAL_RECORDING !== "1", "Requires a scratch teacher with automatic server recording enabled.");
+  test.setTimeout(300_000);
+  if (!baseUrl || !tenant || !teacher.email || !teacher.pin) {
+    throw new Error("Set the staging URL, tenant, and scratch teacher credentials.");
+  }
+  const portal = new URL(`/t/${tenant}/`, baseUrl);
+  await signIn(page, new URL("login", portal).href, teacher.email, teacher.pin);
+  await expect(page).toHaveURL(/\/teacher\/?$/);
+
+  const isRecordingList = (url: string) => new URL(url).pathname.endsWith("/api/users/me/meeting-room/recordings");
+  async function openRecordingList() {
+    const [response] = await Promise.all([
+      page.waitForResponse((res) => isRecordingList(res.url()) && res.request().method() === "GET"),
+      button(page, "Recordings").click(),
+    ]);
+    expect(response.ok()).toBe(true);
+    return await response.json() as { id: string }[];
+  }
+  const previous = new Set((await openRecordingList()).map((item) => item.id));
+  await page.getByRole("dialog", { name: "My meeting recordings" }).getByRole("button", { name: "Close", exact: true }).last().click();
+  await button(page, "Start").click();
+  await expect(page).toHaveURL(/\/meet\/personal$/);
+  await button(page, "Join now").click();
+  await expect(page.getByText("Rec", { exact: true }).first()).toBeVisible({ timeout: 45_000 });
+  const camera = page.locator("video:visible").first();
+  await expect.poll(() => camera.evaluate((video: HTMLVideoElement) => video.currentTime), { timeout: 20_000 }).toBeGreaterThan(3);
+
+  await button(page, "Leave or end the class").click();
+  const stoppedAt = Date.now();
+  const remaining = () => Math.max(1, 180_000 - (Date.now() - stoppedAt));
+  await page.getByRole("dialog").getByRole("button", { name: "Leave", exact: true }).click();
+  await expect(page).toHaveURL(/\/teacher\/?$/);
+  const dialog = page.getByRole("dialog", { name: "My meeting recordings" });
+  await expect.poll(async () => {
+    const items = await openRecordingList();
+    if (items[0] && !previous.has(items[0].id)) return true;
+    await dialog.getByRole("button", { name: "Close", exact: true }).last().click();
+    return false;
+  }, { timeout: remaining(), intervals: [5_000] }).toBe(true);
+  await dialog.getByRole("button", { name: "Play", exact: true }).first().click();
+  await expect.poll(() => dialog.locator("video").evaluate((video: HTMLVideoElement) =>
+    video.currentTime > 0 && video.getVideoPlaybackQuality().totalVideoFrames > 0,
+  ), { timeout: remaining() }).toBe(true);
+  expect(Date.now() - stoppedAt).toBeLessThanOrEqual(180_000);
+});

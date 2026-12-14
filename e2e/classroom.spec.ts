@@ -15,6 +15,7 @@ const fakeLibrary = ts.transpileModule(
 ).outputText;
 test.use({
   actionTimeout: 10_000,
+  video: "on",
   permissions: ["camera", "microphone"],
   launchOptions: { args: ["--use-fake-device-for-media-stream", "--use-fake-ui-for-media-stream"] },
 });
@@ -28,6 +29,9 @@ async function classroomFixture(page: Page, role: "Teacher" | "Parent", options:
   const { joinStatus = 200, type = "Regular", status = "Scheduled", studentBound = false } = options;
   const calls: { method: string; path: string; body: unknown }[] = [];
   const hubCalls: { target: string; arguments: unknown[] }[] = [];
+  const recordingParts = new Map<number, Buffer>();
+  let recordingType = "video/webm";
+  let recording: { parts: { partNumber: number; eTag: string }[]; durationSeconds: number } | undefined;
   const session = {
     id: sessionId, batchName: type === "Regular" ? "Browser test class" : null, teacherName: "Test Teacher",
     demoChildName: type === "Demo" ? "Demo learner" : null,
@@ -35,6 +39,18 @@ async function classroomFixture(page: Page, role: "Teacher" | "Parent", options:
     scheduledStartAtUtc: new Date(Date.now() - 60_000).toISOString(),
     scheduledEndAtUtc: new Date(Date.now() + 30 * 60_000).toISOString(),
   };
+  await page.route(/\/e2e-recording\/\d+$/, (route) => {
+    const part = Number(new URL(route.request().url()).pathname.split("/").at(-1));
+    const body = route.request().postDataBuffer();
+    if (!body?.length) return route.fulfill({ status: 400 });
+    recordingParts.set(part, body);
+    return route.fulfill({ status: 200, headers: { ETag: `"recorded-part-${part}"` } });
+  });
+  await page.route("**/e2e-recording/playback", (route) => {
+    if (!recording) return route.fulfill({ status: 404 });
+    const body = Buffer.concat(recording.parts.map(({ partNumber }) => recordingParts.get(partNumber)!));
+    return route.fulfill({ contentType: recordingType, body });
+  });
   await page.route(api, async (route) => {
     const request = route.request();
     const path = new URL(request.url()).pathname;
@@ -46,6 +62,36 @@ async function classroomFixture(page: Page, role: "Teacher" | "Parent", options:
           email: "classroom@example.test", role, status: "Active", timeZoneId: "UTC" },
         permissions: [], defaultRoute: role === "Teacher" ? "/teacher" : "/parent",
       } });
+    }
+    const uploadPath = `/api/sessions/${sessionId}/recordings/uploads`;
+    if (path.endsWith(uploadPath)) {
+      recordingType = request.postDataJSON().contentType;
+      return route.fulfill({ json: { key: "qa-recording", uploadId: "qa-upload", partSizeBytes: 5 * 1024 * 1024 } });
+    }
+    if (path.endsWith(uploadPath + "/parts")) {
+      const { partNumbers } = request.postDataJSON();
+      return route.fulfill({ json: partNumbers.map((partNumber: number) => ({
+        partNumber, url: new URL(`/e2e-recording/${partNumber}`, request.url()).href,
+      })) });
+    }
+    if (path.endsWith(uploadPath + "/complete")) {
+      const body = request.postDataJSON() as NonNullable<typeof recording>;
+      if (!body.parts?.length || body.parts.some(({ partNumber, eTag }) =>
+        !recordingParts.has(partNumber) || eTag !== `"recorded-part-${partNumber}"`)) {
+        return route.fulfill({ status: 400, json: { detail: "Uploaded parts do not match the finalization request." } });
+      }
+      recording = body;
+      return route.fulfill({ status: 204 });
+    }
+    if (path.endsWith("/api/sessions/mine/recordings")) {
+      const items = recording ? [{
+        id: "qa-recording", classSessionId: sessionId,
+        storageUrl: new URL("/e2e-recording/playback", request.url()).href,
+        durationSeconds: recording.durationSeconds, expiresAtUtc: null, createdAtUtc: session.scheduledStartAtUtc,
+        batchName: session.batchName, sessionType: type, teacherName: session.teacherName,
+        scheduledStartAtUtc: session.scheduledStartAtUtc,
+      }] : [];
+      return route.fulfill({ json: { items, totalCount: items.length, page: 1, pageSize: 24 } });
     }
     if (path.endsWith("/api/sessions/mine")) return route.fulfill({ json: [session] });
     if (path.endsWith("/api/users/me/meeting-room")) return route.fulfill({ json: personalRoom });
@@ -202,12 +248,70 @@ async function checkIncomingMedia(page: Page) {
   await expectRemoteAudio(page);
 }
 
+async function captureClassRecording(page: Page) {
+  return test.step("Capture real video in Chromium and save the recording", async () => {
+    const options = button(page, "Recording options");
+    await options.click();
+    await page.getByRole("radio", { name: /^On this computer/ }).click();
+    await button(page, "Start recording").click();
+    const active = page.getByRole("button", { name: "Recording on this computer. Recording options", exact: true });
+    await expect(active).toContainText(/0:0[2-9]/);
+    const stop = button(page, "Stop");
+    if (!(await stop.isVisible())) await active.click();
+    const stoppedAt = Date.now();
+    await stop.click();
+    if (!(await page.getByText(/last recording was saved/i).isVisible())) {
+      await expect(options).toBeVisible();
+      if ((await options.getAttribute("aria-expanded")) !== "true") await options.click();
+    }
+    await expect(page.getByText(/last recording was saved/i)).toBeVisible();
+    await page.keyboard.press("Escape");
+    return stoppedAt;
+  });
+}
+
+async function verifyClassRecording(page: Page, stoppedAt: number) {
+  await test.step("Replay the saved class on screen within three minutes", async () => {
+    const maxWait = 180_000;
+    const remaining = () => Math.max(1, maxWait - (Date.now() - stoppedAt));
+    await page.goto(`${tenant}/teacher/recordings`);
+    const watch = button(page, "Watch");
+    await expect(watch).toBeVisible({ timeout: remaining() });
+    await watch.click();
+    const player = page.getByRole("dialog");
+    const video = player.locator("video");
+    await expect(video).toBeVisible();
+    await player.getByRole("button", { name: "Play", exact: true }).first().click();
+    await expect.poll(() => video.evaluate((element: HTMLVideoElement) =>
+      element.videoWidth > 0 && element.videoHeight > 0 && element.currentTime > 0
+      && element.getVideoPlaybackQuality().totalVideoFrames > 0), { timeout: remaining() }).toBe(true);
+    const playbackDelay = Date.now() - stoppedAt;
+    expect(playbackDelay).toBeLessThanOrEqual(maxWait);
+    await test.info().attach("Recording turnaround", {
+      body: `Stop to first playback frame: ${(playbackDelay / 1000).toFixed(1)} seconds. Limit: 180 seconds.`,
+      contentType: "text/plain",
+    });
+    await test.info().attach("Recorded class playback", { body: await page.screenshot(), contentType: "image/png" });
+    const recording = await video.evaluate(async (element: HTMLVideoElement) => {
+      const response = await fetch(element.currentSrc);
+      return {
+        bytes: Array.from(new Uint8Array(await response.arrayBuffer())),
+        type: response.headers.get("Content-Type") ?? "video/webm",
+      };
+    });
+    await test.info().attach("Saved classroom recording", { body: Buffer.from(recording.bytes), contentType: recording.type });
+  });
+}
+
 test("teacher signs in, starts a scheduled class, uses meeting controls and completes it", async ({ page }) => {
+  test.setTimeout(230_000);
   const { calls, hubCalls } = await classroomFixture(page, "Teacher");
   await signIn(page, "teacher");
   await page.goto(`${tenant}/teacher/classes`);
   const row = page.getByRole("row", { name: /Browser test class/ });
-  await row.getByRole("button", { name: "Start Class" }).click();
+  const start = row.getByRole("button", { name: "Start Class", exact: true });
+  await expect(start).toBeVisible({ timeout: 40_000 });
+  await start.click();
   await expect(page).toHaveURL(new RegExp(`/teacher/live/${sessionId}$`));
   await button(page, "Join now").click();
   await expect.poll(() => hubCalls.some((call) => call.target === "JoinSession" && call.arguments[0] === sessionId)).toBe(true);
@@ -290,6 +394,7 @@ test("teacher signs in, starts a scheduled class, uses meeting controls and comp
     await page.keyboard.press("Escape");
   });
 
+  const stoppedAt = await captureClassRecording(page);
   await button(page, "Leave or end the class").click();
   await page.getByRole("button", { name: /^End the class/ }).click();
   await page.getByLabel("What was taught today").fill("Long vowel sounds");
@@ -301,6 +406,7 @@ test("teacher signs in, starts a scheduled class, uses meeting controls and comp
     method: "POST", path: expect.stringContaining(`${tenant}/api/sessions/`),
     body: { summary: expect.stringContaining("Long vowel sounds") },
   }]);
+  await verifyClassRecording(page, stoppedAt);
 });
 
 test("parent signs in, joins, raises a hand and leaves without completing the class", async ({ page }) => {
@@ -336,19 +442,25 @@ for (const [label, options, rowName, startButton, room] of [
   ["auto-completed class within its scheduled time", { status: "Completed" }, /Browser test class/, "Start Class", "browser-test"],
 ] as const) {
   test(`teacher joins: ${label} camera and microphone`, async ({ page }) => {
+    test.setTimeout(230_000);
     const { calls, hubCalls } = await classroomFixture(page, "Teacher", options);
     await signIn(page, "teacher");
     await page.goto(`${tenant}/teacher/classes`);
-    await page.getByRole("row", { name: rowName }).getByRole("button", { name: startButton, exact: true }).click();
+    const start = page.getByRole("row", { name: rowName }).getByRole("button", { name: startButton, exact: true });
+    await expect(start).toBeVisible({ timeout: 40_000 });
+    await start.click();
     await expect(page).toHaveURL(`${tenant}/teacher/live/${sessionId}`);
-    await button(page, "Join now").click();
+    // The live-class route is the largest lazy chunk; allow for a cold dev-server compile before the pre-join screen appears.
+    await button(page, "Join now").click({ timeout: 40_000 });
     await checkCallMedia(page, room, false, label === "scheduled demo" ? "Camera preview in the scheduled demo" : undefined);
     await checkIncomingMedia(page);
     await expect.poll(() => hubCalls.some((call) => call.target === "JoinSession" && call.arguments[0] === sessionId)).toBe(true);
+    const stoppedAt = await captureClassRecording(page);
     await button(page, "Leave or end the class").click();
     await page.getByRole("button", { name: /^Just leave for now/ }).click();
     await expect(page).not.toHaveURL(/\/live\//);
-    expect(calls.some((call) => call.path.endsWith("/complete"))).toBe(false);
+    expect(calls.some((call) => call.path.endsWith(`/api/sessions/${sessionId}/complete`))).toBe(false);
+    await verifyClassRecording(page, stoppedAt);
   });
 }
 
@@ -399,8 +511,7 @@ for (const { label, options, room, path, joinButton, startsMuted } of [
       await page.getByLabel("Your name", { exact: true }).fill("Test Guest");
       await button(page, joinButton).click();
     }
-    // The live-class route is the largest lazy chunk; allow for a cold dev-server compile before the pre-join screen appears.
-    await button(page, "Join now").click({ timeout: 40_000 });
+    await button(page, "Join now").click();
     await checkCallMedia(page, room, startsMuted);
     await checkIncomingMedia(page);
     await button(page, "Leave class").click();

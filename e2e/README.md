@@ -19,6 +19,10 @@ From the web repository, run `npm run test:dashboard` and open [the local test d
 
 Click **Download PDF** beside **Latest completed report** after a dashboard run finishes. The PDF includes totals, individual test results, durations, and failure details. Screenshots and traces remain in the HTML report.
 
+Choose **Menu navigation** to audit all declared sidebar destinations and verify the rendered links for all 11 web roles and the operator console. The browser tests also exercise navigation through a menu for each role and confirm that the operator profile menu offers every Advanced destination.
+
+Each **Classroom journey** case has a browser video in the HTML report, including personal rooms and guest joins. For hosted classes and demos, the tests also start the app's browser recorder, stop it, verify the uploaded bytes, then open **Teacher → Recordings** and play those same bytes within 180 seconds. The report includes the saved clip, a playback screenshot, and the measured time. Storage and conferencing are simulated for the local run. Personal rooms use server recording when configured. Their classroom report video shows the browser session itself.
+
 From the web repository, run `npm run test:e2e:ui`. Click **Run all** at the top of the test list, or expand **classroom.spec.ts** and click the play button beside a test. Select a completed test to see its steps, assertions, and browser snapshots.
 
 For a saved HTML report, run `npm run test:e2e` and then `npm run test:e2e:report`. The report shows the latest command-line run, including skipped tests and any failure attachments.
@@ -52,6 +56,8 @@ Use a dedicated staging tenant with active test teacher and parent accounts. Sch
 | `E2E_PARENT_EMAIL`, `E2E_PARENT_PIN` | Test parent credentials |
 
 Run `npm run test:e2e -- classroom-live.spec.ts`. The run creates normal join, attendance, and chat activity in the staging session. The teacher leaves the session open. The staging scenario skips when the staging URL is unset. Use runner secrets for PINs. Screenshots, video, and traces are disabled for this scenario.
+
+Set `E2E_STAGING_PERSONAL_RECORDING=1` to opt into the personal-room recording check on a scratch teacher account with automatic Jibri recording enabled. The test starts and leaves a personal meeting, polls **My meeting recordings** for the new recording, and requires playback within 180 seconds of leaving. This run creates an actual staging recording.
 
 ## Two-tenant isolation
 
