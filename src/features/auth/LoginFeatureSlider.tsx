@@ -10,10 +10,11 @@ export function LoginFeatureSlider() {
         alt="Academy team using Meet to Manage"
         className="absolute inset-0 h-full w-full object-cover object-[62%_bottom]"
       />
-      <div aria-hidden="true" className="absolute inset-0 bg-gradient-to-t from-[#1C1917]/30 via-transparent to-transparent" />
+      <div aria-hidden="true" className="absolute inset-0 bg-gradient-to-t from-[#1C1917]/35 via-transparent to-black/[0.04]" />
+      <div aria-hidden="true" className="absolute inset-y-0 right-0 w-px bg-white/60 shadow-[-10px_0_30px_rgba(28,25,23,0.08)]" />
 
       <div className="absolute inset-x-0 bottom-0 px-8 pb-6 xl:px-14 [@media(max-height:760px)]:pb-4">
-        <div className="max-w-[560px] rounded-[22px] bg-white/95 p-5 shadow-[0_18px_40px_-24px_rgba(28,25,23,0.45)] ring-1 ring-white/70 backdrop-blur-md [@media(max-height:760px)]:p-4">
+        <div className="max-w-[560px] rounded-[22px] bg-white/95 p-5 shadow-[0_22px_55px_-26px_rgba(28,25,23,0.58)] ring-1 ring-white/80 backdrop-blur-xl [@media(max-height:760px)]:p-4">
           <div className="flex items-start gap-4">
             <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-[#FFEBDD] text-[#EA580C]">
               <Sparkles className="h-5 w-5" />
