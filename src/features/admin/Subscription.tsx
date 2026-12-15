@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState, type FormEvent } from "react";
-import { AlertTriangle, CheckCircle2, Download, ExternalLink, Info, Loader2 } from "lucide-react";
+import { AlertTriangle, CheckCircle2, ExternalLink, Info, Loader2 } from "lucide-react";
 import { PageHeader } from "@/components/PageHeader";
 import { ConfirmDialog } from "@/components/ConfirmDialog";
 import { AcademyDataCard } from "@/components/AcademyDataCard";
@@ -169,12 +169,12 @@ export default function AdminSubscription() {
     <Card><CardContent className="p-6">
       <h2 className="mb-4 text-lg font-semibold">Invoices</h2>
       {invoices.length === 0 ? <p className="text-sm text-muted-foreground">No invoices yet.</p> :
-        <div className="overflow-x-auto"><table className="w-full text-left text-sm"><thead className="text-xs text-muted-foreground"><tr><th className="py-2 pr-4">Invoice</th><th className="py-2 pr-4">Period</th><th className="py-2 pr-4">Total</th><th className="py-2 pr-4">Status</th><th className="py-2" /></tr></thead>
+        <div className="overflow-x-auto"><table className="w-full text-left text-sm"><thead className="text-xs text-muted-foreground"><tr><th className="py-2 pr-4">Invoice</th><th className="py-2 pr-4">Period</th><th className="py-2 pr-4">Total</th><th className="py-2 pr-4">Status</th></tr></thead>
           <tbody className="divide-y">{invoices.map(i => <tr key={i.id}>
             <td className="py-2 pr-4 font-mono text-xs">{i.invoiceNumber}</td><td className="py-2 pr-4">{formatDay(i.periodStartUtc)} – {formatDay(i.periodEndUtc)}</td>
             <td className="py-2 pr-4">{formatMoney(i.total, i.currency)}</td>
             <td className="py-2 pr-4"><Badge variant={i.status === "Paid" ? "success" : i.status === "Open" ? "warning" : "muted"}>{i.status}</Badge></td>
-            <td className="py-2 text-right"><Button size="sm" variant="ghost" onClick={() => { void saasTenant.downloadInvoice(i.id, i.invoiceNumber).catch(err => toast({ title: "Download failed", description: userMessage(err), variant: "error" })); }}><Download className="h-3.5 w-3.5" />PDF</Button></td></tr>)}</tbody></table></div>}
+          </tr>)}</tbody></table></div>}
     </CardContent></Card>
 
     <Card><CardContent className="p-6">

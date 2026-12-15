@@ -61,6 +61,8 @@ const pillTone: Record<string, string> = {
   PastDue: "bg-warning/10 text-warning-foreground ring-warning/30", Skipped: "bg-warning/10 text-warning-foreground ring-warning/30", Overdue: "bg-warning/10 text-warning-foreground ring-warning/30",
   Suspended: "bg-orange-50 text-orange-800 ring-orange-600/25",
   Expired: "bg-destructive/10 text-destructive ring-destructive/20", Failed: "bg-destructive/10 text-destructive ring-destructive/20",
+  Todo: "bg-primary/10 text-primary ring-primary/20", InProgress: "bg-warning/10 text-warning-foreground ring-warning/30", Done: "bg-success/10 text-success ring-success/20",
+  Closed: "bg-muted text-muted-foreground ring-border", High: "bg-warning/10 text-warning-foreground ring-warning/30", Critical: "bg-destructive/10 text-destructive ring-destructive/20", Bug: "bg-destructive/10 text-destructive ring-destructive/20",
   Void: "bg-muted text-muted-foreground ring-border", Cancelled: "bg-muted text-muted-foreground ring-border",
 };
 export function Pill({ value, label }: { value: string; label?: string }) {

@@ -33,6 +33,7 @@ const PlatformBackups = lazy(() => import("@/features/platform/Backups"));
 const PlatformMarketingBranding = lazy(() => import("@/features/platform/MarketingBranding"));
 const PlatformStatusSettings = lazy(() => import("@/features/platform/StatusSettings"));
 const PlatformLearningGames = lazy(() => import("@/features/platform/LearningGames"));
+const PlatformTodoTickets = lazy(() => import("@/features/platform/TodoTickets"));
 const AdminSubscription = lazy(() => import("@/features/admin/Subscription"));
 const Signup = lazy(() => import("@/features/public/Signup"));
 const PublicStatusPage = lazy(() => import("@/features/public/StatusPage"));
@@ -143,6 +144,7 @@ const AdminFeeSuspension = lazy(() => import("@/features/admin/FeeSuspension"));
 const AdminReports = lazy(() => import("@/features/admin/Reports"));
 const ParentFeedbackReport = lazy(() => import("@/features/admin/ParentFeedback"));
 const SupportTicketsQueue = lazy(() => import("@/features/admin/SupportTickets"));
+const RaiseItTicket = lazy(() => import("@/features/admin/RaiseItTicket"));
 const PayoutApprovals = lazy(() => import("@/features/admin/PayoutApprovals"));
 const StaffMyLeave = lazy(() => import("@/features/subadmin/MyLeave"));
 const AdminStaffLeave = lazy(() => import("@/features/admin/StaffLeave"));
@@ -295,6 +297,7 @@ export default function App() {
             <Route path="/platform/marketing-branding" element={<PlatformMarketingBranding />} />
             <Route path="/platform/status-settings" element={<PlatformStatusSettings />} />
             <Route path="/platform/learning-games" element={<PlatformLearningGames />} />
+            <Route path="/platform/todo-tickets" element={<PlatformTodoTickets />} />
             <Route path="/signup" element={<Signup />} />
             <Route path="/status" element={<PublicStatusPage />} />
             <Route path="/install" element={<InstallApp />} />
@@ -470,6 +473,7 @@ export default function App() {
               <Route path="search-users" element={<AdminSearchUsers />} />
               <Route path="store-inquiries" element={<AdminStoreInquiries />} />
               <Route path="parent-feedback" element={<ParentFeedbackReport />} />
+              <Route path="it-tickets" element={<RaiseItTicket />} />
               <Route path="support-tickets" element={<SupportTicketsQueue />} />
               <Route path="leave" element={<AdminLeave />} />
               <Route path="staff-leave" element={<AdminStaffLeave />} />

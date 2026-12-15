@@ -2,7 +2,7 @@ import { createContext, useContext, useEffect, useState, type FormEvent, type Re
 import { Link, NavLink, useLocation, useNavigate } from "react-router-dom";
 import { useConsoleView, type ConsoleView } from "./consoleView";
 import {
-  Activity, ArrowRight, DatabaseBackup, FlaskConical, Gamepad2, AtSign, BellRing, Building2, ChevronDown, ChevronRight, Eye, EyeOff, Gauge, History, Image, Layers, LayoutDashboard, ListTree, Loader2, LogOut, Radio, Receipt, Settings2, ShieldCheck, SlidersHorizontal, Sparkles, TrendingUp, Users,
+  Activity, ArrowRight, DatabaseBackup, FlaskConical, Gamepad2, AtSign, BellRing, Building2, ChevronDown, ChevronRight, Eye, EyeOff, Gauge, History, Image, Layers, LayoutDashboard, ListTodo, ListTree, Loader2, LogOut, Radio, Receipt, Settings2, ShieldCheck, SlidersHorizontal, Sparkles, TrendingUp, Users,
   type LucideIcon,
 } from "lucide-react";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
@@ -32,6 +32,7 @@ const groups: { title: string; items: NavItem[] }[] = [
       { to: "/platform/marketing-branding", label: "Marketing branding", icon: Image, simple: true },
       { to: "/platform/status-settings", label: "Status page", icon: Radio },
       { to: "/platform/learning-games", label: "Learning games", icon: Gamepad2 },
+      { to: "/platform/todo-tickets", label: "Todo tickets", icon: ListTodo, simple: true },
       { to: "/platform/audit-log", label: "Audit log", icon: History },
       { to: "/platform/qa-monitor", label: "QA Monitor", icon: ShieldCheck },
       { to: "/platform/test-runs", label: "Test runs", icon: FlaskConical },
