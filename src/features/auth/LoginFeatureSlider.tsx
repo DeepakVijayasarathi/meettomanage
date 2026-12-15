@@ -83,8 +83,8 @@ export function LoginFeatureSlider() {
       ))}
 
       {/* Caption card: the current feature, controls and the demo request link. */}
-      <div className="absolute inset-x-0 bottom-0 px-10 pb-7 xl:px-16">
-        <div className="max-w-[560px] rounded-2xl bg-white/95 p-5 shadow-[0_18px_40px_-24px_rgba(28,25,23,0.45)] backdrop-blur">
+      <div className="absolute inset-x-0 bottom-0 px-8 pb-6 xl:px-14 [@media(max-height:760px)]:pb-4">
+        <div className="max-w-[560px] rounded-[22px] bg-white/95 p-5 shadow-[0_18px_40px_-24px_rgba(28,25,23,0.45)] ring-1 ring-white/70 backdrop-blur-md [@media(max-height:760px)]:p-4">
           <div aria-live="polite" className="flex items-start gap-4">
             <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-[#FFEBDD] text-[#EA580C]"><Icon className="h-5 w-5" /></span>
             <span className="min-w-0">
@@ -92,7 +92,7 @@ export function LoginFeatureSlider() {
               <span className="block text-sm text-[#57534E]">{slide.body}</span>
             </span>
           </div>
-          <div className="mt-4 flex items-center justify-between gap-3">
+          <div className="mt-4 flex items-center justify-between gap-3 [@media(max-height:760px)]:mt-3">
             <div className="flex items-center gap-1.5" role="tablist" aria-label="Choose a feature">
               {SLIDES.map((s, i) => (
                 <button
@@ -111,7 +111,7 @@ export function LoginFeatureSlider() {
               <button type="button" onClick={() => go(1)} aria-label="Next feature" className="flex h-8 w-8 items-center justify-center rounded-full text-[#57534E] ring-1 ring-[#EBD9C8] transition-colors hover:bg-[#FFF3EA] hover:text-[#C2410C] rtl:rotate-180"><ChevronRight className="h-4 w-4" /></button>
             </div>
           </div>
-          <Link to="/get-started" className="mt-3 flex items-center gap-1 border-t border-[#F3E6DA] pt-3 text-sm font-semibold text-[#C2410C] hover:underline">
+          <Link to="/get-started" className="mt-3 flex items-center gap-1 border-t border-[#F3E6DA] pt-3 text-sm font-semibold text-[#C2410C] hover:underline [@media(max-height:700px)]:hidden">
             No commitment: request a demo and we'll follow up <ArrowRight className="h-3.5 w-3.5 rtl:rotate-180" />
           </Link>
         </div>
