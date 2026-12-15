@@ -11,6 +11,7 @@ import MarketingHome from "@/features/marketing/Home";
 import { BrandLoader } from "@/components/BrandLoader";
 import { AppErrorBoundary } from "@/components/AppErrorBoundary";
 import { tenantPath } from "@/lib/tenantPath";
+import { InstallAppPrompt } from "@/components/InstallAppPrompt";
 const PlatformTenants = lazy(() => import("@/features/platform/Tenants"));
 const PlatformOverview = lazy(() => import("@/features/platform/Overview"));
 const PlatformUsers = lazy(() => import("@/features/platform/Users"));
@@ -851,6 +852,7 @@ export default function App() {
         </AppErrorBoundary>
       </BrowserRouter>
       <Toaster />
+      <InstallAppPrompt />
       <Suspense fallback={null}>
         <ViewAsBanner />
       </Suspense>

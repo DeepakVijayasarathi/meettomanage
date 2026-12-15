@@ -14,6 +14,7 @@ import { clearAuthStorage } from "@/lib/authStorage";
 import { apiTenantPath, discoverHostTenant, hasTenantSessionMismatch } from "@/lib/tenantPath";
 import { applyCachedCurrency } from "@/lib/currency";
 import { installGlobalErrorReporting } from "@/lib/telemetry";
+import { registerPwa } from "@/lib/pwa";
 import "@/index.css";
 
 // Vite fires this when a lazy route's JS or CSS can't be preloaded - i.e. this tab holds an older
@@ -23,6 +24,7 @@ window.addEventListener("vite:preloadError", () => {
 });
 stripFreshReloadParam();
 installGlobalErrorReporting();
+registerPwa();
 
 async function start() {
   // localStorage is shared by every tenant path and custom hostname. Resolve a
