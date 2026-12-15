@@ -1,5 +1,5 @@
 import { useMemo, useState } from "react";
-import { Check, KeyRound, Loader2, Minus, Search, UserPlus, Users } from "lucide-react";
+import { Check, KeyRound, Loader2, Minus, Pencil, Search, UserPlus, Users } from "lucide-react";
 import { PageHeader } from "@/components/PageHeader";
 import { InlineAlert } from "@/components/InlineAlert";
 import { Badge } from "@/components/ui/badge";
@@ -52,6 +52,8 @@ export default function CrmTeam() {
   const [reassignTo, setReassignTo] = useState("");
   const [pinFor, setPinFor] = useState<CrmMember | null>(null);
   const [newPin, setNewPin] = useState("");
+  const [editing, setEditing] = useState<CrmMember | null>(null);
+  const [edit, setEdit] = useState({ firstName: "", lastName: "", email: "" });
   const [days, setDays] = useState(30);
   const [query, setQuery] = useState("");
   const [status, setStatus] = useState<"active" | "inactive" | "all">("active");
@@ -127,6 +129,7 @@ export default function CrmTeam() {
                     <td className="px-3 py-2">{m.active ? <Badge variant="success">Active</Badge> : <Badge variant="muted">Deactivated</Badge>}</td>
                     <td className="px-3 py-2 text-end">
                       <div className="flex justify-end gap-2">
+                        <Button size="sm" variant="ghost" title="Edit name and e-mail" onClick={() => { const [first, ...rest] = m.name.split(" "); setEditing(m); setEdit({ firstName: first ?? "", lastName: rest.join(" "), email: m.email }); }}><Pencil className="h-4 w-4" /><span className="sr-only">Edit name and e-mail</span></Button>
                         <Button size="sm" variant="ghost" title="Reset PIN" onClick={() => { setPinFor(m); setNewPin(""); }}><KeyRound className="h-4 w-4" /><span className="sr-only">Reset PIN</span></Button>
                         {m.active
                           ? <Button size="sm" variant="outline" disabled={m.userId === me.userId} onClick={() => { setLeaving(m); setReassignTo(""); }}>Deactivate</Button>
@@ -178,6 +181,16 @@ export default function CrmTeam() {
           </label>
         )}
         <div className="flex justify-end gap-2"><Button variant="outline" onClick={() => setLeaving(null)}>Cancel</Button><Button variant="destructive" onClick={() => { if (leaving) change(leaving, { active: false, reassignTo: reassignTo || undefined }, `${leaving.name} deactivated`); setLeaving(null); }}>Deactivate</Button></div>
+      </DialogContent></Dialog>
+
+      <Dialog open={!!editing} onOpenChange={(v) => { if (!v) setEditing(null); }}><DialogContent className="max-w-md">
+        <DialogHeader><DialogTitle>Edit {editing?.name}</DialogTitle><DialogDescription>The e-mail is what they sign in with. Their PIN and history stay the same.</DialogDescription></DialogHeader>
+        <div className="grid gap-3">
+          <Input aria-label="First name" placeholder="First name" value={edit.firstName} onChange={(e) => setEdit({ ...edit, firstName: e.target.value })} />
+          <Input aria-label="Last name" placeholder="Last name" value={edit.lastName} onChange={(e) => setEdit({ ...edit, lastName: e.target.value })} />
+          <Input aria-label="E-mail" type="email" placeholder="E-mail" value={edit.email} onChange={(e) => setEdit({ ...edit, email: e.target.value })} />
+        </div>
+        <div className="flex justify-end gap-2"><Button variant="outline" onClick={() => setEditing(null)}>Cancel</Button><Button disabled={!edit.firstName.trim() || !edit.email.trim()} onClick={() => { if (editing) change(editing, { firstName: edit.firstName, lastName: edit.lastName, email: edit.email }, "Details updated"); setEditing(null); }}>Save</Button></div>
       </DialogContent></Dialog>
 
       <Dialog open={!!pinFor} onOpenChange={(v) => { if (!v) setPinFor(null); }}><DialogContent className="max-w-sm">

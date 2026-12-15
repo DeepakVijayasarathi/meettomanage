@@ -1,4 +1,6 @@
 import { Link } from "react-router-dom";
+import { Smartphone } from "lucide-react";
+import { isStandalone } from "@/lib/pwa";
 import {
   Award,
   ArrowRight,
@@ -99,6 +101,17 @@ export default function StudentDashboard() {
           a demo of that kid-facing view, for sales calls and stakeholder walkthroughs.
         </p>
       </div>
+
+      {!isStandalone() && (
+        <Link
+          to="/install"
+          className="mb-6 flex items-center gap-3 rounded-xl border border-primary/30 bg-primary/5 px-4 py-3 text-sm font-semibold text-foreground hover:bg-primary/10"
+        >
+          <Smartphone className="h-5 w-5 shrink-0 text-primary" />
+          <span className="flex-1">Install the app on your phone</span>
+          <span className="text-primary">Install →</span>
+        </Link>
+      )}
 
       {/* Today's class — big, friendly, hard to miss */}
       <Card className="overflow-hidden border-primary/20 bg-gradient-to-br from-primary/10 via-primary/5 to-transparent p-6 sm:p-8">

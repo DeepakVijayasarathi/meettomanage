@@ -11,6 +11,7 @@ import MarketingHome from "@/features/marketing/Home";
 import { BrandLoader } from "@/components/BrandLoader";
 import { AppErrorBoundary } from "@/components/AppErrorBoundary";
 import { tenantPath } from "@/lib/tenantPath";
+import { InstallAppPrompt } from "@/components/InstallAppPrompt";
 const PlatformTenants = lazy(() => import("@/features/platform/Tenants"));
 const PlatformOverview = lazy(() => import("@/features/platform/Overview"));
 const PlatformUsers = lazy(() => import("@/features/platform/Users"));
@@ -35,6 +36,7 @@ const PlatformLearningGames = lazy(() => import("@/features/platform/LearningGam
 const AdminSubscription = lazy(() => import("@/features/admin/Subscription"));
 const Signup = lazy(() => import("@/features/public/Signup"));
 const PublicStatusPage = lazy(() => import("@/features/public/StatusPage"));
+const InstallApp = lazy(() => import("@/features/public/InstallApp"));
 
 const Store = lazy(() => import("@/features/marketing/Store"));
 const Demo = lazy(() => import("@/features/marketing/Demo"));
@@ -295,6 +297,7 @@ export default function App() {
             <Route path="/platform/learning-games" element={<PlatformLearningGames />} />
             <Route path="/signup" element={<Signup />} />
             <Route path="/status" element={<PublicStatusPage />} />
+            <Route path="/install" element={<InstallApp />} />
             <Route path="/register" element={<Navigate to="/signup" replace />} />
             <Route path="/" element={<MarketingTranslationLayer><MarketingHome /></MarketingTranslationLayer>} />
             <Route path="/store" element={<MarketingTranslationLayer><Store /></MarketingTranslationLayer>} />
@@ -868,6 +871,7 @@ export default function App() {
         </AppErrorBoundary>
       </BrowserRouter>
       <Toaster />
+      <InstallAppPrompt />
       <Suspense fallback={null}>
         <ViewAsBanner />
       </Suspense>

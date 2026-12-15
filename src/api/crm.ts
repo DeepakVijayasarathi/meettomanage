@@ -50,7 +50,7 @@ export const getCrmMe = () => apiFetch<CrmMe>("/api/marketing/crm/me");
 export const listCrmTeam = () => apiFetch<CrmMember[]>("/api/marketing/crm/team");
 export const addCrmMember = (input: { firstName: string; lastName?: string; email: string; phone?: string; pin: string; role: CrmRole }) =>
   apiFetch<CrmMember>("/api/marketing/crm/team", { method: "POST", body: J(input) });
-export const updateCrmMember = (userId: string, input: { role?: CrmRole; active?: boolean; pin?: string; reassignTo?: string }) =>
+export const updateCrmMember = (userId: string, input: { role?: CrmRole; active?: boolean; pin?: string; reassignTo?: string; firstName?: string; lastName?: string; email?: string }) =>
   apiFetch<void>(`/api/marketing/crm/team/${userId}`, { method: "PUT", body: J(input) });
 
 export const getCrmToday = () => apiFetch<CrmToday>(`/api/marketing/crm/today?utcOffsetMinutes=${-new Date().getTimezoneOffset()}`);
