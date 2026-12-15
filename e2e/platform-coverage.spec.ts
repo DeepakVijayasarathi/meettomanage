@@ -100,7 +100,7 @@ for (const { path, guard } of portalRoots) {
   test(`signed-out visitor cannot open the ${path} portal`, async ({ page }) => {
     await mockApi(page);
     const base = guard === "marketing" ? "" : tenant;
-    const login = guard === "marketing" ? "/marketing/login" : "/login";
+    const login = path === "/sales" ? "/sales/login" : guard === "marketing" ? "/marketing/login" : "/login";
     await page.goto(base + path, { waitUntil: "domcontentloaded" });
     await expect(page).toHaveURL((url) => url.pathname === base + login);
     await expect(page.getByRole("button", { name: /sign in/i })).toBeVisible();
