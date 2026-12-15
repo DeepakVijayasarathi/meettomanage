@@ -131,6 +131,8 @@ export const saasPlatform = {
   templates: (token: string) => platformRequest<EmailTemplateRow[]>("/email-templates", token),
   saveTemplate: (token: string, key: string, body: { subject: string; body: string; isActive: boolean }) =>
     platformRequest<void>(`/email-templates/${key}`, token, "PUT", body),
+  reminderSettings: (token: string) => platformRequest<{ enabled: boolean; configLocked: boolean }>("/reminders/settings", token),
+  saveReminderSettings: (token: string, enabled: boolean) => platformRequest<void>("/reminders/settings", token, "PUT", { enabled }),
   runCycle: (token: string) => platformRequest<{ billingRan: boolean; usageRan: boolean }>("/billing/run-cycle", token, "POST"),
   settings: (token: string) => platformRequest<BillingSettings>("/billing/settings", token),
   rules: (token: string) => platformRequest<{ rules: PlatformRules; fallbackPlans: { code: string; name: string }[] }>("/rules", token),

@@ -13,6 +13,7 @@ function ReminderCenter() {
   const [tab, setTab] = useState<"log" | "templates">("log");
   const log = useLoader(useCallback(() => saasPlatform.reminders(token), [token]), [] as ReminderLogRow[]);
   const templates = useLoader(useCallback(() => saasPlatform.templates(token), [token]), [] as EmailTemplateRow[]);
+  const master = useLoader(useCallback(() => saasPlatform.reminderSettings(token), [token]), { enabled: true, configLocked: false });
   const [editing, setEditing] = useState<EmailTemplateRow | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
@@ -28,9 +29,33 @@ function ReminderCenter() {
     finally { setBusy(false); }
   }
 
+  async function toggleAll(enabled: boolean) {
+    setBusy(true); setError(""); setNotice("");
+    try {
+      await saasPlatform.saveReminderSettings(token, enabled);
+      setNotice(enabled ? "Automatic reminders are on." : "All automatic reminders are off."); await master.reload();
+    } catch (err) { setError(err instanceof Error ? err.message : "Could not update the reminder switch."); }
+    finally { setBusy(false); }
+  }
+  const allOn = master.data.enabled && !master.data.configLocked;
+
   return <div className="space-y-6">
     <Hero title="Auto-reminders" text="Every billing and lifecycle e-mail the platform sends, with exactly who received what and when. Edit the wording of any message." />
-    <Notices error={error || log.error || templates.error} notice={notice} />
+    <Notices error={error || log.error || templates.error || master.error} notice={notice} />
+    <section className={`${panel} flex flex-wrap items-center justify-between gap-3 p-4`}>
+      <div>
+        <p className="font-medium">Send automatic reminders {!allOn && <Pill value="Cancelled" label="Off" />}</p>
+        <p className="text-xs text-muted-foreground">
+          {master.data.configLocked
+            ? "Forced off by the server setting SaasBilling:RemindersEnabled. Change it there to turn reminders back on."
+            : "Master switch. When off, no billing or lifecycle e-mail is sent to any tenant, whatever each template says."}
+        </p>
+      </div>
+      <label className="flex items-center gap-2 text-sm">
+        <input type="checkbox" checked={allOn} disabled={busy || !master.loaded || master.data.configLocked} onChange={e => { void toggleAll(e.target.checked); }} />
+        {allOn ? "On" : "Off"}
+      </label>
+    </section>
     <TabBar tabs={[{ id: "log", label: "Delivery log" }, { id: "templates", label: "Templates" }]} value={tab} onChange={setTab} />
 
     {tab === "log" && <section className={`${panel} overflow-hidden`}><div className="overflow-x-auto"><table className="w-full text-left text-sm">
