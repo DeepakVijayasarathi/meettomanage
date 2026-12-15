@@ -148,6 +148,8 @@ export interface Invoice {
   /** Discount already taken off `amount` (promo code or sibling discount). */
   discountAmount?: number;
   discountLabel?: string | null;
+  /** The currency the invoice was issued in; it keeps this even if the academy later changes its billing currency. */
+  currency?: string;
   status: "paid" | "pending" | "overdue" | "partial" | "cancelled";
   issuedOn: string;
   dueOn: string;

@@ -48,14 +48,14 @@ export function InvoiceDetailDialog({
               <Field label="Student" value={invoice.childName} />
               <Field label="Parent" value={invoice.parentName} />
               <Field label="Department" value={invoice.department} />
-              <Field label="Amount" value={formatCurrency(invoice.amount)} />
+              <Field label="Amount" value={formatCurrency(invoice.amount, invoice.currency)} />
               {(invoice.discountAmount ?? 0) > 0 && (
-                <Field label={invoice.discountLabel ?? "Discount"} value={`- ${formatCurrency(invoice.discountAmount ?? 0)} (before: ${formatCurrency(invoice.amount + (invoice.discountAmount ?? 0))})`} />
+                <Field label={invoice.discountLabel ?? "Discount"} value={`- ${formatCurrency(invoice.discountAmount ?? 0, invoice.currency)} (before: ${formatCurrency(invoice.amount + (invoice.discountAmount ?? 0), invoice.currency)})`} />
               )}
               <Field label="Issued On" value={formatDate(invoice.issuedOn, "long")} />
               <Field label="Due On" value={formatDate(invoice.dueOn, "long")} />
               <Field label="Status" value={<FeeStatusBadge status={invoice.status} />} />
-              <Field label="Balance Due" value={formatCurrency(invoiceBalance(invoice))} />
+              <Field label="Balance Due" value={formatCurrency(invoiceBalance(invoice), invoice.currency)} />
             </div>
 
             {children}

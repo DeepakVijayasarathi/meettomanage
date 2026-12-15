@@ -419,7 +419,7 @@ export default function AdminSettings() {
                   </SelectContent>
                 </Select>
                 <p className="text-xs text-muted-foreground">
-                  Fees, invoices, payouts and reports all use this. It applies to new invoices only; invoices already issued keep their own currency. Make sure your payment gateway accepts it before switching to USD.
+                  Fees, invoices, payouts and reports all use this. It applies to new invoices only; invoices already issued keep their own currency. Course and package prices are not converted: they keep the same numbers, so re-enter them after switching. Make sure your payment gateway accepts the currency first.
                 </p>
               </div>
             </CardContent>

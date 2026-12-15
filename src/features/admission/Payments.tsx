@@ -31,6 +31,8 @@ interface PaymentRow {
   amount: number;
   /** Settled so far; only known in API mode — the demo mock has no partial-payment figure. */
   amountPaid?: number;
+  /** The invoice's own currency (it keeps it if the academy later changes its billing currency). */
+  currency?: string;
   status: RowStatus;
   issuedOn: string;
   dueOn: string;
@@ -72,6 +74,7 @@ function fromInvoice(invoice: Invoice): PaymentRow {
     department: invoice.department,
     amount: invoice.amount,
     amountPaid: invoice.amountPaid,
+    currency: invoice.currency,
     status: invoice.status,
     issuedOn: invoice.issuedOn,
     dueOn: invoice.dueOn,
@@ -171,7 +174,7 @@ export default function AdmissionPayments() {
         header: "Amount",
         sortable: true,
         accessor: (row) => row.amount,
-        render: (row) => <span className="text-sm font-semibold text-foreground">{formatCurrency(row.amount)}</span>,
+        render: (row) => <span className="text-sm font-semibold text-foreground">{formatCurrency(row.amount, row.currency)}</span>,
       },
       {
         key: "balance",
@@ -183,8 +186,8 @@ export default function AdmissionPayments() {
             <span className="text-xs text-muted-foreground">—</span>
           ) : (
             <div className="text-xs">
-              <p className="text-muted-foreground">Paid {formatCurrency(row.amountPaid)}</p>
-              <p className="font-semibold text-foreground">Balance {formatCurrency(balanceOf(row))}</p>
+              <p className="text-muted-foreground">Paid {formatCurrency(row.amountPaid, row.currency)}</p>
+              <p className="font-semibold text-foreground">Balance {formatCurrency(balanceOf(row), row.currency)}</p>
             </div>
           ),
       },

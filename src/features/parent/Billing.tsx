@@ -101,10 +101,10 @@ export default function ParentBilling() {
         const partiallyPaid = r.status !== "paid" && (r.amountPaid ?? 0) > 0;
         return (
           <div>
-            <p className="font-medium text-foreground">{formatCurrency(r.amount)}</p>
+            <p className="font-medium text-foreground">{formatCurrency(r.amount, r.currency)}</p>
             {partiallyPaid && (
               <p className="text-xs text-muted-foreground">
-                Paid {formatCurrency(r.amountPaid!)} · <span className="font-semibold text-warning-foreground">Balance {formatCurrency(balance)}</span>
+                Paid {formatCurrency(r.amountPaid!, r.currency)} · <span className="font-semibold text-warning-foreground">Balance {formatCurrency(balance, r.currency)}</span>
               </p>
             )}
           </div>
@@ -122,7 +122,7 @@ export default function ParentBilling() {
         <div className="flex items-center justify-end gap-1.5">
           {r.status !== "paid" && r.status !== "cancelled" && (
             <Button size="sm" onClick={(e) => { e.stopPropagation(); openPayModal(r); }}>
-              Pay {formatCurrency(invoiceBalance(r))}
+              Pay {formatCurrency(invoiceBalance(r), r.currency)}
             </Button>
           )}
           {r.apiId && (
@@ -227,7 +227,7 @@ export default function ParentBilling() {
                       Paid on {formatDate(inv.issuedOn, "long")} · {inv.id}
                     </p>
                   </div>
-                  <span className="text-sm font-bold text-success">{formatCurrency(inv.amount)}</span>
+                  <span className="text-sm font-bold text-success">{formatCurrency(inv.amount, inv.currency)}</span>
                 </div>
               ))}
             </div>
@@ -241,6 +241,7 @@ export default function ParentBilling() {
         amount={payInvoice ? invoiceBalance(payInvoice) : 0}
         invoiceLabel={payInvoice ? `${payInvoice.courseName} — ${payInvoice.childName}` : undefined}
         invoiceId={payInvoice?.apiId}
+        currency={payInvoice?.currency}
         onInitiated={reloadInvoices}
       />
 
@@ -263,7 +264,7 @@ export default function ParentBilling() {
                     openPayModal(detail);
                   }}
                 >
-                  Pay {formatCurrency(invoiceBalance(detail))}
+                  Pay {formatCurrency(invoiceBalance(detail), detail.currency)}
                 </Button>
               )}
             </>

@@ -72,6 +72,7 @@ export function toFrontendInvoice(invoice: ApiInvoice): Invoice {
     amountPaid: invoice.amountPaid,
     discountAmount: invoice.discountAmount ?? 0,
     discountLabel: invoice.discountLabel ?? null,
+    currency: invoice.currency,
     status: INVOICE_STATUS_FROM_API[invoice.status],
     issuedOn: invoice.issuedAtUtc.slice(0, 10),
     dueOn: invoice.dueDate,

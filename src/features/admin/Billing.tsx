@@ -331,7 +331,7 @@ export default function AdminBilling({ delegated = false }: { delegated?: boolea
         header: "Amount",
         sortable: true,
         accessor: (row) => row.amount,
-        render: (row) => <span className="text-sm font-semibold text-foreground">{formatCurrency(row.amount)}</span>,
+        render: (row) => <span className="text-sm font-semibold text-foreground">{formatCurrency(row.amount, row.currency)}</span>,
       },
       {
         key: "status",

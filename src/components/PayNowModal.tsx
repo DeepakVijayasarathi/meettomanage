@@ -61,6 +61,8 @@ interface PayNowModalProps {
   invoiceLabel?: string;
   /** Real invoice id: enables the live payment flow (checkout link / cash intent) in API mode. */
   invoiceId?: string;
+  /** The invoice's own currency; defaults to the academy's. */
+  currency?: string;
   /** Called after a payment was initiated (cash intent or checkout opened) so the caller can refresh. */
   onInitiated?: () => void;
 }
@@ -89,7 +91,8 @@ function iconForGateway(key: string): PayMethod["icon"] {
   return Wallet;
 }
 
-export function PayNowModal({ open, onOpenChange, amount, invoiceLabel, invoiceId, onInitiated }: PayNowModalProps) {
+export function PayNowModal({ open, onOpenChange, amount, invoiceLabel, invoiceId, currency, onInitiated }: PayNowModalProps) {
+  const money = (value: number) => formatCurrency(value, currency);
   const brand = useBrand();
   const policies = usePolicies();
   // Terms & Conditions are asked once, at the parent's first payment, and never again (client
@@ -153,7 +156,7 @@ export function PayNowModal({ open, onOpenChange, amount, invoiceLabel, invoiceI
       return;
     }
     if (customInvalid) {
-      setError(`Enter an amount between ${formatCurrency(1)} and ${formatCurrency(amount)}.`);
+      setError(`Enter an amount between ${money(1)} and ${money(amount)}.`);
       return;
     }
     setError(null);
@@ -398,8 +401,8 @@ export function PayNowModal({ open, onOpenChange, amount, invoiceLabel, invoiceI
             <DialogTitle className="text-lg font-bold">Payment successful</DialogTitle>
             <p className="mt-1 text-sm text-muted-foreground">
               {remainingAfter > 0.005
-                ? `${formatCurrency(paidAmount)} received${invoiceLabel ? ` for ${invoiceLabel}` : ""}. Remaining balance: ${formatCurrency(remainingAfter)} — pay it any time with Pay Now. A receipt has been sent to your email.`
-                : `${formatCurrency(paidAmount)} received${invoiceLabel ? ` for ${invoiceLabel}` : ""}. A receipt has been sent to your email and access has been restored.`}
+                ? `${money(paidAmount)} received${invoiceLabel ? ` for ${invoiceLabel}` : ""}. Remaining balance: ${money(remainingAfter)} — pay it any time with Pay Now. A receipt has been sent to your email.`
+                : `${money(paidAmount)} received${invoiceLabel ? ` for ${invoiceLabel}` : ""}. A receipt has been sent to your email and access has been restored.`}
             </p>
             <Button className="mt-6 w-full" onClick={() => handleClose(false)}>
               Done
@@ -450,7 +453,7 @@ export function PayNowModal({ open, onOpenChange, amount, invoiceLabel, invoiceI
             </DialogHeader>
             <div className="rounded-xl bg-muted/50 p-4">
               <p className="text-xs font-medium text-muted-foreground">Amount due</p>
-              <p className="text-2xl font-bold tracking-tight">{formatCurrency(amount)}</p>
+              <p className="text-2xl font-bold tracking-tight">{money(amount)}</p>
             </div>
             {liveFlow && amount > 1 && (
               <div>
@@ -471,12 +474,12 @@ export function PayNowModal({ open, onOpenChange, amount, invoiceLabel, invoiceI
                 />
                 {customInvalid ? (
                   <p className="mt-1 text-xs font-medium text-destructive">
-                    Enter an amount between {formatCurrency(1)} and {formatCurrency(amount)}.
+                    Enter an amount between {money(1)} and {money(amount)}.
                   </p>
                 ) : (
                   requestedAmount !== undefined && (
                     <p className="mt-1 text-xs text-muted-foreground">
-                      Remaining after this payment: {formatCurrency(amount - payAmount)}
+                      Remaining after this payment: {money(amount - payAmount)}
                     </p>
                   )
                 )}
@@ -556,7 +559,7 @@ export function PayNowModal({ open, onOpenChange, amount, invoiceLabel, invoiceI
               onClick={handlePay}
               disabled={status === "processing" || !method || customInvalid || (liveFlow && termsRequired && !termsAccepted)}
             >
-              {status === "processing" ? "Processing…" : `Pay ${formatCurrency(payAmount)}`}
+              {status === "processing" ? "Processing…" : `Pay ${money(payAmount)}`}
             </Button>
             <p className="text-center text-2xs text-muted-foreground">
               {liveFlow ? "Secured, encrypted payment via the centre's payment gateway." : "Secured, encrypted payment · This is a demo checkout."}
