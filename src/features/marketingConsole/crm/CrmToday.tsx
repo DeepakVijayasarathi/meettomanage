@@ -1,4 +1,5 @@
 import { Link } from "react-router-dom";
+import { usePortalBase } from "@/features/marketingConsole/portalBase";
 import { CalendarCheck2, Clock3, Inbox, Loader2 } from "lucide-react";
 import { PageHeader } from "@/components/PageHeader";
 import { InlineAlert } from "@/components/InlineAlert";
@@ -13,12 +14,13 @@ import { inr } from "@/api/crm";
 const EMPTY: Today = { overdue: [], today: [], upcoming: [], demosToday: [], waitingForReply: [], followUpsDue: [] };
 
 function LeadList({ leads, empty, timeLabel }: { leads: CrmLeadBrief[]; empty: string; timeLabel: (l: CrmLeadBrief) => string }) {
+  const base = usePortalBase();
   if (leads.length === 0) return <p className="text-sm text-muted-foreground">{empty}</p>;
   return (
     <ul className="divide-y text-sm">
       {leads.map((l) => (
         <li key={l.id} className="flex items-center justify-between gap-3 py-2">
-          <div className="min-w-0"><Link to={`/marketing/leads/${l.id}`} className="font-semibold hover:underline">{l.academyName}</Link><p className="truncate text-xs text-muted-foreground">{l.fullName} · {LEAD_STAGE_LABEL[l.stage]}{l.owner ? ` · ${l.owner}` : ""}</p></div>
+          <div className="min-w-0"><Link to={`${base}/leads/${l.id}`} className="font-semibold hover:underline">{l.academyName}</Link><p className="truncate text-xs text-muted-foreground">{l.fullName} · {LEAD_STAGE_LABEL[l.stage]}{l.owner ? ` · ${l.owner}` : ""}</p></div>
           <span className="shrink-0 text-xs text-muted-foreground">{timeLabel(l)}</span>
         </li>
       ))}

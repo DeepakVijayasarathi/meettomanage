@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { Link } from "react-router-dom";
+import { usePortalBase } from "@/features/marketingConsole/portalBase";
 import { CheckCircle2, Clock3, Loader2, MessageCircle, Phone, Plus, RotateCcw, Trash2 } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -45,6 +46,7 @@ export function TaskForm({ leadId, tenantId, defaultAssignee, onSaved, compact }
 
 /** A list of tasks with done (and an optional outcome), reopen and delete. */
 export function TaskList({ tasks, onChanged, showContext = true, empty = "No tasks." }: { tasks: CrmTask[]; onChanged: () => void; showContext?: boolean; empty?: string }) {
+  const base = usePortalBase();
   const me = useCrmMe();
   const run = useRun();
   const [closing, setClosing] = useState<string | null>(null);
@@ -65,8 +67,8 @@ export function TaskList({ tasks, onChanged, showContext = true, empty = "No tas
                   <Badge variant="outline">{TASK_TYPE_LABEL[t.type]}</Badge>
                   <span className={overdue ? "font-semibold text-destructive" : ""}>{overdue ? "Overdue · " : ""}{when(t.dueAtUtc)}</span>
                   {t.assignedTo && <span>· {t.assignedTo}</span>}
-                  {showContext && t.leadId && <Link className="text-primary hover:underline" to={`/marketing/leads/${t.leadId}`}>· {t.leadLabel}</Link>}
-                  {showContext && t.tenantId && <Link className="text-primary hover:underline" to={`/marketing/customers?open=${t.tenantId}`}>· {t.customerName ?? "Customer"}</Link>}
+                  {showContext && t.leadId && <Link className="text-primary hover:underline" to={`${base}/leads/${t.leadId}`}>· {t.leadLabel}</Link>}
+                  {showContext && t.tenantId && <Link className="text-primary hover:underline" to={`${base}/customers?open=${t.tenantId}`}>· {t.customerName ?? "Customer"}</Link>}
                 </p>
                 {t.outcome && <p className="mt-1 text-sm text-muted-foreground">Outcome: {t.outcome}</p>}
               </div>

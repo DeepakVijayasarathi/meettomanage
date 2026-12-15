@@ -29,6 +29,7 @@ import { inr } from "@/api/crm";
 import { StagePipeline } from "@/features/marketingConsole/crm/StagePipeline";
 import { WhatsAppDialog } from "@/features/marketingConsole/crm/WhatsAppDialog";
 import { leadPath } from "@/features/marketingConsole/crm/hooks";
+import { usePortalBase } from "@/features/marketingConsole/portalBase";
 import { useCrmStuck } from "@/features/marketingConsole/crm/Insights";
 import { AddLeadDialog, BulkLeadsDialog, ImportLeadsDialog } from "./LeadIntakeDialogs";
 import { useCrmMe, useCrmTeam } from "@/features/marketingConsole/crm/hooks";
@@ -65,6 +66,29 @@ const STATUS_VARIANT: Record<ApiPlatformDemoRequestStatus, "warning" | "default"
   Converted: "success",
   Closed: "outline",
 };
+/** Lost leads, always visible under the board (the board's own Lost column is hidden until toggled). */
+function LostLeadsSection({ leads, onOpen }: { leads: ApiPlatformDemoRequest[]; onOpen: (lead: ApiPlatformDemoRequest) => void }) {
+  const sorted = [...leads].sort((x, y) => (y.stageChangedAtUtc ?? "").localeCompare(x.stageChangedAtUtc ?? ""));
+  const date = (iso?: string | null) => (iso ? new Intl.DateTimeFormat(undefined, { day: "numeric", month: "short", year: "numeric" }).format(new Date(iso)) : "—");
+  return (
+    <section className="mt-6 rounded-xl border bg-card p-5" aria-label="Lost leads">
+      <h2 className="mb-3 font-semibold">Lost leads <span className="font-normal text-muted-foreground">({sorted.length})</span></h2>
+      {sorted.length === 0 ? <p className="text-sm text-muted-foreground">No lost leads in this view.</p> : (
+        <ul className="divide-y text-sm">
+          {sorted.map((l) => (
+            <li key={l.id}>
+              <button type="button" onClick={() => onOpen(l)} className="flex w-full flex-wrap items-center justify-between gap-3 py-2.5 text-left hover:bg-muted/40">
+                <span className="min-w-0"><span className="font-semibold">{l.academyName}</span><span className="block truncate text-xs text-muted-foreground">{l.fullName}{l.demoAtUtc ? " · had a demo" : ""}</span></span>
+                <span className="shrink-0 text-right text-xs"><span className="block font-medium">{l.lostReason ?? "No reason recorded"}</span><span className="text-muted-foreground">{date(l.stageChangedAtUtc)}</span></span>
+              </button>
+            </li>
+          ))}
+        </ul>
+      )}
+    </section>
+  );
+}
+
 export default function DemoRequests() {
   const { toast } = useToast();
   const live = apiEnabled();
@@ -103,6 +127,7 @@ export default function DemoRequests() {
   const [selected, setSelected] = useState<Set<string>>(new Set());
   const [whatsAppLead, setWhatsAppLead] = useState<ApiPlatformDemoRequest | null>(null);
   const navigate = useNavigate();
+  const base = usePortalBase();
   const now = Date.now();
   const overdueCount = requests.filter(r => r.nextFollowUpAtUtc && new Date(r.nextFollowUpAtUtc).getTime() < now && r.stage !== "Customer" && r.stage !== "Lost").length;
   const hotCount = requests.filter(r => r.leadTemperature === "Hot").length;
@@ -178,7 +203,7 @@ export default function DemoRequests() {
   // ?lead=<id> (old links from journeys, tasks and customers) now opens the lead's own page.
   const [searchParams] = useSearchParams();
   const leadParam = searchParams.get("lead");
-  const openLead = (row: ApiPlatformDemoRequest) => navigate(leadPath(row.id));
+  const openLead = (row: ApiPlatformDemoRequest) => navigate(leadPath(row.id, base));
   async function bulk(status?: ApiPlatformDemoRequestStatus, archive = false) {
     if (selected.size === 0) return;
     const ok = await runAction(async () => { await bulkUpdateMarketingLeads({ ids: [...selected], status, archive }); reload(); }, "Couldn't update leads", archive ? "Leads archived" : "Leads updated");
@@ -317,7 +342,7 @@ export default function DemoRequests() {
     [busyId, archivedOnly, me.isManager]
   );
 
-  if (leadParam) return <Navigate to={leadPath(leadParam)} replace />;
+  if (leadParam) return <Navigate to={leadPath(leadParam, base)} replace />;
 
   return (
     <div>
@@ -370,7 +395,10 @@ export default function DemoRequests() {
       ) : requests.length === 0 && !error ? (
         <EmptyState icon={Handshake} title="No platform demo requests yet" description="Submissions from the public /get-started page will show up here." />
       ) : effectiveView === "pipeline" ? (
-        <StagePipeline leads={requests} canWrite={me.canWrite} onOpen={openLead} onWhatsApp={prepareWhatsApp} onChanged={() => { reload(); reloadStuck(); }} stuck={stuckMap} />
+        <>
+          <StagePipeline leads={requests} canWrite={me.canWrite} onOpen={openLead} onWhatsApp={prepareWhatsApp} onChanged={() => { reload(); reloadStuck(); }} stuck={stuckMap} />
+          <LostLeadsSection leads={requests.filter((r) => r.stage === "Lost")} onOpen={openLead} />
+        </>
       ) : (
         <DataTable
           data={requests}
@@ -391,7 +419,7 @@ export default function DemoRequests() {
         />
       )}
 
-      <AddLeadDialog open={addOpen} onOpenChange={setAddOpen} onCreated={(id) => navigate(leadPath(id))} />
+      <AddLeadDialog open={addOpen} onOpenChange={setAddOpen} onCreated={(id) => navigate(leadPath(id, base))} />
       <ImportLeadsDialog open={importOpen} onOpenChange={setImportOpen} onImported={reload} />
       <BulkLeadsDialog leadIds={[...selected]} open={bulkOpen} onOpenChange={(v) => { setBulkOpen(v); if (!v) setSelected(new Set()); }} onDone={reload} />
       <ConfirmDialog

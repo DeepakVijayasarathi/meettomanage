@@ -21,7 +21,9 @@ const PIN_LENGTH = 4;
  * other account — with the same generic message either way, so neither page reveals which
  * emails belong where.
  */
-export default function MarketingLogin() {
+export default function MarketingLogin({ portal = "marketing" }: { portal?: "marketing" | "sales" }) {
+  const home = portal === "sales" ? "/sales" : "/marketing";
+  const name = portal === "sales" ? "Sales Portal" : "Marketing Console";
   const navigate = useNavigate();
   const { role: sessionRole, setRole, setUserName, setPermissions, setHomePath, setTimeZoneId } = useSession();
   const [email, setEmail] = useState("");
@@ -30,13 +32,13 @@ export default function MarketingLogin() {
   const [error, setError] = useState<string | null>(null);
 
   if (sessionRole === "marketing" && (!apiEnabled() || getAccessToken())) {
-    return <Navigate to="/marketing" replace />;
+    return <Navigate to={home} replace />;
   }
 
   async function handleSubmit(e: FormEvent) {
     e.preventDefault();
     if (!apiEnabled()) {
-      setError("The marketing console needs the live API.");
+      setError(`The ${name} needs the live API.`);
       return;
     }
     setSubmitting(true);
@@ -52,9 +54,9 @@ export default function MarketingLogin() {
       setRole("marketing");
       setUserName(response.user.fullName);
       setPermissions(response.permissions);
-      setHomePath("/marketing");
+      setHomePath(home);
       setTimeZoneId(response.user.timeZoneId);
-      navigate("/marketing", { replace: true });
+      navigate(home, { replace: true });
     } catch (err) {
       setError(userMessage(err, "Sign in failed. Please try again."));
       setPin("");
@@ -67,13 +69,13 @@ export default function MarketingLogin() {
   return (
     <main className="theme-light-scope flex min-h-dvh items-center justify-center bg-background px-4 py-8 sm:px-6">
       <Helmet>
-        <title>Marketing Console — Sign in</title>
+        <title>{name} — Sign in</title>
         <meta name="robots" content="noindex, nofollow" />
       </Helmet>
       <div className="w-full max-w-sm rounded-xl border border-border bg-card p-6 shadow-raised sm:p-8">
         <Logo platform imgClassName="h-12" />
         <h1 className="mt-5 font-display text-xl font-bold tracking-[-0.02em]">Welcome back</h1>
-        <p className="mt-1 text-sm text-muted-foreground">Sign in to the Meet to Manage Marketing Console.</p>
+        <p className="mt-1 text-sm text-muted-foreground">Sign in to the Meet to Manage {name}.</p>
 
         <form onSubmit={handleSubmit} className="mt-6 flex flex-col gap-4">
           <div className="grid gap-1.5">
@@ -122,7 +124,7 @@ export default function MarketingLogin() {
               "Sign in"
             )}
           </Button>
-          <p className="text-center text-xs leading-5 text-muted-foreground">Authorised marketing team members only. Your session is securely protected.</p>
+          <p className="text-center text-xs leading-5 text-muted-foreground">Authorised {portal === "sales" ? "sales" : "marketing"} team members only. Your session is securely protected.</p>
         </form>
       </div>
     </main>

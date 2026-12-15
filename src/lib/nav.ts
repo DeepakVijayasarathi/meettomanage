@@ -170,14 +170,9 @@ const MARKETING_NAV: NavSection[] = [
     ],
   },
   {
-    title: "CRM",
+    title: "Sales",
     items: [
-      { label: "My day", to: "/marketing/today", icon: ListTodo },
-      { label: "Leads", to: "/marketing/demo-requests", icon: Handshake },
-      { label: "Customers", to: "/marketing/customers", icon: Building2 },
-      { label: "Reports", to: "/marketing/reports", icon: TrendingUp },
-      { label: "Lead automation", to: "/marketing/automation", icon: Workflow },
-      { label: "Team", to: "/marketing/team", icon: UserCog },
+      { label: "Sales portal", to: "/sales", icon: Handshake },
     ],
   },
   {
@@ -193,6 +188,34 @@ const MARKETING_NAV: NavSection[] = [
     title: "Configuration",
     items: [
       { label: "Settings", to: "/marketing/settings", icon: Settings },
+    ],
+  },
+];
+
+// The Sales portal's fixed sidebar (/sales). Same Marketing-role session as /marketing (there is
+// no separate backend Sales role yet), but only the CRM half of the console: leads, follow-ups,
+// customers, pipeline reports and the sales team. Marketing tools stay in /marketing.
+export const SALES_NAV: NavSection[] = [
+  {
+    items: [
+      { label: "My day", to: "/sales", icon: ListTodo, end: true },
+      { label: "Leads", to: "/sales/demo-requests", icon: Handshake },
+      { label: "Demo outcomes", to: "/sales/outcomes", icon: Trophy },
+      { label: "Customers", to: "/sales/customers", icon: Building2 },
+    ],
+  },
+  {
+    title: "Insights",
+    items: [
+      { label: "Reports", to: "/sales/reports", icon: TrendingUp },
+      { label: "Lead automation", to: "/sales/automation", icon: Workflow },
+      { label: "Team", to: "/sales/team", icon: UserCog },
+    ],
+  },
+  {
+    title: "Switch portal",
+    items: [
+      { label: "Marketing console", to: "/marketing", icon: Sparkles },
     ],
   },
 ];

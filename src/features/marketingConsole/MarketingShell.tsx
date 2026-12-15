@@ -5,7 +5,7 @@ import { AlertTriangle, LogOut, Menu, RefreshCw } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Sidebar } from "@/components/Sidebar";
 import { MarketingLogo } from "@/features/marketing/MarketingLogo";
-import { NAV_BY_ROLE } from "@/lib/nav";
+import { NAV_BY_ROLE, SALES_NAV } from "@/lib/nav";
 import { ROLE_META } from "@/lib/roles";
 import { accentForDarkMode, hexToHslTriple } from "@/lib/utils";
 import { useSession } from "@/state/session";
@@ -39,12 +39,16 @@ class MarketingConsoleErrorBoundary extends Component<{ children: ReactNode }> {
  * academy features (DB-driven menus, notes, the doubt chatbot, timezone checks) whose APIs a
  * Marketing account is refused, and this console has nothing to do with running the academy.
  */
-export function MarketingShell({ children }: { children: ReactNode }) {
+export function MarketingShell({ children, portal = "marketing" }: { children: ReactNode; portal?: "marketing" | "sales" }) {
   const { userName, logout } = useSession();
   const navigate = useNavigate();
   const [mobileOpen, setMobileOpen] = useState(false);
   const [collapsed, setCollapsed] = useState(false);
-  const meta = ROLE_META.marketing;
+  const sales = portal === "sales";
+  // Sales shares the Marketing session (no separate backend role yet) but has its own name, accent and menu.
+  const meta = sales
+    ? { ...ROLE_META.marketing, label: "Sales Portal", shortLabel: "Sales", hex: "#0F766E" }
+    : ROLE_META.marketing;
 
   const accentStyle = {
     "--primary": hexToHslTriple(meta.hex),
@@ -56,7 +60,7 @@ export function MarketingShell({ children }: { children: ReactNode }) {
   return (
     <div className="portal-accent flex min-h-dvh bg-background" style={accentStyle}>
       <Helmet>
-        <title>Marketing Console — Meet to Manage</title>
+        <title>{sales ? "Sales Portal" : "Marketing Console"} — Meet to Manage</title>
         <meta name="robots" content="noindex, nofollow" />
       </Helmet>
       <Sidebar
@@ -67,7 +71,7 @@ export function MarketingShell({ children }: { children: ReactNode }) {
             fallbackClassName="text-sidebar-foreground"
           />
         )}
-        sections={NAV_BY_ROLE.marketing}
+        sections={sales ? SALES_NAV : NAV_BY_ROLE.marketing}
         roleLabel={meta.label}
         roleHex={meta.hex}
         mobileOpen={mobileOpen}
@@ -92,7 +96,7 @@ export function MarketingShell({ children }: { children: ReactNode }) {
             size="sm"
             onClick={() => {
               logout();
-              navigate("/marketing/login");
+              navigate(sales ? "/sales/login" : "/marketing/login");
             }}
           >
             <LogOut className="h-4 w-4" /> Sign out

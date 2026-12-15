@@ -47,5 +47,5 @@ export function useRun() {
   };
 }
 
-/** The lead's own page in the marketing console. */
-export const leadPath = (id: string) => `/marketing/leads/${id}`;
+/** The lead's own page in the marketing console (or the Sales portal, via `base`). */
+export const leadPath = (id: string, base: "/marketing" | "/sales" = "/marketing") => `${base}/leads/${id}`;

@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
+import { usePortalBase } from "@/features/marketingConsole/portalBase";
 import { Building2, Loader2, Search } from "lucide-react";
 import { PageHeader } from "@/components/PageHeader";
 import { InlineAlert } from "@/components/InlineAlert";
@@ -28,6 +29,7 @@ export function HealthBadge({ health }: { health: CustomerHealth }) {
 
 /** Marketing console → Customers: every academy account with its plan, usage and health. */
 export default function CrmCustomers() {
+  const base = usePortalBase();
   const me = useCrmMe();
   const run = useRun();
   const [searchInput, setSearchInput] = useState("");
@@ -132,7 +134,7 @@ export default function CrmCustomers() {
                 )}
               </div>
 
-              {detail.leads.length > 0 && <div className="rounded-xl border p-4"><h3 className="mb-2 font-semibold">Came from</h3><ul className="text-sm">{detail.leads.map((l) => <li key={l.id}><Link className="text-primary hover:underline" to={`/marketing/leads/${l.id}`}>{l.fullName}</Link> · {LEAD_STAGE_LABEL[l.stage]}{l.owner ? ` · ${l.owner}` : ""}</li>)}</ul></div>}
+              {detail.leads.length > 0 && <div className="rounded-xl border p-4"><h3 className="mb-2 font-semibold">Came from</h3><ul className="text-sm">{detail.leads.map((l) => <li key={l.id}><Link className="text-primary hover:underline" to={`${base}/leads/${l.id}`}>{l.fullName}</Link> · {LEAD_STAGE_LABEL[l.stage]}{l.owner ? ` · ${l.owner}` : ""}</li>)}</ul></div>}
             </div>
           )}
         </DialogContent>

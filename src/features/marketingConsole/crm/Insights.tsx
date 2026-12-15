@@ -1,6 +1,7 @@
 /* eslint-disable react-refresh/only-export-components -- shared CRM query hooks intentionally live with their UI */
 import { useState } from "react";
 import { Link } from "react-router-dom";
+import { usePortalBase } from "@/features/marketingConsole/portalBase";
 import { AlertTriangle, Loader2, Pencil, Target } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -119,6 +120,7 @@ export function TargetsPanel({ editable }: { editable: boolean }) {
 
 /** Open leads that have waited too long in their stage, most valuable first. */
 export function StuckList({ stuck, limit, empty = "Nothing stuck. Every open lead has moved recently." }: { stuck: CrmStuckLead[]; limit?: number; empty?: string }) {
+  const base = usePortalBase();
   if (stuck.length === 0) return <p className="text-sm text-muted-foreground">{empty}</p>;
   const shown = limit ? stuck.slice(0, limit) : stuck;
   return (
@@ -126,7 +128,7 @@ export function StuckList({ stuck, limit, empty = "Nothing stuck. Every open lea
       {shown.map((l) => (
         <li key={l.id} className="flex items-center justify-between gap-3 py-2">
           <div className="min-w-0">
-            <Link to={`/marketing/leads/${l.id}`} className="font-semibold hover:underline">{l.academyName}</Link>
+            <Link to={`${base}/leads/${l.id}`} className="font-semibold hover:underline">{l.academyName}</Link>
             <p className="truncate text-xs text-muted-foreground">{l.reason} · {LEAD_STAGE_LABEL[l.stage]}{l.owner ? ` · ${l.owner}` : " · Unassigned"}</p>
           </div>
           <div className="shrink-0 text-end">

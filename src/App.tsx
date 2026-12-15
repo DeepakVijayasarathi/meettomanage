@@ -65,6 +65,7 @@ const MarketingAutomation = lazy(() => import("@/features/marketingConsole/Marke
 const CrmToday = lazy(() => import("@/features/marketingConsole/crm/CrmToday"));
 const CrmCustomers = lazy(() => import("@/features/marketingConsole/crm/CrmCustomers"));
 const CrmReports = lazy(() => import("@/features/marketingConsole/crm/CrmReports"));
+const CrmDemoOutcomes = lazy(() => import("@/features/marketingConsole/crm/CrmDemoOutcomes"));
 const CrmTeam = lazy(() => import("@/features/marketingConsole/crm/CrmTeam"));
 const LeadDetailPage = lazy(() => import("@/features/marketingConsole/crm/LeadDetailPage"));
 const MarketingAnalytics = lazy(() => import("@/features/marketingConsole/MarketingAnalytics"));
@@ -528,6 +529,20 @@ export default function App() {
             </Route>
 
             <Route path="/marketing/login" element={<MarketingLogin />} />
+            <Route path="/sales/login" element={<MarketingLogin portal="sales" />} />
+            {/* Sales portal: the CRM half of the Marketing console on its own URL, shell and menu.
+                Same Marketing-role session (no backend Sales role yet), so RequireAuth role="marketing". */}
+            <Route path="/sales" element={<RequireAuth role="marketing" loginPath="/sales/login"><MarketingShell portal="sales"><Outlet /></MarketingShell></RequireAuth>}>
+              <Route index element={<CrmToday />} />
+              <Route path="demo-requests" element={<MarketingDemoRequests />} />
+              <Route path="leads/:id" element={<LeadDetailPage />} />
+              <Route path="outcomes" element={<CrmDemoOutcomes />} />
+              <Route path="customers" element={<CrmCustomers />} />
+              <Route path="reports" element={<CrmReports />} />
+              <Route path="team" element={<CrmTeam />} />
+              <Route path="automation" element={<MarketingAutomation />} />
+              <Route path="today" element={<Navigate to="/sales" replace />} />
+            </Route>
             <Route path="/marketing" element={<RequireAuth role="marketing"><MarketingShell><Outlet /></MarketingShell></RequireAuth>}>
               <Route index element={<MarketingDashboard />} />
               <Route path="growth" element={<MarketingGrowth />} />

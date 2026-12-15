@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { Link, useLocation } from "react-router-dom";
+import { usePortalBase } from "@/features/marketingConsole/portalBase";
 import { CalendarCheck2, Flame, Loader2, Mail, Play, Timer, UserCheck, Workflow } from "lucide-react";
 import { PageHeader } from "@/components/PageHeader";
 import { InlineAlert } from "@/components/InlineAlert";
@@ -44,6 +45,7 @@ const hours = (v: number | null) => v === null ? "–" : v < 1 ? `${Math.round(v
 
 /** Marketing console → Lead automation: the lifecycle funnel, what the automations did, and their switches. */
 export default function MarketingAutomation() {
+  const base = usePortalBase();
   const settingsView = useLocation().pathname.endsWith("/settings");
   const { toast } = useToast();
   const live = apiEnabled();
@@ -107,7 +109,7 @@ export default function MarketingAutomation() {
         <div className="rounded-xl border bg-card p-4"><p className="text-xs text-muted-foreground">Leads in period</p><p className="text-2xl font-bold">{data.leads}</p></div>
         <div className="rounded-xl border bg-card p-4"><p className="flex items-center gap-1.5 text-xs text-muted-foreground"><Timer className="h-3.5 w-3.5" />Median first response</p><p className="text-2xl font-bold">{hours(data.medianFirstResponseHours)}</p><p className="text-xs text-muted-foreground">{pct(data.contactedWithin24hPercent)} within 24 hours</p></div>
         <div className="rounded-xl border bg-card p-4"><p className="text-xs text-muted-foreground">Acknowledged instantly</p><p className="text-2xl font-bold">{pct(data.acknowledgedPercent)}</p><p className="text-xs text-muted-foreground">of leads with an e-mail address</p></div>
-        <div className="rounded-xl border bg-card p-4"><p className="text-xs text-muted-foreground">New, not contacted after 24 h</p><p className={data.uncontactedOver24h ? "text-2xl font-bold text-destructive" : "text-2xl font-bold"}>{data.uncontactedOver24h}</p><Link to="/marketing/demo-requests" className="text-xs font-semibold text-primary underline-offset-4 hover:underline">Open Demo Requests</Link></div>
+        <div className="rounded-xl border bg-card p-4"><p className="text-xs text-muted-foreground">New, not contacted after 24 h</p><p className={data.uncontactedOver24h ? "text-2xl font-bold text-destructive" : "text-2xl font-bold"}>{data.uncontactedOver24h}</p><Link to={`${base}/demo-requests`} className="text-xs font-semibold text-primary underline-offset-4 hover:underline">Open Demo Requests</Link></div>
       </div>
 
       <section className="mb-6 rounded-xl border bg-card p-5">
@@ -134,13 +136,13 @@ export default function MarketingAutomation() {
         <section className="rounded-xl border bg-card p-5">
           <h2 className="mb-3 font-semibold">Upcoming demos (7 days)</h2>
           {data.upcomingDemos.length === 0 ? <p className="text-sm text-muted-foreground">No demos booked. Book one from a lead's workspace in Demo Requests.</p> : (
-            <ul className="divide-y text-sm">{data.upcomingDemos.map((d) => <li key={d.id} className="flex items-center justify-between gap-3 py-2"><div><Link to={`/marketing/leads/${d.id}`} className="font-semibold hover:underline">{d.academyName}</Link><p className="text-xs text-muted-foreground">{d.fullName}{d.owner ? ` · ${d.owner}` : ""}</p></div><span className="shrink-0 text-xs font-medium">{when(d.atUtc)}</span></li>)}</ul>
+            <ul className="divide-y text-sm">{data.upcomingDemos.map((d) => <li key={d.id} className="flex items-center justify-between gap-3 py-2"><div><Link to={`${base}/leads/${d.id}`} className="font-semibold hover:underline">{d.academyName}</Link><p className="text-xs text-muted-foreground">{d.fullName}{d.owner ? ` · ${d.owner}` : ""}</p></div><span className="shrink-0 text-xs font-medium">{when(d.atUtc)}</span></li>)}</ul>
           )}
         </section>
         <section className="rounded-xl border bg-card p-5">
           <h2 className="mb-3 flex items-center gap-2 font-semibold"><Flame className="h-4 w-4 text-destructive" />Ready to buy (14 days)</h2>
           {data.highIntent.length === 0 ? <p className="text-sm text-muted-foreground">No high-intent leads right now.</p> : (
-            <ul className="divide-y text-sm">{data.highIntent.map((d) => <li key={d.id} className="flex items-center justify-between gap-3 py-2"><div><Link to={`/marketing/leads/${d.id}`} className="font-semibold hover:underline">{d.academyName}</Link><p className="text-xs text-muted-foreground">{d.fullName} · {LEAD_STAGE_LABEL[d.stage]}{d.owner ? ` · ${d.owner}` : ""}</p></div><span className="shrink-0 text-xs text-muted-foreground">{when(d.atUtc)}</span></li>)}</ul>
+            <ul className="divide-y text-sm">{data.highIntent.map((d) => <li key={d.id} className="flex items-center justify-between gap-3 py-2"><div><Link to={`${base}/leads/${d.id}`} className="font-semibold hover:underline">{d.academyName}</Link><p className="text-xs text-muted-foreground">{d.fullName} · {LEAD_STAGE_LABEL[d.stage]}{d.owner ? ` · ${d.owner}` : ""}</p></div><span className="shrink-0 text-xs text-muted-foreground">{when(d.atUtc)}</span></li>)}</ul>
           )}
         </section>
       </div>
@@ -232,7 +234,7 @@ export default function MarketingAutomation() {
       <section className="rounded-xl border bg-card p-5">
         <h2 className="mb-3 font-semibold">Recent automatic actions</h2>
         {data.recentAutomation.length === 0 ? <EmptyState icon={Workflow} title="Nothing has run yet" description="Actions such as acknowledgements, reminders and trial matches appear here as they happen." /> : (
-          <ul className="divide-y text-sm">{data.recentAutomation.map((a, i) => <li key={`${a.leadId}-${i}`} className="flex items-start justify-between gap-3 py-2"><div><Link to={`/marketing/leads/${a.leadId}`} className="font-semibold hover:underline">{a.fullName}</Link><p className="text-muted-foreground">{a.detail}</p></div><span className="shrink-0 text-xs text-muted-foreground">{when(a.atUtc)}</span></li>)}</ul>
+          <ul className="divide-y text-sm">{data.recentAutomation.map((a, i) => <li key={`${a.leadId}-${i}`} className="flex items-start justify-between gap-3 py-2"><div><Link to={`${base}/leads/${a.leadId}`} className="font-semibold hover:underline">{a.fullName}</Link><p className="text-muted-foreground">{a.detail}</p></div><span className="shrink-0 text-xs text-muted-foreground">{when(a.atUtc)}</span></li>)}</ul>
         )}
       </section>
     </div>

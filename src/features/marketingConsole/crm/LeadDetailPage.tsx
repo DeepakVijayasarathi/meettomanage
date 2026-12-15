@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
+import { usePortalBase } from "@/features/marketingConsole/portalBase";
 import {
   ArrowLeft, Bot, Footprints, CalendarCheck2, Check, CheckCircle2, Copy, Globe, Loader2, Mail, MapPin, MessageCircle, Phone, PhoneCall,
   Sparkles, StickyNote, Trash2, Users, Workflow, XCircle,
@@ -62,6 +63,7 @@ function Row({ icon: Icon, children }: { icon: typeof Phone; children: React.Rea
 
 /** Marketing console → a lead's full workspace: who they are, where they are in the sale, everything that happened and what to do next. */
 export default function LeadDetailPage() {
+  const base = usePortalBase();
   const { id = "" } = useParams();
   const navigate = useNavigate();
   const { toast } = useToast();
@@ -329,7 +331,7 @@ export default function LeadDetailPage() {
       <StageMoveDialog move={move ? { lead, to: move } : null} onClose={() => setMove(null)} onMoved={() => void load()} />
       <ConfirmDialog open={confirmDelete} onOpenChange={setConfirmDelete} title="Delete this lead?" description="It is removed from every list. An audit record is kept for administrators." confirmLabel="Delete lead" destructive
         onConfirm={async () => {
-          try { await deletePlatformDemoRequest(lead.id); toast({ variant: "success", title: "Lead deleted" }); navigate("/marketing/demo-requests"); }
+          try { await deletePlatformDemoRequest(lead.id); toast({ variant: "success", title: "Lead deleted" }); navigate(`${base}/demo-requests`); }
           catch (err) { toast({ variant: "error", title: "Couldn't delete the lead", description: userMessage(err) }); }
         }} />
     </div>
@@ -377,5 +379,6 @@ function WebsiteJourney({ visitorId }: { visitorId?: string | null }) {
 }
 
 function BackLink() {
-  return <Link to="/marketing/demo-requests" className="inline-flex items-center gap-1.5 text-sm text-muted-foreground hover:text-foreground"><ArrowLeft className="h-4 w-4" />All leads</Link>;
+  const base = usePortalBase();
+  return <Link to={`${base}/demo-requests`} className="inline-flex items-center gap-1.5 text-sm text-muted-foreground hover:text-foreground"><ArrowLeft className="h-4 w-4" />All leads</Link>;
 }
