@@ -11,7 +11,8 @@ import { HelmetProvider } from "react-helmet-async";
 import { applyInitialLang } from "@/lib/i18n";
 import { stripFreshReloadParam, tryAutoReloadFresh } from "@/lib/freshReload";
 import { clearAuthStorage } from "@/lib/authStorage";
-import { discoverHostTenant, hasTenantSessionMismatch } from "@/lib/tenantPath";
+import { apiTenantPath, discoverHostTenant, hasTenantSessionMismatch } from "@/lib/tenantPath";
+import { applyCachedCurrency } from "@/lib/currency";
 import { installGlobalErrorReporting } from "@/lib/telemetry";
 import "@/index.css";
 
@@ -30,6 +31,7 @@ async function start() {
   if (hasTenantSessionMismatch() || discovered.mismatch) clearAuthStorage();
 
   applyBranding();
+  applyCachedCurrency(apiTenantPath());
   void loadBrandingFromApi();
   void loadSeoSettingsFromApi();
 // Re-applies the same "trn.theme" value index.html's inline script already used —

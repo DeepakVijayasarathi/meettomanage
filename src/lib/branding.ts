@@ -19,7 +19,8 @@
 import { useSyncExternalStore } from "react";
 import { apiEnabled } from "@/lib/api";
 import { getPublicSettings, toSettingsMap } from "@/api/settings";
-import { ACADEMY_CURRENCY_KEY, setAcademyCurrency } from "@/lib/currency";
+import { ACADEMY_CURRENCY_KEY, cacheCurrency, setAcademyCurrency } from "@/lib/currency";
+import { apiTenantPath } from "@/lib/tenantPath";
 import { hexToHslTriple } from "@/lib/utils";
 
 export const BRAND_NAME: string = (import.meta.env.VITE_BRAND_NAME as string | undefined) ?? "Meet to Manage";
@@ -153,6 +154,7 @@ export async function loadBrandingFromApi(): Promise<void> {
   try {
     const map = toSettingsMap(await getPublicSettings());
     setAcademyCurrency(map[ACADEMY_CURRENCY_KEY]);
+    cacheCurrency(apiTenantPath(), map[ACADEMY_CURRENCY_KEY]);
     const primaryHex = map["brand.primaryColor"];
     const accentHex = map["brand.accentColor"];
     setBrand({

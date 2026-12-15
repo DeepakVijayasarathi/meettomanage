@@ -3,7 +3,6 @@ import {
   AlertTriangle,
   ArrowRight,
   BarChart3,
-  IndianRupee,
   Layers,
   Radar,
   Receipt,
@@ -22,6 +21,7 @@ import { useSession } from "@/state/session";
 import { useApiData } from "@/api/hooks";
 import { getDashboardSummary, type ApiDashboardSummary } from "@/api/reports";
 import { getClassSessionLogDashboard, type ClassSessionLogDashboard } from "@/api/classSessionLogs";
+import { MoneyIcon } from "@/components/MoneyIcon";
 
 const ZERO_SUMMARY: ApiDashboardSummary = {
   totalStudents: 0,
@@ -140,7 +140,7 @@ export default function ItAdminDashboard() {
           label="Revenue Collected"
           value={formatCurrency(summary.revenueCollected)}
           detail={`${formatCurrency(summary.revenuePending)} pending`}
-          icon={IndianRupee}
+          icon={MoneyIcon}
           tone="success"
           loading={summaryLoading}
           error={summaryError}

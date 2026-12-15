@@ -1,6 +1,6 @@
 import { INITIALS_TEXT, initialsStyle } from "@/lib/initialsColor";
 import { useMemo, useState } from "react";
-import { AlertTriangle, CheckCircle2, ClipboardList, IndianRupee, Users, Video, XCircle } from "lucide-react";
+import { AlertTriangle, CheckCircle2, ClipboardList, Users, Video, XCircle } from "lucide-react";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { PageHeader } from "@/components/PageHeader";
 import { KpiCard } from "@/components/KpiCard";
@@ -23,6 +23,7 @@ import { listMyPayouts, toFrontendPayout } from "@/api/payouts";
 import { utcIsoToLocalDateTime } from "@/lib/datetime";
 import { formatCurrency, formatDate, getInitials, cn } from "@/lib/utils";
 import type { ClassSession, TeacherPayout } from "@/types";
+import { MoneyIcon } from "@/components/MoneyIcon";
 
 const TEACHER_ID = "t-1";
 
@@ -402,7 +403,7 @@ export default function TeacherAttendance() {
                     <div className="flex flex-col gap-2">
                       <div className="flex items-center justify-between gap-3 rounded-lg border border-border p-3">
                         <span className="inline-flex items-center gap-1.5 text-sm text-muted-foreground">
-                          <IndianRupee className="h-3.5 w-3.5" /> Net for this class
+                          <MoneyIcon className="h-3.5 w-3.5" /> Net for this class
                         </span>
                         <div className="flex items-center gap-1.5">
                           <span className="text-sm font-semibold text-foreground">{formatCurrency(payment.amount)}</span>

@@ -29,6 +29,29 @@ export function setAcademyCurrency(value: string | null | undefined) {
   listeners.forEach((fn) => fn());
 }
 
+const CACHE_PREFIX = "mtm.currency:";
+
+/**
+ * The currency last seen for a tenant (keyed by its API prefix). The real value only arrives with the public settings a moment
+ * after first paint; applying the cached one at startup means a USD academy renders in dollars from the start, with no app-wide
+ * re-render (which would wipe a half-typed login) when the answer comes back.
+ */
+export function applyCachedCurrency(scope: string) {
+  try {
+    setAcademyCurrency(localStorage.getItem(CACHE_PREFIX + scope));
+  } catch {
+    /* storage unavailable: start with the default */
+  }
+}
+
+export function cacheCurrency(scope: string, value: string | null | undefined) {
+  try {
+    localStorage.setItem(CACHE_PREFIX + scope, normalizeCurrency(value));
+  } catch {
+    /* storage unavailable: nothing to cache */
+  }
+}
+
 export function subscribeCurrency(fn: () => void) {
   listeners.add(fn);
   return () => {

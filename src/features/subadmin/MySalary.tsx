@@ -1,4 +1,4 @@
-import { IndianRupee, Loader2, PiggyBank, Wallet } from "lucide-react";
+import { Loader2, PiggyBank, Wallet } from "lucide-react";
 import { PageHeader } from "@/components/PageHeader";
 import { KpiCard } from "@/components/KpiCard";
 import { EmptyState } from "@/components/EmptyState";
@@ -11,6 +11,7 @@ import { formatStaffPayoutPeriod, getMyStaffEarnings, type ApiStaffEarnings, typ
 import { apiEnabled, userMessage } from "@/lib/api";
 import { formatCurrency } from "@/lib/utils";
 import { currencySymbol } from "@/lib/currency";
+import { MoneyIcon } from "@/components/MoneyIcon";
 
 const EMPTY: ApiStaffEarnings = {
   currentMonth: { id: null, userId: "", staffName: null, periodYear: 0, periodMonth: 0, basis: "FixedMonthly", amount: 0, collectionAmountRaw: null, collectionAmountRounded: null, appliedPercentage: null, appliedFixedAmount: null, isFinalized: false, status: null, paidAtUtc: null },
@@ -53,7 +54,7 @@ export default function MySalary() {
             <KpiCard
               label={`${formatStaffPayoutPeriod(current.periodYear, current.periodMonth)} (this month, live)`}
               value={formatCurrency(current.amount)}
-              icon={IndianRupee}
+              icon={MoneyIcon}
               tone="primary"
             />
             <KpiCard

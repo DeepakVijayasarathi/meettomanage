@@ -1,5 +1,5 @@
 import { useCallback, useMemo, useState } from "react";
-import { CheckCircle2, IndianRupee, Link2, ListChecks, Loader2, Wallet } from "lucide-react";
+import { CheckCircle2, Link2, ListChecks, Loader2, Wallet } from "lucide-react";
 import { PageHeader } from "@/components/PageHeader";
 import { useToast } from "@/hooks/use-toast";
 import { InlineAlert } from "@/components/InlineAlert";
@@ -16,6 +16,7 @@ import { listInvoiceRows, toFrontendInvoice, createPaymentLink } from "@/api/bil
 import type { Invoice } from "@/types";
 import { formatCurrency, formatDate, formatNumber } from "@/lib/utils";
 import { PAYMENT_LINKS } from "./data";
+import { MoneyIcon } from "@/components/MoneyIcon";
 
 type RowStatus = Invoice["status"];
 
@@ -264,7 +265,7 @@ export default function AdmissionPayments() {
 
       <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
         <KpiCard label="Invoices" value={String(totals.total)} icon={Link2} tone="primary" loading={invoicesLoading} />
-        <KpiCard label="Collected" value={formatCurrency(totals.paid)} icon={IndianRupee} tone="success" loading={invoicesLoading} />
+        <KpiCard label="Collected" value={formatCurrency(totals.paid)} icon={MoneyIcon} tone="success" loading={invoicesLoading} />
         <KpiCard label="Outstanding" value={formatCurrency(totals.outstanding)} icon={Wallet} tone="destructive" loading={invoicesLoading} />
         <KpiCard label="Partially Paid" value={String(totals.partial)} icon={ListChecks} tone="warning" loading={invoicesLoading} />
       </div>

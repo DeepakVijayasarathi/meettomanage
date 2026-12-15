@@ -1,6 +1,6 @@
 import { useMemo } from "react";
 import type { LucideIcon } from "lucide-react";
-import { AlertCircle, Download, IndianRupee, Inbox, PieChart as PieChartIcon, Users } from "lucide-react";
+import { AlertCircle, Download, Inbox, PieChart as PieChartIcon, Users } from "lucide-react";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Button } from "@/components/ui/button";
 import { PageHeader } from "@/components/PageHeader";
@@ -11,6 +11,7 @@ import { formatCurrency, formatPercent, toCsv } from "@/lib/utils";
 import { DEPARTMENT_REVENUE, ENROLLMENT_FUNNEL, REVENUE_TREND } from "@/data/kpis";
 import { useApiData } from "@/api/hooks";
 import { getDashboardSummary, type ApiDashboardSummary } from "@/api/reports";
+import { MoneyIcon } from "@/components/MoneyIcon";
 
 const DEMO_SUMMARY: Pick<ApiDashboardSummary, "revenueTrend" | "revenueByDepartment" | "enrollmentFunnel"> = {
   revenueTrend: REVENUE_TREND,
@@ -189,7 +190,7 @@ export default function ManagementReports() {
 
       <div className="grid grid-cols-1 gap-5 lg:grid-cols-3">
         <SummaryCard
-          icon={IndianRupee}
+          icon={MoneyIcon}
           title="Monthly Business Summary"
           description="Revenue trend, last 6 months"
           columns={monthlySummary.columns}

@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import { AlertTriangle, FileText, IndianRupee, Loader2, Plus, TimerReset, Undo2 } from "lucide-react";
+import { AlertTriangle, FileText, Loader2, Plus, TimerReset, Undo2 } from "lucide-react";
 import { PageHeader } from "@/components/PageHeader";
 import { useToast } from "@/hooks/use-toast";
 import { InlineAlert } from "@/components/InlineAlert";
@@ -37,6 +37,7 @@ import { useSession } from "@/state/session";
 import type { Invoice } from "@/types";
 import { formatCurrency, formatDate, formatNumber } from "@/lib/utils";
 import { CHART_PALETTE } from "@/lib/roles";
+import { MoneyIcon } from "@/components/MoneyIcon";
 
 const PAYMENT_METHODS: { value: ApiPaymentMethod; label: string }[] = [
   { value: "Cash", label: "Cash (collected at centre)" },
@@ -377,7 +378,7 @@ export default function AdminBilling({ delegated = false }: { delegated?: boolea
       )}
 
       <div className="grid grid-cols-2 gap-3 sm:gap-4 sm:grid-cols-3 [&>:first-child]:col-span-2 sm:[&>:first-child]:col-span-1">
-        <KpiCard label="Total Revenue Collected" value={formatCurrency(totals.totalRevenue)} icon={IndianRupee} tone="success" loading={invoicesLoading} />
+        <KpiCard label="Total Revenue Collected" value={formatCurrency(totals.totalRevenue)} icon={MoneyIcon} tone="success" loading={invoicesLoading} />
         <KpiCard label="Pending Invoices" value={`${formatNumber(totals.pendingCount)} · ${formatCurrency(totals.pendingAmount)}`} icon={TimerReset} tone="warning" loading={invoicesLoading} />
         <KpiCard label="Overdue Invoices" value={`${formatNumber(totals.overdueCount)} · ${formatCurrency(totals.overdueAmount)}`} icon={AlertTriangle} tone="destructive" loading={invoicesLoading} />
       </div>
@@ -464,7 +465,7 @@ export default function AdminBilling({ delegated = false }: { delegated?: boolea
                   </Button>
                 ) : (
                   <Button onClick={() => setRecording(true)}>
-                    <IndianRupee className="h-4 w-4" />
+                    <MoneyIcon className="h-4 w-4" />
                     Record payment
                   </Button>
                 )

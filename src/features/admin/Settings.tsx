@@ -61,7 +61,8 @@ import { listPayoutRates, savePayoutRate, type ApiPayoutRate } from "@/api/payou
 import { listLeaveAllowances, saveLeaveAllowance, type ApiLeaveAllowance } from "@/api/academicOps";
 import { listTeacherOptions } from "@/api/batches";
 import { TENANT_AI_SETTING_KEY } from "@/lib/tenantAi";
-import { ACADEMY_CURRENCIES, ACADEMY_CURRENCY_KEY, currencySymbol, normalizeCurrency, setAcademyCurrency } from "@/lib/currency";
+import { ACADEMY_CURRENCIES, ACADEMY_CURRENCY_KEY, cacheCurrency, currencySymbol, normalizeCurrency, setAcademyCurrency } from "@/lib/currency";
+import { apiTenantPath } from "@/lib/tenantPath";
 
 const SWATCHES = CHART_PALETTE;
 
@@ -267,6 +268,7 @@ export default function AdminSettings() {
         }));
         await updateSettings(items);
         setAcademyCurrency(values[ACADEMY_CURRENCY_KEY]);
+        cacheCurrency(apiTenantPath(), values[ACADEMY_CURRENCY_KEY]);
         window.dispatchEvent(new CustomEvent("m2m:tenant-ai-changed", { detail: values[TENANT_AI_SETTING_KEY] !== "false" }));
       } catch (err) {
         const message = userMessage(err, "Could not save settings.");

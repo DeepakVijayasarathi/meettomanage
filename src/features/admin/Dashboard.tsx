@@ -4,7 +4,6 @@ import type { LucideIcon } from "lucide-react";
 import {
   Users,
   UserCheck,
-  IndianRupee,
   TrendingUp,
   ClipboardCheck,
   GraduationCap,
@@ -69,6 +68,7 @@ import { AdminOperationalPulse } from "@/components/AdminOperationalPulse";
 import { AdminAttentionCenter } from "@/components/AdminAttentionCenter";
 import { listSessions, todayWindow, toFrontendSession } from "@/api/sessions";
 import type { ClassSession } from "@/types";
+import { MoneyIcon } from "@/components/MoneyIcon";
 
 const TODAY = "2026-07-09";
 
@@ -211,7 +211,7 @@ export default function AdminDashboard() {
   const primaryKpis: DashboardKpi[] = [
     { label: "Total Students", value: formatNumber(kpis.totalStudents), icon: Users, tone: "primary", trend: usingApi ? undefined : { value: 6.2, label: "vs last month" } },
     { label: "Active Students", value: formatNumber(kpis.activeStudents), icon: UserCheck, tone: "success", trend: usingApi ? undefined : { value: 3.8, label: "vs last month" } },
-    { label: "Revenue This Month", value: formatCurrency(kpis.revenueThisMonth), icon: IndianRupee, tone: "primary", trend: usingApi ? undefined : { value: kpis.revenueGrowth, label: "vs last month" } },
+    { label: "Revenue This Month", value: formatCurrency(kpis.revenueThisMonth), icon: MoneyIcon, tone: "primary", trend: usingApi ? undefined : { value: kpis.revenueGrowth, label: "vs last month" } },
     // totalEnrollments is the count of currently ACTIVE enrollments, not ones started recently.
     { label: "Active Enrollments", value: formatNumber(kpis.enrollments), icon: GraduationCap, tone: "primary", trend: usingApi ? undefined : { value: 4.1, label: "vs last month" } },
   ];

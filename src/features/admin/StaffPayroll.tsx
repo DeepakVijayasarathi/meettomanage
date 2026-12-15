@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Banknote, IndianRupee, Loader2, Settings2, Trash2, Wallet } from "lucide-react";
+import { Banknote, Loader2, Settings2, Trash2, Wallet } from "lucide-react";
 import { PageHeader } from "@/components/PageHeader";
 import { EmptyState } from "@/components/EmptyState";
 import { InlineAlert } from "@/components/InlineAlert";
@@ -31,6 +31,7 @@ import { apiEnabled, userMessage } from "@/lib/api";
 import { formatCurrency } from "@/lib/utils";
 import { StaffPayoutMonthRow } from "./StaffPayoutMonthRow";
 import { currencySymbol } from "@/lib/currency";
+import { MoneyIcon } from "@/components/MoneyIcon";
 
 function todayIso(): string {
   const d = new Date();
@@ -382,7 +383,7 @@ export default function StaffPayroll() {
                   <div className="flex items-center justify-between rounded-lg border border-dashed border-border p-3">
                     <div>
                       <p className="text-sm font-semibold text-foreground">{formatStaffPayoutPeriod(earnings.currentMonth.periodYear, earnings.currentMonth.periodMonth)} (this month, live)</p>
-                      <p className="text-xs text-muted-foreground flex items-center gap-1"><IndianRupee className="h-3 w-3" /> not yet finalized</p>
+                      <p className="text-xs text-muted-foreground flex items-center gap-1"><MoneyIcon className="h-3 w-3" /> not yet finalized</p>
                     </div>
                     <span className="font-bold text-foreground">{formatCurrency(earnings.currentMonth.amount)}</span>
                   </div>

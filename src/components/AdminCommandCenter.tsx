@@ -1,10 +1,10 @@
 import { Link } from "react-router-dom";
-import { BarChart3, CalendarPlus2, ReceiptIndianRupee, Users, Workflow } from "lucide-react";
+import { BarChart3, CalendarPlus2, ReceiptText, Users, Workflow } from "lucide-react";
 
 const actions = [
   { label: "Add students", to: "/admin/users", icon: Users },
   { label: "Schedule a class", to: "/admin/sessions", icon: CalendarPlus2 },
-  { label: "Collect fees", to: "/admin/billing", icon: ReceiptIndianRupee },
+  { label: "Collect fees", to: "/admin/billing", icon: ReceiptText },
   { label: "Build a report", to: "/admin/reports", icon: BarChart3 },
   { label: "Operations hub", to: "/admin/operations", icon: Workflow },
 ];

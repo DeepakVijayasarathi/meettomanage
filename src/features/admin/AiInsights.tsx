@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
-import { AlertTriangle, BookOpenCheck, BriefcaseBusiness, CheckCircle2, Clipboard, Download, GraduationCap, IndianRupee, Mail, Mic, MicOff, RefreshCw, RotateCcw, Send, Sparkles, Trash2, TrendingDown, TrendingUp, Users, Volume2, VolumeX, WalletCards } from "lucide-react";
+import { AlertTriangle, BookOpenCheck, BriefcaseBusiness, CheckCircle2, Clipboard, Download, GraduationCap, Mail, Mic, MicOff, RefreshCw, RotateCcw, Send, Sparkles, Trash2, TrendingDown, TrendingUp, Users, Volume2, VolumeX, WalletCards } from "lucide-react";
 import { askBusinessCopilot, createAdminCommunicationDraft, getBusinessAiBrief, type AdminCommunicationDraftResponse, type BusinessAiBrief, type BusinessCopilotMessage } from "@/api/chatbot";
 import { useApiData } from "@/api/hooks";
 import { PageHeader } from "@/components/PageHeader";
@@ -12,6 +12,7 @@ import { useToast } from "@/hooks/use-toast";
 import { AdminAiActionBoard } from "@/components/AdminAiActionBoard";
 import { AdminBusinessSimulator } from "@/components/AdminBusinessSimulator";
 import { bestVoice, speechText, VOICE_LANGUAGES } from "@/lib/speech";
+import { MoneyIcon } from "@/components/MoneyIcon";
 
 type Priority = "All" | "Action needed" | "Monitor" | "On track";
 type CopilotMode = "Executive" | "Finance" | "Students" | "Classes" | "Growth";
@@ -21,7 +22,7 @@ type CopilotUiMessage = BusinessCopilotMessage & { generatedAtUtc?: string; aiPo
 const CHAT_STORAGE_KEY = "m2m.admin.business-copilot.v3";
 const modes: { name: CopilotMode; icon: ReactNode; prompts: string[] }[] = [
   { name: "Executive", icon: <BriefcaseBusiness className="h-3.5 w-3.5" />, prompts: ["Give me today's top three owner actions", "What needs immediate attention?", "Create a concise daily operating brief"] },
-  { name: "Finance", icon: <IndianRupee className="h-3.5 w-3.5" />, prompts: ["Analyze this month's cost, contribution, margin, and forecast", "Where can I reduce cost without hurting classes?", "Prioritize overdue recovery by financial impact", "What finance data is missing before I can trust profit?"] },
+  { name: "Finance", icon: <MoneyIcon className="h-3.5 w-3.5" />, prompts: ["Analyze this month's cost, contribution, margin, and forecast", "Where can I reduce cost without hurting classes?", "Prioritize overdue recovery by financial impact", "What finance data is missing before I can trust profit?"] },
   { name: "Students", icon: <Users className="h-3.5 w-3.5" />, prompts: ["Which students need attention today?", "Compare attendance and engagement risks", "Draft a student follow-up priority list"] },
   { name: "Classes", icon: <GraduationCap className="h-3.5 w-3.5" />, prompts: ["Summarize recent class delivery", "Which classes need teacher follow-up?", "Identify missing notes and delivery risks"] },
   { name: "Growth", icon: <TrendingUp className="h-3.5 w-3.5" />, prompts: ["Where are the biggest growth opportunities?", "What operational issue may limit growth?", "Suggest three improvements from current data"] },
@@ -103,7 +104,7 @@ function CopilotResponse({ content }: { content: string }) {
           {block.details.map((detail, detailIndex) => {
             const isFinancial = /financial impact|revenue|cost|profit|margin/i.test(detail);
             return <div key={detailIndex} className={`flex items-start gap-2.5 rounded-lg border px-3 py-2.5 ${isFinancial ? "border-warning/40 bg-warning/10" : "border-border/60 bg-muted/35"}`}>
-              {isFinancial ? <IndianRupee className="mt-1 h-4 w-4 shrink-0 text-warning-foreground" /> : <CheckCircle2 className="mt-1 h-4 w-4 shrink-0 text-primary" />}
+              {isFinancial ? <MoneyIcon className="mt-1 h-4 w-4 shrink-0 text-warning-foreground" /> : <CheckCircle2 className="mt-1 h-4 w-4 shrink-0 text-primary" />}
               <p className="min-w-0 text-sm leading-5">{renderInlineMarkdown(detail)}</p>
             </div>;
           })}

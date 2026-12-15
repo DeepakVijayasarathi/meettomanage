@@ -9,7 +9,6 @@ import {
   ChevronRight,
   Clock,
   Download,
-  IndianRupee,
   Loader2,
   Settings2,
   UsersRound,
@@ -42,6 +41,7 @@ import { cn, formatCurrency, formatNumber, getInitials, toCsv } from "@/lib/util
 import { useSession } from "@/state/session";
 import { utcIsoToLocalDateTime } from "@/lib/datetime";
 import { currencySymbol } from "@/lib/currency";
+import { MoneyIcon } from "@/components/MoneyIcon";
 
 function formatClockTime(isoUtc: string) {
   const { time } = utcIsoToLocalDateTime(isoUtc);
@@ -393,7 +393,7 @@ export default function AdminPayouts({ delegated = false }: { delegated?: boolea
 
       {!payoutsError && (
         <div className="grid grid-cols-2 gap-3 sm:gap-4 sm:grid-cols-3 [&>:first-child]:col-span-2 sm:[&>:first-child]:col-span-1">
-          <KpiCard label={`Total Payout — ${currentMonthLabel}`} value={formatCurrency(totals.totalThisMonth)} icon={IndianRupee} tone="primary" loading={payoutsLoading} />
+          <KpiCard label={`Total Payout — ${currentMonthLabel}`} value={formatCurrency(totals.totalThisMonth)} icon={MoneyIcon} tone="primary" loading={payoutsLoading} />
           <KpiCard label="Teachers Paid" value={formatNumber(totals.teachersPaid)} icon={UsersRound} tone="success" loading={payoutsLoading} />
           <KpiCard label="Pending Calculations" value={formatNumber(totals.pendingCalculations)} icon={Wallet} tone="warning" loading={payoutsLoading} />
         </div>

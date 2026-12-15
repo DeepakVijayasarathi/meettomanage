@@ -1,5 +1,5 @@
 import { useMemo, useState } from "react";
-import { CalendarCheck2, IndianRupee, Link2, Mail, MessageCircle, PhoneCall, TrendingUp, Wallet } from "lucide-react";
+import { CalendarCheck2, Link2, Mail, MessageCircle, PhoneCall, TrendingUp, Wallet } from "lucide-react";
 import { PageHeader } from "@/components/PageHeader";
 import { KpiCard } from "@/components/KpiCard";
 import { InlineAlert } from "@/components/InlineAlert";
@@ -12,6 +12,7 @@ import { useApiData } from "@/api/hooks";
 import { apiEnabled, userMessage } from "@/lib/api";
 import { formatCurrency, formatDate } from "@/lib/utils";
 import { createPaymentLink, listInvoices, updateInvoiceRecovery, type ApiInvoice } from "@/api/billing";
+import { MoneyIcon } from "@/components/MoneyIcon";
 
 function balanceOf(invoice: ApiInvoice) { return Math.max(0, invoice.amount - invoice.amountPaid); }
 function daysOverdue(date: string) { return Math.max(0, Math.floor((Date.now() - new Date(`${date}T00:00:00`).getTime()) / 86_400_000)); }
@@ -80,7 +81,7 @@ export default function FeeRecovery() {
       <KpiCard label="Open balance" value={formatCurrency(metrics.outstanding)} icon={Wallet} tone="destructive" loading={loading} />
       <KpiCard label="Promises tracked" value={String(metrics.promises)} icon={CalendarCheck2} tone="primary" loading={loading} />
       <KpiCard label="7-day promise forecast" value={formatCurrency(metrics.forecast)} icon={TrendingUp} tone="warning" loading={loading} />
-      <KpiCard label="Recovered (30 days)" value={formatCurrency(metrics.recovered)} icon={IndianRupee} tone="success" loading={loading} />
+      <KpiCard label="Recovered (30 days)" value={formatCurrency(metrics.recovered)} icon={MoneyIcon} tone="success" loading={loading} />
     </div>
     <p className="mt-2 text-xs text-muted-foreground">Forecast includes only explicit promise-to-pay amounts due in the next 7 days; it is not an AI estimate.</p>
 

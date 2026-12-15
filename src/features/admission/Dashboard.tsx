@@ -3,7 +3,6 @@ import { Link } from "react-router-dom";
 import {
   CalendarClock,
   ClipboardList,
-  IndianRupee,
   PhoneCall,
   TrendingUp,
   ArrowRight,
@@ -33,6 +32,7 @@ import { useSession } from "@/state/session";
 import { usePortalBase } from "@/lib/portalBase";
 import { LEADS, getConversionFunnel, getConversionRate, getRevenueThisMonth, type Lead, type ConversionStage } from "./data";
 import type { ClassSession } from "@/types";
+import { MoneyIcon } from "@/components/MoneyIcon";
 
 // Demo mode's mock sessions are pinned to a fixed July 2026 week (see src/data/sessions.ts) —
 // comparing them against the real Date.now() (e.g. today) makes "Demos This Week" read as 0
@@ -147,7 +147,7 @@ export default function AdmissionDashboard() {
           label="My Collections This Month"
           value={formatCurrency(revenueThisMonth)}
           detail={`${myCollections.thisMonthPayments} payment${myCollections.thisMonthPayments === 1 ? "" : "s"} from your leads since 1 ${new Date().toLocaleString("en-IN", { month: "short", timeZone: "Asia/Kolkata" })} · last month ${formatCurrency(myCollections.lastMonth)}`}
-          icon={IndianRupee}
+          icon={MoneyIcon}
           tone="warning"
           trend={usingApi ? undefined : { value: 9.2, label: "this month" }}
           loading={kpiLoading}

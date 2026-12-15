@@ -1,6 +1,5 @@
 import {
   Users,
-  IndianRupee,
   TrendingUp,
   RefreshCw,
 } from "lucide-react";
@@ -34,6 +33,7 @@ import { useApiData } from "@/api/hooks";
 import { useSession } from "@/state/session";
 import { useBrand } from "@/lib/branding";
 import { getDashboardSummary, type ApiDashboardSummary } from "@/api/reports";
+import { MoneyIcon } from "@/components/MoneyIcon";
 
 // Cosmetic ("as of <date>") but still wrong near local midnight if computed in UTC — same
 // bug and fix as teacher/Dashboard.tsx's "today's classes" list.
@@ -124,7 +124,7 @@ export default function ManagementDashboard() {
           label="Revenue Collected"
           value={formatCurrency(summary.revenueCollected)}
           detail={`${formatCurrency(summary.revenuePending)} pending`}
-          icon={IndianRupee}
+          icon={MoneyIcon}
           tone="success"
           loading={loading}
           error={error}

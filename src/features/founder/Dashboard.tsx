@@ -1,7 +1,6 @@
 import { INITIALS_TEXT, initialsStyle } from "@/lib/initialsColor";
 import {
   Users,
-  IndianRupee,
   TrendingUp,
   ClipboardCheck,
   GraduationCap,
@@ -64,6 +63,7 @@ import { getBusinessAiBrief, type BusinessAiBrief } from "@/api/chatbot";
 import { useTenantAiEnabled } from "@/lib/tenantAi";
 import { listSessions, todayWindow, toFrontendSession } from "@/api/sessions";
 import type { ClassSession } from "@/types";
+import { MoneyIcon } from "@/components/MoneyIcon";
 
 // Cosmetic ("as of <date>") but still wrong near local midnight if computed in UTC.
 const TODAY_NARRATIVE = utcIsoToLocalDateTime(new Date().toISOString()).date;
@@ -212,7 +212,7 @@ export default function FounderDashboard() {
           label="Revenue Collected"
           value={formatCurrency(summary.revenueCollected)}
           detail={`${formatCurrency(summary.revenuePending)} pending`}
-          icon={IndianRupee}
+          icon={MoneyIcon}
           tone="success"
           loading={loading}
           error={error}

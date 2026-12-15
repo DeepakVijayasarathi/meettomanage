@@ -1,5 +1,5 @@
 import { useMemo } from "react";
-import { IndianRupee, TrendingUp } from "lucide-react";
+import { TrendingUp } from "lucide-react";
 import {
   AreaChart,
   Area,
@@ -29,6 +29,7 @@ import { useApiData } from "@/api/hooks";
 import { getDashboardSummary, type ApiDashboardSummary } from "@/api/reports";
 import { listCourses, toFrontendCourse } from "@/api/courses";
 import type { Course } from "@/types";
+import { MoneyIcon } from "@/components/MoneyIcon";
 
 const DEMO_TREND = REVENUE_TREND;
 const DEMO_DEPT: ApiDashboardSummary["revenueByDepartment"] = DEPARTMENT_REVENUE.map((d) => ({ name: d.department, revenue: d.value }));
@@ -228,7 +229,7 @@ export default function ManagementRevenue() {
         <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-center gap-2.5">
             <span className="flex h-9 w-9 items-center justify-center rounded-lg bg-primary/10 text-primary">
-              <IndianRupee className="h-[18px] w-[18px]" />
+              <MoneyIcon className="h-[18px] w-[18px]" />
             </span>
             <div>
               <h3 className="text-base font-semibold text-foreground">Course-wise Revenue</h3>

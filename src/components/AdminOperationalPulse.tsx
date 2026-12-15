@@ -1,7 +1,8 @@
 import { Link } from "react-router-dom";
-import { ArrowRight, CalendarCheck2, CircleGauge, IndianRupee, UserCheck } from "lucide-react";
+import { ArrowRight, CalendarCheck2, CircleGauge, UserCheck } from "lucide-react";
 import { SectionHeader } from "@/components/PageHeader";
 import { formatCurrency, formatPercent } from "@/lib/utils";
+import { MoneyIcon } from "@/components/MoneyIcon";
 
 interface AdminOperationalPulseProps {
   sessionsToday: number;
@@ -17,7 +18,7 @@ export function AdminOperationalPulse({ sessionsToday, activeStudents, totalStud
   const items = [
     { label: "Classes today", value: String(sessionsToday), context: sessionsToday === 1 ? "session scheduled" : "sessions scheduled", to: "/admin/sessions", icon: CalendarCheck2 },
     { label: "Active student share", value: activeShare === null ? "—" : formatPercent(activeShare, 0), context: `${activeStudents.toLocaleString("en-IN")} of ${totalStudents.toLocaleString("en-IN")} students`, to: "/admin/users", icon: UserCheck },
-    { label: "Collected this month", value: formatCurrency(revenueThisMonth), context: "recorded payment revenue", to: "/admin/billing", icon: IndianRupee },
+    { label: "Collected this month", value: formatCurrency(revenueThisMonth), context: "recorded payment revenue", to: "/admin/billing", icon: MoneyIcon },
     { label: "Admission conversion", value: formatPercent(conversionRate), context: "demo-to-enrollment rate", to: "/admin/reports", icon: CircleGauge },
   ];
 
