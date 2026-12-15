@@ -22,6 +22,7 @@ import {
 } from "@/api/marketing";
 import { LeadStageBadge, LeadStagePanel } from "@/features/admin/LeadStagePanel";
 import { LeadDealPanel, LeadLogPanel, LeadTasksPanel } from "@/features/admin/LeadCrmPanels";
+import { currentServices, LeadServicesPanel, type LeadService } from "./LeadServicesPanel";
 import { STAGE_PATH, StageMoveDialog } from "./StagePipeline";
 import { WhatsAppDialog } from "./WhatsAppDialog";
 import { SELECT, useCrmMe, useCrmTeam, when } from "./hooks";
@@ -103,6 +104,7 @@ export default function LeadDetailPage() {
   }
 
   const activity = useMemo(() => [...(detail?.activity ?? [])].sort((a, b) => b.createdAtUtc.localeCompare(a.createdAtUtc)), [detail]);
+  const services = useMemo(() => currentServices(detail?.activity ?? []), [detail]);
   const shown = filter === "all" ? activity : activity.filter((a) => kindOf(a) === filter);
 
   if (error) return <div className="space-y-4"><BackLink /><InlineAlert variant="warning">{error} <button type="button" className="underline" onClick={() => void load()}>Retry</button></InlineAlert></div>;
@@ -198,7 +200,7 @@ export default function LeadDetailPage() {
 
       {/* Key numbers at a glance. */}
       <div className="grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-6">
-        <Fact label="Deal value" value={lead.expectedMonthlyValue != null ? `${inr(lead.expectedMonthlyValue)}/mo` : "Not set"} />
+        <Fact label="Deal value" value={dealValue(lead.expectedMonthlyValue, services)} />
         <Fact label="Expected close" value={lead.expectedCloseAtUtc ? new Intl.DateTimeFormat(undefined, { dateStyle: "medium" }).format(new Date(lead.expectedCloseAtUtc)) : "Not set"} />
         <Fact label="Next follow-up" value={lead.nextFollowUpAtUtc ? (overdue ? `Overdue · ${ago(lead.nextFollowUpAtUtc)}` : when(lead.nextFollowUpAtUtc)) : "Not scheduled"} tone={overdue ? "danger" : undefined} />
         <Fact label="Last contacted" value={ago(lead.lastContactedAtUtc)} />
@@ -254,7 +256,7 @@ export default function LeadDetailPage() {
           </TabsContent>
 
           <TabsContent value="tasks"><LeadTasksPanel key={`tasks-${lead.id}`} lead={lead} version={detail.activity.length} /></TabsContent>
-          <TabsContent value="deal"><LeadDealPanel key={`deal-${lead.id}-${lead.expectedMonthlyValue}-${lead.region}-${lead.city}`} lead={lead} onSaved={() => void load()} /></TabsContent>
+          <TabsContent value="deal"><LeadDealPanel key={`deal-${lead.id}-${lead.expectedMonthlyValue}-${lead.region}-${lead.city}`} lead={lead} onSaved={() => void load()} /><LeadServicesPanel leadId={lead.id} client={{ academy: lead.academyName, contact: lead.fullName }} activity={detail.activity} canWrite={me.canWrite} run={run} /></TabsContent>
           <TabsContent value="lifecycle"><LeadStagePanel lead={lead} live={live} canReopenLost={!doNotContact || me.isManager} onError={(title, description) => toast({ variant: "error", title, description })} onChanged={(_, message) => { toast({ variant: "success", title: message }); void load(); }} /></TabsContent>
         </Tabs>
 
@@ -376,6 +378,15 @@ function WebsiteJourney({ visitorId }: { visitorId?: string | null }) {
         )}
     </section>
   );
+}
+
+/** Monthly deal value, plus any one-time services; quoted services override the single monthly figure. */
+function dealValue(expectedMonthly: number | null | undefined, services: LeadService[]): string {
+  const monthly = services.filter((s) => s.billing === "monthly").reduce((t, s) => t + s.amount, 0);
+  const oneTime = services.filter((s) => s.billing === "one-time").reduce((t, s) => t + s.amount, 0);
+  const perMonth = services.length > 0 ? monthly : expectedMonthly ?? null;
+  if (perMonth == null && oneTime === 0) return "Not set";
+  return [perMonth != null ? `${inr(perMonth)}/mo` : null, oneTime > 0 ? `${inr(oneTime)} one-time` : null].filter(Boolean).join(" + ");
 }
 
 function BackLink() {

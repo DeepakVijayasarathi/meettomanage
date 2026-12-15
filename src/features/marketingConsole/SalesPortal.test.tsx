@@ -50,3 +50,10 @@ it("Sales portal sidebar has a Demo outcomes page", () => {
   </MemoryRouter></HelmetProvider>);
   expect(within(screen.getByRole("complementary")).getByText("Demo outcomes")).toBeInTheDocument();
 });
+
+it("Sales portal sidebar has a Revenue page", () => {
+  render(<HelmetProvider><MemoryRouter initialEntries={["/sales/revenue"]}>
+    <MarketingShell portal="sales"><p>x</p></MarketingShell>
+  </MemoryRouter></HelmetProvider>);
+  expect(within(screen.getByRole("complementary")).getByText("Revenue")).toBeInTheDocument();
+});
