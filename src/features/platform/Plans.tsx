@@ -7,6 +7,8 @@ import { Hero, Notices, Pill, inputClass, labelClass, panel, primaryButton, smal
 type Draft = {
   id?: string; code: string; name: string; description: string; isPublic: boolean; isActive: boolean; trialDays: number; sortOrder: number;
   monthly: { id?: string; amount: string; isActive: boolean }; yearly: { id?: string; amount: string; isActive: boolean };
+  /** Optional USD prices. Without them the public site shows an approximate dollar figure and the customer is billed in INR. */
+  usdMonthly: { id?: string; amount: string; isActive: boolean }; usdYearly: { id?: string; amount: string; isActive: boolean };
   values: Record<string, number>;
 };
 
@@ -16,6 +18,7 @@ const defaultValue = (d: EntitlementDef) => d.type === "Number" ? -1 : isModuleK
 const blank = (catalog: EntitlementDef[]): Draft => ({
   code: "", name: "", description: "", isPublic: true, isActive: true, trialDays: 0, sortOrder: 10,
   monthly: { amount: "", isActive: true }, yearly: { amount: "", isActive: true },
+  usdMonthly: { amount: "", isActive: true }, usdYearly: { amount: "", isActive: true },
   values: Object.fromEntries(catalog.map(d => [d.key, defaultValue(d)])),
 });
 
@@ -34,7 +37,7 @@ function PlanManagement() {
 
   function edit(plan: PlanView) {
     // An inactive price still has an amount; show it (unticked) instead of an empty field that would look like "not sold".
-    const price = (interval: "Month" | "Year") => plan.prices.find(p => p.billingInterval === interval && p.isActive) ?? plan.prices.find(p => p.billingInterval === interval); // newest first from the API, so this is the latest retired price
+    const price = (interval: "Month" | "Year", currency = "INR") => plan.prices.find(p => p.billingInterval === interval && p.currency === currency && p.isActive) ?? plan.prices.find(p => p.billingInterval === interval && p.currency === currency); // newest first from the API, so this is the latest retired price
     const values = Object.fromEntries(catalog.data.map(d => [d.key, defaultValue(d)]));
     for (const e of plan.entitlements) values[e.key] = e.value;
     setDraft({
@@ -42,6 +45,8 @@ function PlanManagement() {
       trialDays: plan.trialDays, sortOrder: plan.sortOrder, values,
       monthly: { id: price("Month")?.id, amount: price("Month")?.amount.toString() ?? "", isActive: !!price("Month")?.isActive },
       yearly: { id: price("Year")?.id, amount: price("Year")?.amount.toString() ?? "", isActive: !!price("Year")?.isActive },
+      usdMonthly: { id: price("Month", "USD")?.id, amount: price("Month", "USD")?.amount.toString() ?? "", isActive: !!price("Month", "USD")?.isActive },
+      usdYearly: { id: price("Year", "USD")?.id, amount: price("Year", "USD")?.amount.toString() ?? "", isActive: !!price("Year", "USD")?.isActive },
     });
     setError(""); setNotice(""); window.scrollTo({ top: 0, behavior: "smooth" });
   }
@@ -51,9 +56,9 @@ function PlanManagement() {
     if (!draft) return;
     setBusy(true); setError(""); setNotice("");
     const prices: PlanInput["prices"] = [];
-    for (const [interval, p] of [["Month", draft.monthly], ["Year", draft.yearly]] as const) {
+    for (const [interval, currency, p] of [["Month", "INR", draft.monthly], ["Year", "INR", draft.yearly], ["Month", "USD", draft.usdMonthly], ["Year", "USD", draft.usdYearly]] as const) {
       if (p.amount.trim() === "" && !p.id) continue;
-      prices.push({ id: p.id, billingInterval: interval, currency: "INR", amount: Number(p.amount || 0), isActive: p.isActive && p.amount.trim() !== "" });
+      prices.push({ id: p.id, billingInterval: interval, currency, amount: Number(p.amount || 0), isActive: p.isActive && p.amount.trim() !== "" });
     }
     const body: PlanInput = {
       code: draft.code.trim(), name: draft.name.trim(), description: draft.description.trim() || null, isPublic: draft.isPublic, isActive: draft.isActive,
@@ -84,6 +89,10 @@ function PlanManagement() {
           {draft.monthly.id && <span className="mt-1 flex items-center gap-2 text-xs font-normal text-muted-foreground"><input type="checkbox" checked={draft.monthly.isActive} onChange={e => set({ monthly: { ...draft.monthly, isActive: e.target.checked } })} />Sold monthly (untick to stop selling this price)</span>}</label>
         <label className={labelClass}><span>Yearly price (INR, excl. GST)</span><input type="number" min={0} step="0.01" className={inputClass} placeholder="Leave empty if not sold yearly" value={draft.yearly.amount} onChange={e => set({ yearly: { ...draft.yearly, amount: e.target.value } })} />
           {draft.yearly.id && <span className="mt-1 flex items-center gap-2 text-xs font-normal text-muted-foreground"><input type="checkbox" checked={draft.yearly.isActive} onChange={e => set({ yearly: { ...draft.yearly, isActive: e.target.checked } })} />Sold yearly (untick to stop selling this price)</span>}</label>
+        <label className={labelClass}><span>Monthly price (USD, optional)</span><input type="number" min={0} step="0.01" className={inputClass} placeholder="Empty = show an approximate dollar price, bill in INR" value={draft.usdMonthly.amount} onChange={e => set({ usdMonthly: { ...draft.usdMonthly, amount: e.target.value } })} />
+          {draft.usdMonthly.id && <span className="mt-1 flex items-center gap-2 text-xs font-normal text-muted-foreground"><input type="checkbox" checked={draft.usdMonthly.isActive} onChange={e => set({ usdMonthly: { ...draft.usdMonthly, isActive: e.target.checked } })} />Sold monthly in USD</span>}</label>
+        <label className={labelClass}><span>Yearly price (USD, optional)</span><input type="number" min={0} step="0.01" className={inputClass} placeholder="Empty = show an approximate dollar price, bill in INR" value={draft.usdYearly.amount} onChange={e => set({ usdYearly: { ...draft.usdYearly, amount: e.target.value } })} />
+          {draft.usdYearly.id && <span className="mt-1 flex items-center gap-2 text-xs font-normal text-muted-foreground"><input type="checkbox" checked={draft.usdYearly.isActive} onChange={e => set({ usdYearly: { ...draft.usdYearly, isActive: e.target.checked } })} />Sold yearly in USD</span>}</label>
         <label className={labelClass}><span>Free-trial days (0 = no trial)</span><input type="number" min={0} max={365} className={inputClass} value={draft.trialDays} onChange={e => set({ trialDays: Number(e.target.value) })} /></label>
         <label className={labelClass}><span>Display order</span><input type="number" className={inputClass} value={draft.sortOrder} onChange={e => set({ sortOrder: Number(e.target.value) })} /></label>
         <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={draft.isPublic} onChange={e => set({ isPublic: e.target.checked })} />Visible to buyers (untick for hidden, operator-assigned plans)</label>

@@ -193,7 +193,7 @@ const T = {
       "Prices exclude applicable taxes such as GST.",
       "Pay yearly and save — the saving is shown on each plan.",
       "Change or cancel your plan any time from your admin panel. See our",
-      "Prices are shown in INR for India and USD everywhere else. Need AED or another currency? Ask us and we'll quote you.",
+      "Prices are shown in INR for India and USD everywhere else. A price marked ≈ is an estimate in dollars: you are billed in INR at the listed rupee price. Need AED or another currency? Ask us and we'll quote you.",
       "Reached a student, staff or live-class-hours limit? New additions pause until you add an add-on or move up a plan. Nothing already in your account is removed.",
     ],
     termsLink: "Terms of Service",
@@ -565,7 +565,7 @@ export default function Pricing() {
               <PlanCard
                 key={plan.id}
                 name={plan.name}
-                price={formatMarketPrice(chosen.amount, chosen.currency)}
+                price={`${chosen.approximate && chosen.amount > 0 ? "≈ " : ""}${formatMarketPrice(chosen.amount, chosen.currency)}`}
                 priceNote={free ? t.freeForever : t.perCycle[shownCycle]}
                 ribbon={free ? t.freeBadge : plan.code === popularCode ? t.popular : undefined}
                 saving={shownCycle === "Year" && freeMonths > 0 ? t.monthsFree(freeMonths) : undefined}

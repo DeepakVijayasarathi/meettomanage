@@ -1820,9 +1820,11 @@ export function JitsiRecordingSettings({ api = academyIntegrationsApi }: { api?:
     }
   }
 
+  // Reload whenever the api changes (the platform page swaps it per tenant), or one tenant would see the previous one's data.
   useEffect(() => {
     void reload();
-  }, []);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [api]);
 
   async function save() {
     setBusy(true);
@@ -2051,9 +2053,11 @@ export function IntegrationsManager({ api = academyIntegrationsApi, canEdit: can
     }
   }
 
+  // Reload whenever the api changes (the platform page swaps it per tenant), or one tenant would see the previous one's data.
   useEffect(() => {
     void reload();
-  }, []);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [api]);
 
   function startEdit(integration: ApiIntegration) {
     setEditingId(integration.id);

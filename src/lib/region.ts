@@ -19,12 +19,13 @@ export function detectMarketCurrency(): MarketCurrency {
 }
 
 /** The plan's price in the visitor's currency. A configured price always wins; USD is otherwise derived from INR. */
-export function planPrice(plan: PublicPlan, interval: BillingInterval, currency: MarketCurrency): { amount: number; currency: MarketCurrency } | undefined {
+export function planPrice(plan: PublicPlan, interval: BillingInterval, currency: MarketCurrency): { amount: number; currency: MarketCurrency; approximate?: boolean } | undefined {
   const exact = plan.prices.find((p) => p.billingInterval === interval && p.currency === currency);
   if (exact) return { amount: exact.amount, currency };
   if (currency === "USD") {
     const inr = plan.prices.find((p) => p.billingInterval === interval && p.currency === "INR");
-    if (inr) return { amount: Math.round(inr.amount / INR_PER_USD), currency };
+    // No real USD price is configured: this dollar figure is only an estimate and the customer is billed in INR.
+    if (inr) return { amount: Math.round(inr.amount / INR_PER_USD), currency, approximate: true };
   }
   return undefined;
 }

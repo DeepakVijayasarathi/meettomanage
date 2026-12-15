@@ -38,7 +38,7 @@ describe("platform plans", () => {
     });
     render(<MemoryRouter><Plans /></MemoryRouter>);
     fireEvent.click(await screen.findByRole("button", { name: /Edit/ }));
-    fireEvent.change(await screen.findByLabelText(/Monthly price/), { target: { value: "3499" } });
+    fireEvent.change(await screen.findByLabelText(/Monthly price \(INR/), { target: { value: "3499" } });
     fireEvent.click(screen.getByRole("button", { name: "Save plan" }));
     await waitFor(() => expect(fetch).toHaveBeenCalledWith(expect.stringContaining("/api/platform/plans/p1"),
       expect.objectContaining({ method: "PUT", headers: expect.objectContaining({ Authorization: "Bearer platform-token" }) })));
@@ -46,6 +46,22 @@ describe("platform plans", () => {
     const body = JSON.parse(String(put[1]?.body));
     expect(body.prices[0]).toMatchObject({ id: "pr1", amount: 3499, billingInterval: "Month" });
     expect(body.entitlements).toContainEqual({ key: "max_students", value: 100 });
+  });
+
+  it("can set a real USD price next to the INR one", async () => {
+    const fetch = vi.spyOn(globalThis, "fetch").mockImplementation(async (url, init) => {
+      if (String(url).endsWith("/entitlement-catalog")) return response(catalog);
+      if (init?.method === "PUT") return response(plan);
+      return response([plan]);
+    });
+    render(<MemoryRouter><Plans /></MemoryRouter>);
+    fireEvent.click(await screen.findByRole("button", { name: /Edit/ }));
+    fireEvent.change(await screen.findByLabelText(/Monthly price \(USD/), { target: { value: "39" } });
+    fireEvent.click(screen.getByRole("button", { name: "Save plan" }));
+    await waitFor(() => expect(fetch).toHaveBeenCalledWith(expect.stringContaining("/api/platform/plans/p1"), expect.objectContaining({ method: "PUT" })));
+    const body = JSON.parse(String(fetch.mock.calls.find((call) => call[1]?.method === "PUT")![1]?.body));
+    expect(body.prices).toContainEqual(expect.objectContaining({ billingInterval: "Month", currency: "USD", amount: 39 }));
+    expect(body.prices).toContainEqual(expect.objectContaining({ id: "pr1", currency: "INR" })); // the rupee price is untouched
   });
 });
 
