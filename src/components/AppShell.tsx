@@ -90,12 +90,11 @@ export function AppShell({ role, children }: AppShellProps) {
   const meta = ROLE_META[role];
   const { data: mitoConfiguration } = useApiData<MitoConfiguration | null>(() => role === "parent" || role === "student" ? getMitoConfiguration() : Promise.resolve(null), null, null);
   const { data: tenantSettings } = useApiData<ApiSetting[] | null>(() => apiEnabled() ? getPublicSettings() : Promise.resolve([]), null, null);
-  const [aiOverride, setAiOverride] = useState<boolean | null>(null);
-  useEffect(() => { const update = (event: Event) => setAiOverride(Boolean((event as CustomEvent<boolean>).detail)); window.addEventListener("m2m:tenant-ai-changed", update); return () => window.removeEventListener("m2m:tenant-ai-changed", update); }, []);
-  // The platform can switch AI off for a plan or one tenant by setting its monthly AI token limit to 0.
-  const { data: aiAllowance } = useApiData<{ limit: number | null } | null>(() => apiEnabled() ? saasTenant.aiUsage().catch(() => null) : Promise.resolve(null), null, null);
+  // AI is the platform operator's call: the tenant's AI switch (served as "ai.enabled"), or a plan or
+  // tenant monthly AI token limit of 0.
+  const { data: aiAllowance } = useApiData<{ limit: number | null } | null>(() => apiEnabled() && role === "admin" ? saasTenant.aiUsage().catch(() => null) : Promise.resolve(null), null, null);
   const aiBlockedByPlatform = aiAllowance?.limit === 0;
-  const tenantAiEnabled = !aiBlockedByPlatform && (aiOverride ?? tenantSettings?.find((item) => item.key === TENANT_AI_SETTING_KEY)?.value !== "false");
+  const tenantAiEnabled = !aiBlockedByPlatform && tenantSettings?.find((item) => item.key === TENANT_AI_SETTING_KEY)?.value !== "false";
 
   // DB-maintained, role-permission-filtered sidebar: /api/menus/mine returns the
   // signed-in user's portal items minus any their assigned role can't view. The

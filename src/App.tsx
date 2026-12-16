@@ -19,6 +19,7 @@ const PlatformUsers = lazy(() => import("@/features/platform/Users"));
 const PlatformRules = lazy(() => import("@/features/platform/Rules"));
 const PlatformMenus = lazy(() => import("@/features/platform/Menus"));
 const PlatformConfiguration = lazy(() => import("@/features/platform/Configuration"));
+const PlatformApiWebsite = lazy(() => import("@/features/platform/ApiWebsite"));
 const PlatformEmailMappings = lazy(() => import("@/features/platform/EmailMappings"));
 const PlatformPlans = lazy(() => import("@/features/platform/Plans"));
 const PlatformSubscriptions = lazy(() => import("@/features/platform/Subscriptions"));
@@ -165,7 +166,6 @@ const AdminStoreInquiries = lazy(() => import("@/features/admin/StoreInquiries")
 const AdminLeave = lazy(() => import("@/features/admin/Leave"));
 const AdminAvailability = lazy(() => import("@/features/admin/Availability"));
 const AdminSettings = lazy(() => import("@/features/admin/Settings"));
-const AdminApiAccess = lazy(() => import("@/features/admin/ApiAccess"));
 const AdminMonitoring = lazy(() => import("@/features/admin/Monitoring"));
 const AdminNetworkAlerts = lazy(() => import("@/features/admin/NetworkAlerts"));
 const AdminServerDetail = lazy(() => import("@/features/admin/ServerDetail"));
@@ -284,6 +284,7 @@ export default function App() {
             <Route path="/platform" element={<Navigate to="/platform/overview" replace />} />
             <Route path="/platform/menus" element={<PlatformMenus />} />
             <Route path="/platform/configuration" element={<PlatformConfiguration />} />
+            <Route path="/platform/api-website" element={<PlatformApiWebsite />} />
             <Route path="/platform/email-mappings" element={<PlatformEmailMappings />} />
             <Route path="/platform/plans" element={<PlatformPlans />} />
             <Route path="/platform/subscriptions" element={<PlatformSubscriptions />} />
@@ -485,7 +486,6 @@ export default function App() {
               <Route path="staff-payroll" element={<AdminStaffPayroll />} />
               <Route path="availability" element={<AdminAvailability />} />
               <Route path="settings" element={<AdminSettings />} />
-              <Route path="api" element={<AdminApiAccess />} />
               <Route path="monitoring" element={<AdminMonitoring />} />
               <Route path="monitoring/network-alerts" element={<AdminNetworkAlerts />} />
               <Route path="monitoring/:serverName" element={<AdminServerDetail />} />
@@ -532,7 +532,6 @@ export default function App() {
               <Route path="leave" element={<AdminLeave />} />
               <Route path="availability" element={<AdminAvailability />} />
               <Route path="settings" element={<AdminSettings />} />
-              <Route path="api" element={<AdminApiAccess />} />
               <Route path="monitoring" element={<AdminMonitoring />} />
               <Route path="monitoring/network-alerts" element={<AdminNetworkAlerts />} />
               <Route path="monitoring/:serverName" element={<AdminServerDetail />} />
@@ -629,7 +628,6 @@ export default function App() {
               <Route path="staff-payroll" element={<AdminStaffPayroll />} />
               <Route path="availability" element={<AdminAvailability />} />
               <Route path="settings" element={<AdminSettings />} />
-              <Route path="api" element={<AdminApiAccess />} />
               <Route path="monitoring" element={<AdminMonitoring />} />
               <Route path="monitoring/network-alerts" element={<AdminNetworkAlerts />} />
               <Route path="monitoring/:serverName" element={<AdminServerDetail />} />

@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useState, type FormEvent } from "react";
 import { Link } from "react-router-dom";
-import {
+import { Sparkles,
   AtSign, Building2, Check, Copy, CreditCard, Database, ExternalLink, ListTree, Loader2,
   MoreHorizontal, PauseCircle, Play, Plus, RefreshCw, RotateCcw, Search, Settings2, Smartphone, Trash2, Users,
 } from "lucide-react";
@@ -109,6 +109,8 @@ function TenantManagement() {
     catch (err) { setError(err instanceof Error ? err.message : failure); }
     finally { setBusy(false); }
   }
+  const toggleAi = (t: Tenant) => run(() => request(`/tenants/${t.id}/ai-access`, token, "PUT", { enabled: t.aiEnabled === false }), "Could not change AI features.",
+    `${t.name}: AI features turned ${t.aiEnabled === false ? "on" : "off"}. Signed-in users see the change when they reload.`);
   const toggle = (t: Tenant) => run(() => request(`/tenants/${t.id}/status`, token, "PUT", { suspended: t.status === "Active" }), "Could not change tenant status.");
   const synchronize = (t: Tenant) => run(async () => {
     const result = await request<{ skippedPhones?: string[] }>(`/tenants/${t.id}/synchronize-logins`, token, "POST");
@@ -188,6 +190,9 @@ function TenantManagement() {
                 <div className="flex flex-wrap items-center gap-2">
                   <h3 className="truncate text-sm font-semibold">{t.name}</h3>
                   <Pill value={t.status} />
+                  <span title={t.aiEnabled === false ? "AI features and menus are hidden" : "AI features and menus are available"}
+                    className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-2xs font-medium ring-1 ring-inset ${t.aiEnabled === false ? "bg-muted text-muted-foreground ring-border" : "bg-secondary text-primary ring-primary/15"}`}>
+                    <Sparkles className="h-3 w-3" />{t.aiEnabled === false ? "AI off" : "AI on"}</span>
                 </div>
                 <div className="mt-1 flex items-center gap-1 text-xs text-muted-foreground">
                   <span className="font-mono">{t.code}</span><span aria-hidden>·</span>
@@ -225,6 +230,7 @@ function TenantManagement() {
                   </>}
                   <DropdownMenuItem onSelect={() => { void copyUrl(t); }}><Copy className="h-4 w-4" />Copy sign-in URL</DropdownMenuItem>
                   {isLive(t) && <DropdownMenuItem asChild><Link to={`/platform/configuration?tenant=${t.id}&tab=app`}><Smartphone className="h-4 w-4" />App name, icon &amp; install link</Link></DropdownMenuItem>}
+                  {isLive(t) && <DropdownMenuItem disabled={busy} onSelect={() => { void toggleAi(t); }}><Sparkles className="h-4 w-4" />{t.aiEnabled === false ? "Turn AI features on" : "Turn AI features off"}</DropdownMenuItem>}
                   {isLive(t) && <DropdownMenuItem disabled={busy} onSelect={() => { void toggle(t); }}>
                     {t.status === "Active" ? <><PauseCircle className="h-4 w-4" />Suspend tenant</> : <><Play className="h-4 w-4" />Activate tenant</>}</DropdownMenuItem>}
                   {t.status === "Suspended" && <DropdownMenuItem disabled={busy} onSelect={() => { void synchronize(t); }}><RefreshCw className="h-4 w-4" />Sync imported logins</DropdownMenuItem>}

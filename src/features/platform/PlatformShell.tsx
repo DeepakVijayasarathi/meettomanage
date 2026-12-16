@@ -2,7 +2,7 @@ import { createContext, useContext, useEffect, useState, type FormEvent, type Re
 import { Link, NavLink, useLocation, useNavigate } from "react-router-dom";
 import { useConsoleView, type ConsoleView } from "./consoleView";
 import {
-  Activity, ArrowRight, DatabaseBackup, FlaskConical, Gamepad2, AtSign, BellRing, Building2, ChevronDown, ChevronRight, Eye, EyeOff, Gauge, History, Image, Layers, LayoutDashboard, ListTodo, ListTree, Loader2, LogOut, Radio, Receipt, Settings2, ShieldCheck, SlidersHorizontal, Sparkles, TrendingUp, Users,
+  Activity, ArrowRight, DatabaseBackup, FlaskConical, Gamepad2, AtSign, BellRing, Building2, ChevronDown, ChevronRight, Eye, EyeOff, Gauge, History, Image, Layers, LayoutDashboard, ListTodo, ListTree, Loader2, LogOut, Plug, Radio, Receipt, Settings2, ShieldCheck, SlidersHorizontal, Sparkles, TrendingUp, Users,
   type LucideIcon,
 } from "lucide-react";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
@@ -25,6 +25,7 @@ const groups: { title: string; items: NavItem[] }[] = [
       { to: "/platform/users", label: "Tenant users", icon: Users, simple: true },
       { to: "/platform/menus", label: "Menu management", icon: ListTree },
       { to: "/platform/configuration", label: "Tenant configuration", icon: Settings2 },
+      { to: "/platform/api-website", label: "API & Website", icon: Plug, simple: true },
       { to: "/platform/email-mappings", label: "Simple SSO", icon: AtSign },
       { to: "/platform/operations", label: "Tenant operations", icon: Gauge },
       { to: "/platform/monitoring", label: "Server monitoring", icon: Activity },

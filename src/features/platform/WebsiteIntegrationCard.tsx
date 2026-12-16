@@ -3,7 +3,6 @@ import { Check, Copy } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Label } from "@/components/ui/label";
-import { apiTenantPath } from "@/lib/tenantPath";
 
 export function CopyBlock({ label, hint, value }: { label: string; hint: string; value: string }) {
   const [copied, setCopied] = useState(false);
@@ -26,12 +25,12 @@ export function CopyBlock({ label, hint, value }: { label: string; hint: string;
 }
 
 /**
- * Admin "Website integration" card: the academy's own demo-booking page, an iframe snippet for its website,
- * and the public API for any other application. Everything is scoped to this academy by its /t/{code} prefix,
- * so each booking lands in this academy's own Demo Bookings list.
+ * The tenant's own demo-booking page, an iframe snippet for its website, and the public API for any
+ * other application. Everything is scoped to that tenant by its /t/{code} prefix, so each booking
+ * lands in that tenant's own Demo Bookings list.
  */
-export function WebsiteIntegrationCard() {
-  const prefix = apiTenantPath();
+export function WebsiteIntegrationCard({ tenantCode }: { tenantCode: string }) {
+  const prefix = `/t/${tenantCode}`;
   const origin = window.location.origin;
   const apiRoot = ((import.meta.env.VITE_API_BASE_URL as string | undefined) ?? origin).replace(/\/$/, "");
   const pageUrl = `${origin}${prefix}/embed/book-demo`;
@@ -57,16 +56,11 @@ curl -X POST "${apiRoot}${prefix}/api/store/demo-bookings" \\
       <CardHeader>
         <CardTitle>Website integration: book-a-demo form</CardTitle>
         <CardDescription>
-          Let parents book a free demo from your own website or any other application. Each booking is created in this
-          academy's Demo Bookings list and a teacher is assigned automatically.
+          Let parents book a free demo from your own website or any other application. Each booking is created in the
+          tenant's Demo Bookings list and a teacher is assigned automatically.
         </CardDescription>
       </CardHeader>
       <CardContent className="space-y-5">
-        {!prefix && (
-          <p className="rounded-lg border border-warning/40 bg-warning/10 p-3 text-xs">
-            Open this page from your academy address (it starts with /t/your-code) to get links that include your academy code.
-          </p>
-        )}
         <CopyBlock label="Link" hint="Share this page, or use it as the target of a 'Book a demo' button on your website." value={pageUrl} />
         <CopyBlock label="Embed code" hint="Paste into your website's HTML where the form should appear." value={iframe} />
         <CopyBlock label="API for other applications" hint="For a CRM, chatbot or form builder. Public and rate-limited; no login needed." value={api} />

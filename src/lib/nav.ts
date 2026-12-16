@@ -150,7 +150,6 @@ export const ADMIN_NAV: NavSection[] = [
     title: "System",
     items: [
       { label: "Settings & Branding", to: "/admin/settings", icon: Settings },
-      { label: "API & Website", to: "/admin/api", icon: Plug },
       { label: "Server Monitoring", to: "/admin/monitoring", icon: Activity },
       { label: "Raise Ticket to IT", to: "/admin/it-tickets", icon: LifeBuoy },
     ],

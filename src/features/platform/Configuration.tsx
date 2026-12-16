@@ -117,7 +117,7 @@ function ConfigurationEditor({ tenantId, tenantCode, token, onDirty, onSaving }:
     setDraft(previous => ({ ...previous, [key]: newValue }));
     setNewKey(""); setNewValue(""); setAdding(false); setError("");
   }
-  const rows = settings.filter(s => !isVirtual(category) && s.category === category && !isHiddenKey(s.key) && !(category === "Branding" && BRAND_EDITOR_KEYS.has(s.key)));
+  const rows = settings.filter(s => !isVirtual(category) && s.category === category && !isHiddenKey(s.key) && s.key !== "ai.enabled" && !(category === "Branding" && BRAND_EDITOR_KEYS.has(s.key)));
   const setDraftKey = (key: string, value: string) => setDraft(previous => ({ ...previous, [key]: value }));
   // An uploaded logo is already saved on the server: reflect it as the stored value so it does not read as an unsaved edit.
   const logoChanged = (url: string) => {

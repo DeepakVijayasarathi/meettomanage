@@ -5,7 +5,7 @@ import { WebsiteIntegrationCard } from "./WebsiteIntegrationCard";
 
 describe("WebsiteIntegrationCard", () => {
   it("shows the link, embed code and API snippets", () => {
-    render(<MemoryRouter><WebsiteIntegrationCard /></MemoryRouter>);
+    render(<MemoryRouter><WebsiteIntegrationCard tenantCode="demo" /></MemoryRouter>);
     expect(screen.getByText(/Website integration/i)).toBeInTheDocument();
     expect(screen.getByText("Link")).toBeInTheDocument();
     expect(screen.getByText("Embed code")).toBeInTheDocument();

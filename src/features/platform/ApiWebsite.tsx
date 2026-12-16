@@ -1,12 +1,13 @@
 import { useState } from "react";
 import { Check, Copy, Loader2, Play } from "lucide-react";
-import { PageHeader } from "@/components/PageHeader";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
-import { apiFetch, userMessage } from "@/lib/api";
-import { apiTenantPath } from "@/lib/tenantPath";
+import { apiFetchGlobal, userMessage } from "@/lib/api";
+import PlatformShell from "./PlatformShell";
+import { ConsoleHeader as PageHeader } from "./saasUi";
+import { TenantSelector, useTenantSelection } from "./TenantSelection";
 import { WebsiteIntegrationCard } from "./WebsiteIntegrationCard";
 
 type Endpoint = {
@@ -56,7 +57,7 @@ function CopyButton({ value, label }: { value: string; label: string }) {
   );
 }
 
-function EndpointCard({ endpoint, apiRoot }: { endpoint: Endpoint; apiRoot: string }) {
+function EndpointCard({ endpoint, apiRoot, prefix }: { endpoint: Endpoint; apiRoot: string; prefix: string }) {
   const [param, setParam] = useState(endpoint.param?.value ?? "");
   const [busy, setBusy] = useState(false);
   const [result, setResult] = useState<string | null>(null);
@@ -72,7 +73,8 @@ function EndpointCard({ endpoint, apiRoot }: { endpoint: Endpoint; apiRoot: stri
   async function tryIt() {
     setBusy(true); setError(null); setResult(null);
     try {
-      const data = await apiFetch<unknown>(`/api${path}`);
+      // Sent without the platform session: these are the tenant's public, anonymous endpoints.
+      const data = await apiFetchGlobal<unknown>(`${prefix}/api${path}`, undefined, false);
       const text = JSON.stringify(data, null, 2);
       setResult(text.length > 3000 ? `${text.slice(0, 3000)}\n…` : text);
     } catch (err) {
@@ -119,25 +121,16 @@ function EndpointCard({ endpoint, apiRoot }: { endpoint: Endpoint; apiRoot: stri
 }
 
 /**
- * Admin > API & Website. Ready-to-copy links for the academy's public API (course list, demo times, bookings, enquiries)
- * plus the embeddable book-a-demo form. Every address carries this academy's own /t/{code} prefix.
+ * Platform > API & Website. Ready-to-copy links for the selected tenant's public API (course list, demo times,
+ * bookings, enquiries) plus its embeddable book-a-demo form. Every address carries that tenant's /t/{code} prefix.
  */
-export default function ApiAccess() {
-  const prefix = apiTenantPath();
+export function ApiWebsiteLinks({ tenantCode }: { tenantCode: string }) {
+  const prefix = `/t/${tenantCode}`;
   const apiRoot = ((import.meta.env.VITE_API_BASE_URL as string | undefined) ?? window.location.origin).replace(/\/$/, "") + prefix;
 
   return (
     <div className="space-y-6">
-      <PageHeader
-        title="API & Website"
-        description="Copy these links into your website, chatbot, CRM or app. They need no login or key and only ever show or create your academy's own data."
-      />
-      {!prefix && (
-        <p className="rounded-lg border border-warning/40 bg-warning/10 p-3 text-xs">
-          Open this page from your academy address (it starts with /t/your-code) so the links include your academy code.
-        </p>
-      )}
-      <WebsiteIntegrationCard />
+      <WebsiteIntegrationCard tenantCode={tenantCode} />
       <div>
         <h2 className="mb-1 text-lg font-semibold">API links</h2>
         <p className="mb-4 text-sm text-muted-foreground">
@@ -145,9 +138,30 @@ export default function ApiAccess() {
           browsers block direct calls from other sites. Requests are rate limited.
         </p>
         <div className="grid gap-4 lg:grid-cols-2">
-          {ENDPOINTS.map(endpoint => <EndpointCard key={endpoint.id} endpoint={endpoint} apiRoot={apiRoot} />)}
+          {ENDPOINTS.map(endpoint => <EndpointCard key={endpoint.id} endpoint={endpoint} apiRoot={apiRoot} prefix={prefix} />)}
         </div>
       </div>
     </div>
   );
+}
+
+function ApiWebsitePage() {
+  const selection = useTenantSelection();
+  return (
+    <div className="space-y-6">
+      <PageHeader
+        title="API & Website"
+        description="Links the selected tenant can put into its website, chatbot, CRM or app. They need no login or key and only ever show or create that tenant's own data."
+        className="mb-0"
+      />
+      <TenantSelector {...selection} onChange={selection.select} />
+      {selection.error && <p role="alert" className="rounded-xl bg-destructive/10 p-4 text-sm text-destructive">{selection.error}</p>}
+      {/* Keyed so a "Try it" response never carries over to another tenant. */}
+      {selection.tenant && <ApiWebsiteLinks key={selection.tenant.id} tenantCode={selection.tenant.code} />}
+    </div>
+  );
+}
+
+export default function ApiWebsite() {
+  return <PlatformShell><ApiWebsitePage /></PlatformShell>;
 }
