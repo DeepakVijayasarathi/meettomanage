@@ -43,7 +43,7 @@
           document.querySelector('meta[name="apple-mobile-web-app-title"]').content = app.name;
           if (app.icon) {
             window.__m2mAppIcon = app.icon;
-            document.querySelector('link[rel="apple-touch-icon"]').href = app.icon;
+            document.querySelector('link[rel="apple-touch-icon"]').href = app.touch || app.icon;
           }
         } catch (e) {}
       })();

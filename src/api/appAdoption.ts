@@ -12,7 +12,6 @@ export interface AppAdoptionChannel {
 
 export interface AppAdoption {
   web: AppAdoptionChannel;
-  native: AppAdoptionChannel;
   activeUsers30d: number;
   webPushUsers: number;
   eligibleUsers: number;

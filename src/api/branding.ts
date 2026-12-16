@@ -34,6 +34,17 @@ export async function uploadTenantLogoAsOperator(token: string, tenantId: string
   return await response.json() as { logoUrl: string };
 }
 
+/** The two square PNGs of a client's installed-app icon. */
+export const uploadAppIconAsOperator = (token: string, tenantId: string, icons: { icon: Blob; maskable: Blob }) => {
+  const body = new FormData();
+  body.append("icon", icons.icon, "icon.png");
+  body.append("maskable", icons.maskable, "maskable.png");
+  return platformRequest<{ iconUrl: string; maskableUrl: string }>(`/tenants/${tenantId}/branding/app-icon`, token, "POST", body);
+};
+
+export const removeAppIconAsOperator = (token: string, tenantId: string) =>
+  platformRequest<void>(`/tenants/${tenantId}/branding/app-icon`, token, "DELETE");
+
 export const removeTenantLogoAsOperator = (token: string, tenantId: string) =>
   platformRequest<void>(`/tenants/${tenantId}/branding/logo`, token, "DELETE");
 

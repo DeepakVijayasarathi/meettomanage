@@ -8,7 +8,7 @@ import { platformRequest } from "@/api/platform";
 import { tenantLoginUrl } from "@/lib/tenantDiscovery";
 
 type OperationsData = {
-  tenant: { id: string; code: string; name: string; customDomain?: string | null; customDomainVerifiedAtUtc?: string | null; status: string; appAccessGranted: boolean };
+  tenant: { id: string; code: string; name: string; customDomain?: string | null; customDomainVerifiedAtUtc?: string | null; status: string; };
   subscription: null | { plan: string; status: string; trialEndsAtUtc?: string; currentPeriodEndUtc?: string };
   usage: { students: number; staff: number; asOf?: string | null };
   business: { users: number; students: number; courses: number; batches: number; sessions: number; resources: number; recentAudit: { action: string; entityName: string; entityId?: string; createdAtUtc: string }[] };

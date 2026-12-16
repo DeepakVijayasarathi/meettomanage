@@ -7,13 +7,13 @@ import { Card } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { apiEnabled } from "@/lib/api";
 
-/** The academy Admin's counts of who uses the installed web app and the native app. */
+/** The academy Admin's counts of who uses the installed web app. */
 export function AppAdoptionSection() {
   const { data, loading, error, reload } = useApiData<AppAdoption | null>(getAppAdoption, null);
   if (!apiEnabled()) return null;
 
-  const channels: [string, AppAdoptionChannel | undefined][] = [["Installed web app", data?.web], ["Native app", data?.native]];
-  const empty = data && data.web.installs + data.native.installs === 0;
+  const channels: [string, AppAdoptionChannel | undefined][] = [["Installed web app", data?.web]];
+  const empty = data && data.web.installs === 0;
 
   return (
     <section className="mt-6" aria-labelledby="app-adoption-title">
@@ -60,7 +60,7 @@ export function AppAdoptionSection() {
             </Table>
             <p className="mt-3 text-xs text-muted-foreground">
               {empty ? "No app has reported in yet. Figures appear once someone opens the installed app and signs in. " : ""}
-              {data.activeUsers30d} of {data.eligibleUsers} active accounts used an app in the last 30 days. {data.webPushUsers} have browser
+              {data.activeUsers30d} of {data.eligibleUsers} active accounts used the app in the last 30 days. {data.webPushUsers} have browser
               notifications set up on some device. Active figures count people; installs count devices seen in the last 90 days.
             </p>
           </>

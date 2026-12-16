@@ -211,7 +211,7 @@ test("platform operator creates a tenant and opens its AI usage from the console
   await page.route("**/api/platform/tenants", (route) => {
     if (route.request().method() === "GET") return route.fulfill({ json: created ? [created] : [] });
     submission = route.request().postDataJSON();
-    created = { id: "qa-tenant", code: "qa-academy", name: "QA Academy", status: "Active", appAccessGranted: false };
+    created = { id: "qa-tenant", code: "qa-academy", name: "QA Academy", status: "Active" };
     return route.fulfill({ status: 201, json: created });
   });
   const usageMonths: string[] = [];
@@ -236,12 +236,11 @@ test("platform operator creates a tenant and opens its AI usage from the console
   await form.getByLabel("Tenant name").fill("QA Academy");
   await form.getByLabel("Administrator email", { exact: true }).fill("owner@example.test");
   await form.getByLabel("Initial four-digit PIN").fill("1234");
-  await form.getByRole("checkbox", { name: /Grant mobile app access/ }).uncheck();
   await form.getByLabel("Starting plan").selectOption("starter");
   await form.getByRole("button", { name: "Create tenant", exact: true }).click();
   await expect(page.getByText(/QA Academy is ready/)).toBeVisible();
   await expect(page.getByRole("heading", { name: "QA Academy", exact: true })).toBeVisible();
-  expect(submission).toMatchObject({ code: "qa-academy", name: "QA Academy", planCode: "starter", adminEmail: "owner@example.test", appAccessGranted: false });
+  expect(submission).toMatchObject({ code: "qa-academy", name: "QA Academy", planCode: "starter", adminEmail: "owner@example.test" });
   await page.getByRole("button", { name: "More actions for QA Academy" }).click();
   await expect(page.getByRole("menuitem", { name: "Subscription & invoices" })).toHaveAttribute("href", "/platform/subscriptions?tenant=qa-tenant");
   await page.keyboard.press("Escape");

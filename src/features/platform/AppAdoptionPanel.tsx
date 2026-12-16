@@ -24,7 +24,7 @@ export default function AppAdoptionPanel({ token }: { token: string }) {
             <thead className={tableHead}>
               <tr>
                 <th className={th}>Academy</th>
-                {["Web installs", "Web active", "Web notifications", "Native installs", "Native active", "Native notifications", "Browser push users"]
+                {["Installs", "Active", "Notifications on", "Browser push users"]
                   .map((label) => <th key={label} className={`${th} text-right`}>{label}</th>)}
               </tr>
             </thead>
@@ -36,11 +36,8 @@ export default function AppAdoptionPanel({ token }: { token: string }) {
                     <td className={number}>{adoption.web.installs}</td>
                     <td className={number}>{adoption.web.activeUsers30d}</td>
                     <td className={number}>{optInPercent(adoption.web)}</td>
-                    <td className={number}>{adoption.native.installs}</td>
-                    <td className={number}>{adoption.native.activeUsers30d}</td>
-                    <td className={number}>{optInPercent(adoption.native)}</td>
                     <td className={number}>{adoption.webPushUsers}</td>
-                  </> : <td className={`${td} text-muted-foreground`} colSpan={7}>Unavailable</td>}
+                  </> : <td className={`${td} text-muted-foreground`} colSpan={4}>Unavailable</td>}
                 </tr>
               ))}
             </tbody>
