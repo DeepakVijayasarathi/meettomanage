@@ -29,6 +29,7 @@ export async function syncPush(): Promise<void> {
 
 /** Stops notifications on this device at sign-out. The server drops the dead subscription on its next send. */
 export async function disablePush(): Promise<void> {
+  void (navigator as Navigator & { clearAppBadge?: () => Promise<void> }).clearAppBadge?.()?.catch(() => undefined);
   if (!("serviceWorker" in navigator)) return;
   try {
     const registration = await navigator.serviceWorker.getRegistration();

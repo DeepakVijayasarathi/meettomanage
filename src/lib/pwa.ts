@@ -55,6 +55,11 @@ export function registerPwa(): void {
 
   // Dev server and test runs must not get a service worker caching things behind their back.
   if (!import.meta.env.PROD || !("serviceWorker" in navigator)) return;
+  // A tapped notification asks an already-open window to show its page.
+  navigator.serviceWorker.addEventListener("message", (event) => {
+    const data = event.data as { type?: string; url?: string } | null;
+    if (data?.type === "open" && data.url?.startsWith("/") && !data.url.startsWith("//")) window.location.assign(data.url);
+  });
   window.addEventListener("load", () => {
     navigator.serviceWorker.register("/sw.js").catch(() => {
       /* installability is a bonus; the site works the same without it */

@@ -59,6 +59,13 @@ export function NotificationPanel() {
     load();
   }, [load]);
 
+  // Unread count on the installed app's icon.
+  useEffect(() => {
+    const badge = navigator as Navigator & { setAppBadge?: (n: number) => Promise<void>; clearAppBadge?: () => Promise<void> };
+    if (!apiEnabled()) return;
+    void (unreadCount > 0 ? badge.setAppBadge?.(unreadCount) : badge.clearAppBadge?.())?.catch(() => undefined);
+  }, [unreadCount]);
+
   async function markAllRead() {
     setItems((prev) => prev.map((i) => ({ ...i, read: true })));
     setUnreadCount(0);

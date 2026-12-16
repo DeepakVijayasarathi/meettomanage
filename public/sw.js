@@ -62,17 +62,22 @@ self.addEventListener("push", (event) => {
       body: message.body || "",
       icon: "/icon-192.png",
       tag: message.tag || undefined,
+      data: { url: message.url },
     }),
   );
+  self.navigator.setAppBadge?.().catch(() => {});
 });
 
-// Tapping a notification brings the app forward; /login sends a signed-in user to their dashboard.
+// Tapping a notification opens its page. A window that is in a live class is never navigated away.
 self.addEventListener("notificationclick", (event) => {
   event.notification.close();
+  const url = event.notification.data?.url || "/login";
   event.waitUntil(
     self.clients.matchAll({ type: "window", includeUncontrolled: true }).then((windows) => {
-      const open = windows.find((w) => "focus" in w);
-      return open ? open.focus() : self.clients.openWindow("/login");
+      const idle = windows.find((w) => !/\/(live|classroom|join|meet|guest-join)(\/|$)/.test(new URL(w.url).pathname));
+      if (!idle) return self.clients.openWindow(url);
+      idle.postMessage({ type: "open", url });
+      return idle.focus();
     }),
   );
 });

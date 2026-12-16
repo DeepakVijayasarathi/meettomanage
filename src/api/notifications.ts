@@ -1,3 +1,4 @@
+import { ROLE_META } from "@/lib/roles";
 import { apiFetch } from "@/lib/api";
 import type { NotificationItem, Role } from "@/types";
 
@@ -162,6 +163,15 @@ function relativeTime(iso: string): string {
   if (days === 1) return "Yesterday";
   if (days < 7) return `${days} days ago`;
   return new Date(iso).toLocaleDateString("en-IN", { day: "numeric", month: "short" });
+}
+
+/** Where a tapped push notification should take this reader; their dashboard when there's nothing more specific. */
+export function routeForPush(target: string, targetId: string | undefined, role: Role): string {
+  if (target === "class") {
+    if (role === "parent") return targetId ? `/parent/live/${encodeURIComponent(targetId)}` : "/parent/schedule";
+    if (role === "teacher") return "/teacher/classes";
+  }
+  return (role === "parent" ? PARENT_ROUTE_BY_TARGET[target] : undefined) ?? ROLE_META[role].homePath;
 }
 
 export function toNotificationItem(n: ApiNotification, role: Role | null = null): NotificationItem {
