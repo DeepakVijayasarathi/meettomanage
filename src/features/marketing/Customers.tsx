@@ -70,6 +70,17 @@ export default function Customers() {
               </Link>
             </li>
           ))}
+          {/* No approved story yet, so this card states only that they're a customer. */}
+          <li className="flex h-full flex-col rounded-2xl border border-[#EFE3D7] bg-white p-7">
+            <div className="mb-6 flex aspect-[16/10] w-full items-center justify-center rounded-xl bg-[#FFF6EE] p-6">
+              <img loading="lazy" src="/clients/reading-owl.webp" alt="The Reading Owl logo" width={240} height={204} className="h-full w-auto object-contain" />
+            </div>
+            <h2 className="font-display text-xl font-extrabold tracking-[-0.02em]">The Reading Owl</h2>
+            <p className="mt-2 flex-1 text-[15px] leading-relaxed text-[#57534E]">The Reading Owl is part of the Meet to Manage customer community.</p>
+            <a href="https://readingowl.net/" target="_blank" rel="noopener noreferrer" className="mt-5 inline-flex w-fit items-center gap-1.5 text-sm font-bold text-[#C2410C] hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#C2410C]">
+              Visit The Reading Owl <ArrowRight className="h-4 w-4 rtl:-scale-x-100" /><span className="sr-only"> (opens in a new tab)</span>
+            </a>
+          </li>
           <li className="flex flex-col justify-center rounded-2xl border border-dashed border-[#E0CBB8] bg-[#FFF6EE] p-7">
             <h2 className="font-display text-xl font-extrabold tracking-[-0.02em]">Your centre could be next.</h2>
             <p className="mt-2 text-[15px] leading-relaxed text-[#57534E]">Book a free platform walkthrough and see how your batches, fees and parent app can run in one place.</p>
