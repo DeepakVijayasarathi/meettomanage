@@ -19,4 +19,9 @@ describe("Profile menu", () => {
     await screen.findByRole("menuitem", { name: "Profile" });
     expect(screen.queryByRole("menuitem", { name: "Tenant administration" })).not.toBeInTheDocument();
   });
+  it.each(["admin", "teacher", "parent", "student", "coordinator"])("offers the academy app to a %s", (role) => {
+    session.role = role;
+    render(<MemoryRouter><Topbar onMenuClick={() => {}} /></MemoryRouter>);
+    expect(screen.getByRole("link", { name: /^Install .+ app$/ })).toHaveAttribute("href", "/install");
+  });
 });

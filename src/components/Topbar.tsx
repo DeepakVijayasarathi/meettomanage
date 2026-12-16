@@ -1,7 +1,7 @@
 import { useState } from "react";
-import { useLocation, useNavigate } from "react-router-dom";
+import { Link, useLocation, useNavigate } from "react-router-dom";
 import { currentNavItem, type NavSection } from "@/lib/nav";
-import { ChevronRight, Menu, LogOut, Moon, Sun, User, Settings, Compass, Search } from "lucide-react";
+import { ChevronRight, Menu, LogOut, Moon, Sun, User, Settings, Compass, Search, Download } from "lucide-react";
 import { OPEN_COMMAND_PALETTE_EVENT } from "@/lib/commandPalette";
 import { START_TOUR_EVENT } from "@/components/AppTour";
 import { AccountDialog } from "@/components/AccountDialog";
@@ -23,6 +23,8 @@ import { useTheme } from "@/lib/theme";
 import { useSession } from "@/state/session";
 import { getInitials } from "@/lib/utils";
 import { getViewAs } from "@/lib/authStorage";
+import { useAppIdentity } from "@/lib/appIdentity";
+import { isStandalone } from "@/lib/pwa";
 import { exitViewAs } from "@/lib/viewAs";
 
 interface TopbarProps {
@@ -35,6 +37,7 @@ interface TopbarProps {
 export function Topbar({ onMenuClick, title, sections = [] }: TopbarProps) {
   const { pathname } = useLocation();
   const current = currentNavItem(sections, pathname);
+  const app = useAppIdentity();
   const { userName, logout } = useSession();
   const navigate = useNavigate();
   const { isDark, setTheme } = useTheme();
@@ -81,6 +84,15 @@ export function Topbar({ onMenuClick, title, sections = [] }: TopbarProps) {
 
       <div className="ml-auto flex shrink-0 items-center gap-0.5 sm:gap-1 md:ml-0">
         <NetworkStatus />
+        {/* Every portal offers the academy's own app, until this window is that app. */}
+        {!isStandalone() && (
+          <Button asChild variant="ghost" size="sm" className="h-9 gap-1.5 rounded-md px-2 text-muted-foreground">
+            <Link to="/install" aria-label={`Install ${app.name} app`} title={`Install ${app.name} app`}>
+              <Download className="h-[18px] w-[18px]" />
+              <span className="hidden xl:inline">Install app</span>
+            </Link>
+          </Button>
+        )}
         <Button
           variant="ghost"
           size="icon"
