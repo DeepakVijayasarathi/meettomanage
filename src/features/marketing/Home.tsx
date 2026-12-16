@@ -381,6 +381,13 @@ export default function MarketingHome() {
             </div>
             <Link to="/customers/the-reader-nest" className="inline-flex shrink-0 items-center gap-2 rounded-xl border border-[#E8C8AD] bg-white px-5 py-3 text-sm font-bold text-[#9A3412] transition-colors hover:bg-[#FFF3EA] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#C2410C]">Read the story <ArrowRight className="h-4 w-4 rtl:-scale-x-100" /></Link>
           </div>
+          <div className="mx-auto mt-6 flex max-w-[1200px] items-center justify-center gap-4 border-t border-[#F1E2D6] px-5 pt-6">
+            <p className="text-xs font-bold uppercase tracking-[0.1em] text-[#6B6560]">Also on Meet to Manage</p>
+            <a href="https://readingowl.net/" target="_blank" rel="noopener noreferrer" className="rounded-xl bg-white p-2 ring-1 ring-black/10 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#C2410C]">
+              <img loading="lazy" src="/clients/reading-owl.webp" alt="The Reading Owl logo" width={94} height={80} className="h-20 w-auto" />
+              <span className="sr-only"> (opens in a new tab)</span>
+            </a>
+          </div>
         </section>}
 
         {/* NGO OFFER: mobile artwork with readable live copy; designed desktop banner in English. */}
