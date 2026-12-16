@@ -2,6 +2,7 @@ import { lazy, Suspense, useEffect, useState, type CSSProperties, type ReactNode
 import { Sidebar } from "@/components/Sidebar";
 import { AppTabBar, appTabs } from "@/components/AppTabBar";
 import { NotificationOptIn } from "@/components/NotificationOptIn";
+import { PasskeyOptIn } from "@/components/PasskeyOptIn";
 import { isStandalone } from "@/lib/pwa";
 import { Topbar } from "@/components/Topbar";
 import { AppTour } from "@/components/AppTour";
@@ -319,6 +320,7 @@ export function AppShell({ role, children }: AppShellProps) {
           className={`min-w-0 flex-1 overflow-x-hidden px-4 pt-5 sm:px-6 sm:pt-6 lg:px-8 focus:outline-none ${tabs.length > 0 ? "pb-28 lg:pb-16" : "pb-16"}`}
         >
           <NotificationOptIn />
+          <PasskeyOptIn />
           <TimezoneMismatchBanner />
           {role === "admin" && <SubscriptionBanner />}
           {role === "admin" && usageNudge && !lockedLabel && <UsageNudge nudge={usageNudge} onUpgrade={() => navigate("/admin/subscription")} />}

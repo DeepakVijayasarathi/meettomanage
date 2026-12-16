@@ -2,7 +2,7 @@ import { useEffect, useState, type CSSProperties } from "react";
 import { Helmet } from "react-helmet-async";
 import { useLocation, useNavigate, Navigate, Link } from "react-router-dom";
 import { LoginFeatureSlider } from "./LoginFeatureSlider";
-import { ArrowRight, Clock3, Eye, EyeOff, KeyRound, Loader2, Lock, Mail, ShieldCheck, Sparkles } from "lucide-react";
+import { ArrowRight, Clock3, Eye, EyeOff, Fingerprint, KeyRound, Loader2, Lock, Mail, ShieldCheck, Sparkles } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -15,6 +15,7 @@ import { useLightBrandScope } from "@/lib/theme";
 import { apiEnabled, getAccessToken, setAccessToken, userMessage } from "@/lib/api";
 import { getRemember, setRemember } from "@/lib/authStorage";
 import { completeTwoFactorLogin, login } from "@/api/auth";
+import { forgetPasskey, loginWithPasskey, passkeyEmail, passkeysSupported } from "@/api/passkey";
 import type { LoginResponse } from "@/api/types";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { toFrontendRole } from "@/api/types";
@@ -163,6 +164,30 @@ export default function Login({ mode = "login" }: { mode?: "login" | "demo" }) {
       // retyping. Clear and refocus so retrying is just "type the PIN again."
       setPin("");
       document.getElementById("pin")?.focus();
+    } finally {
+      setSubmitting(false);
+    }
+  }
+
+  async function signInWithPasskey() {
+    const savedEmail = passkeyEmail();
+    if (!savedEmail || submitting) return;
+    setSubmitting(true);
+    try {
+      const response = await loginWithPasskey(savedEmail);
+      if (response.requiresTwoFactor && response.twoFactorChallenge) {
+        setSessionTenant(response.tenantCode ?? null);
+        setTwoFactorCode("");
+        setTwoFactorMode("authenticator");
+        setTwoFactor({ challenge: response.twoFactorChallenge, tenantCode: response.tenantCode ?? null });
+        return;
+      }
+      await finishLogin(response);
+    } catch (err) {
+      const message = userMessage(err, "Sign in with your PIN instead.");
+      // The server retired this passkey (for example the PIN changed): stop offering it.
+      if (/no longer set up/i.test(message)) forgetPasskey();
+      toast({ variant: "error", title: "Fingerprint sign-in didn't work", description: message });
     } finally {
       setSubmitting(false);
     }
@@ -387,6 +412,12 @@ export default function Login({ mode = "login" }: { mode?: "login" | "demo" }) {
                 <>Sign in to {ROLE_META[role].shortLabel}<ArrowRight className="h-4 w-4" /></>
               )}
             </Button>
+
+            {passkeysSupported() && passkeyEmail() && (
+              <Button type="button" variant="outline" size="lg" disabled={submitting} onClick={() => void signInWithPasskey()} className="h-12 w-full !rounded-xl !border-[#C2410C] !bg-white text-base !text-[#C2410C]">
+                <Fingerprint className="h-5 w-5" /> Use fingerprint or face
+              </Button>
+            )}
 
           </form>
           <Dialog open={!!twoFactor} onOpenChange={(open) => { if (!open) { setTwoFactor(null); setTwoFactorCode(""); setSessionTenant(null); } }}>
