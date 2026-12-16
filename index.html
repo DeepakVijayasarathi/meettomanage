@@ -148,6 +148,11 @@
       /* First paint for the home page, before any JavaScript has run. It is replaced the moment the app mounts
          (React clears #root), and removed at once on every other route or in Arabic. Visible to crawlers too. */
       #boot { font-family: "Inter", system-ui, -apple-system, "Segoe UI", sans-serif; color: #1c1917; background: #fff; min-height: 100vh }
+      /* Installed app: a plain launch screen instead of the website header while it starts. */
+      @media (display-mode: standalone) {
+        #boot > * { display: none !important }
+        #boot::before { content: ""; position: fixed; inset: 0; background: #fff url("/icon-192.png") center / 96px no-repeat }
+      }
       #boot header { display: flex; align-items: center; justify-content: space-between; gap: 16px; max-width: 1200px; height: 84px; margin: 0 auto; padding: 0 20px; border-bottom: 1px solid #efe3d7 }
       #boot header > a:first-child { color: #1c1917; font-size: 18px; font-weight: 700; text-decoration: none }
       #boot header nav { display: none; gap: 32px }

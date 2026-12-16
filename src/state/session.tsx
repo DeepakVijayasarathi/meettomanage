@@ -1,3 +1,4 @@
+import { disablePush } from "@/lib/push";
 import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
 import type { Role } from "@/types";
 import { CHILDREN, getChildrenByParent } from "@/data/children";
@@ -230,6 +231,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
         setPermissionsState([]);
         setHomePathState(null);
         clearAuthStorage();
+        void disablePush();
         resetBranding();
         setTimeZoneId(null);
       },

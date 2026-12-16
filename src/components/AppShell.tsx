@@ -1,5 +1,8 @@
 import { lazy, Suspense, useEffect, useState, type CSSProperties, type ReactNode } from "react";
 import { Sidebar } from "@/components/Sidebar";
+import { AppTabBar, appTabs } from "@/components/AppTabBar";
+import { NotificationOptIn } from "@/components/NotificationOptIn";
+import { isStandalone } from "@/lib/pwa";
 import { Topbar } from "@/components/Topbar";
 import { AppTour } from "@/components/AppTour";
 import { CommandPalette } from "@/components/CommandPalette";
@@ -279,6 +282,8 @@ export function AppShell({ role, children }: AppShellProps) {
     return <AccountSuspendedScreen childId={blockedChild?.childId} onRecheck={recheckSuspension} />;
   }
 
+  const tabs = isStandalone() ? appTabs(role, navSections) : [];
+
   return (
     <TenantAiProvider enabled={tenantAiEnabled}><div className="portal-accent flex min-h-dvh bg-background" style={accentStyle}>
       {/* Visually hidden until focused — first tab stop on every page, so a keyboard user
@@ -311,14 +316,16 @@ export function AppShell({ role, children }: AppShellProps) {
         <main
           id="main-content"
           tabIndex={-1}
-          className="min-w-0 flex-1 overflow-x-hidden px-4 pb-16 pt-5 sm:px-6 sm:pt-6 lg:px-8 focus:outline-none"
+          className={`min-w-0 flex-1 overflow-x-hidden px-4 pt-5 sm:px-6 sm:pt-6 lg:px-8 focus:outline-none ${tabs.length > 0 ? "pb-28 lg:pb-16" : "pb-16"}`}
         >
+          <NotificationOptIn />
           <TimezoneMismatchBanner />
           {role === "admin" && <SubscriptionBanner />}
           {role === "admin" && usageNudge && !lockedLabel && <UsageNudge nudge={usageNudge} onUpgrade={() => navigate("/admin/subscription")} />}
           {apiEnabled() && isOperatorOnlyPath(location.pathname) ? <div className="mx-auto max-w-xl rounded-xl border bg-card p-8 text-center shadow-card"><ShieldAlert className="mx-auto h-10 w-10 text-muted-foreground" /><h1 className="mt-4 text-xl font-bold">Server Monitoring isn't available for your academy</h1><p className="mt-2 text-sm text-muted-foreground">Infrastructure monitoring is run by the Meet to Manage service team for every academy, so there's nothing for you to manage here. Live classes, sessions and recordings are in the other menus.</p><button type="button" className="mt-4 text-sm font-medium text-primary hover:underline" onClick={() => navigate(`/${role}`)}>Back to dashboard</button></div> : !tenantAiEnabled && isTenantAiPath(location.pathname) ? <div className="mx-auto max-w-xl rounded-xl border bg-card p-8 text-center shadow-card"><Bot className="mx-auto h-10 w-10 text-muted-foreground" /><h1 className="mt-4 text-xl font-bold">AI is disabled for this academy</h1><p className="mt-2 text-sm text-muted-foreground">AI features are turned off for this academy. All standard portal tools remain available.</p></div> : lockedLabel ? <PlanLockedScreen label={lockedLabel} /> : <PageTransition>{children}</PageTransition>}
         </main>
       </div>
+      {tabs.length > 0 && <AppTabBar tabs={tabs} onMore={() => setMobileOpen(true)} />}
       <AppTour
         role={role}
         roleLabel={meta.label}

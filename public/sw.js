@@ -49,3 +49,30 @@ self.addEventListener("fetch", (event) => {
     );
   }
 });
+
+self.addEventListener("push", (event) => {
+  let message = {};
+  try {
+    message = event.data?.json() ?? {};
+  } catch {
+    message = { body: event.data?.text() };
+  }
+  event.waitUntil(
+    self.registration.showNotification(message.title || "Meet to Manage", {
+      body: message.body || "",
+      icon: "/icon-192.png",
+      tag: message.tag || undefined,
+    }),
+  );
+});
+
+// Tapping a notification brings the app forward; /login sends a signed-in user to their dashboard.
+self.addEventListener("notificationclick", (event) => {
+  event.notification.close();
+  event.waitUntil(
+    self.clients.matchAll({ type: "window", includeUncontrolled: true }).then((windows) => {
+      const open = windows.find((w) => "focus" in w);
+      return open ? open.focus() : self.clients.openWindow("/login");
+    }),
+  );
+});
