@@ -230,7 +230,15 @@
         var boot = document.getElementById("boot");
         var arabic = false;
         try { arabic = localStorage.getItem("trn.lang") === "ar"; } catch (e) {}
-        if (boot && (location.pathname !== "/" || arabic)) boot.parentNode.removeChild(boot);
+        // Every other address without its own prerendered file is served this same document, so the home page
+        // (baked into #root by the build) must not flash on reload before the app draws the right screen.
+        var canonical = document.querySelector('link[rel="canonical"]');
+        var homeElsewhere = location.pathname !== "/" && canonical && canonical.getAttribute("href") === "https://meettomanage.cloud/";
+        if (homeElsewhere) {
+          document.getElementById("root").innerHTML =
+            '<div style="position:fixed;inset:0;display:flex;align-items:center;justify-content:center" role="status" aria-label="Loading"><img src="/icon-192.png" alt="" width="72" height="72" style="border-radius:16px"></div>';
+        }
+        else if (boot && (location.pathname !== "/" || arabic)) boot.parentNode.removeChild(boot);
         // Tells the home page its headline is already on screen, so it doesn't replay the intro animation.
         // In production the boot screen is replaced by the fully prerendered page (scripts/prerender-body.mjs),
         // which counts too: replaying the fade-ins when React mounts made the hero text "appear" seconds late
