@@ -42,19 +42,6 @@ export function PasskeyOptIn() {
     <form onSubmit={enable} className="mb-4 flex flex-wrap items-center gap-3 rounded-xl border border-primary/30 bg-primary/5 px-4 py-3 text-sm print:hidden">
       <Fingerprint className="h-5 w-5 shrink-0 text-primary" />
       <p className="min-w-0 flex-1">Sign in with your fingerprint or face next time. Enter your PIN to turn it on.</p>
-      <input
-        type="password"
-        inputMode="numeric"
-        autoComplete="current-password"
-        aria-label="Your PIN"
-        placeholder="PIN"
-        value={pin}
-        onChange={(e) => setPin(e.target.value.replace(/\D/g, "").slice(0, 8))}
-        className="h-9 w-24 rounded-md border bg-background px-3"
-      />
-      <button type="submit" disabled={busy || pin.length < 4} className="rounded-lg bg-primary px-3 py-1.5 font-semibold text-primary-foreground disabled:opacity-50">
-        Turn on
-      </button>
       <button
         type="button"
         aria-label="Not now"
@@ -62,10 +49,26 @@ export function PasskeyOptIn() {
           localStorage.setItem(DISMISS_KEY, "1");
           setShow(false);
         }}
-        className="rounded p-1 text-muted-foreground"
+        className="rounded p-1 text-muted-foreground sm:order-last"
       >
         <X className="h-4 w-4" />
       </button>
+      {/* On a phone the PIN and button take their own row, so the sentence keeps the full width. */}
+      <div className="flex w-full items-center gap-3 pl-8 sm:w-auto sm:pl-0">
+        <input
+          type="password"
+          inputMode="numeric"
+          autoComplete="current-password"
+          aria-label="Your PIN"
+          placeholder="PIN"
+          value={pin}
+          onChange={(e) => setPin(e.target.value.replace(/\D/g, "").slice(0, 8))}
+          className="h-9 min-w-0 flex-1 rounded-md border bg-background px-3 sm:w-24 sm:flex-none"
+        />
+        <button type="submit" disabled={busy || pin.length < 4} className="shrink-0 rounded-lg bg-primary px-3 py-1.5 font-semibold text-primary-foreground disabled:opacity-50">
+          Turn on
+        </button>
+      </div>
     </form>
   );
 }
