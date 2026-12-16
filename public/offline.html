@@ -15,6 +15,12 @@
       h1 { font-size: 22px; margin: 16px 0 8px; }
       p { margin: 0 0 20px; color: #4b5563; line-height: 1.5; }
       button { background: #f97316; color: #fff; border: 0; border-radius: 10px; padding: 12px 22px; font-size: 16px; font-weight: 600; }
+      #schedule { text-align: left; margin: 0 0 20px; }
+      #schedule h2 { font-size: 17px; margin: 0 0 4px; }
+      #schedule .saved { font-size: 14px; margin: 0 0 12px; }
+      #schedule ul { list-style: none; margin: 0; padding: 0; }
+      #schedule li { background: #fff; border: 1px solid #fed7aa; border-radius: 10px; padding: 10px 12px; margin: 0 0 8px; overflow-wrap: anywhere; }
+      #schedule li span { display: block; font-size: 14px; color: #4b5563; }
     </style>
   </head>
   <body>
@@ -22,7 +28,58 @@
       <img src="/icon-192.png" alt="" />
       <h1>You're offline</h1>
       <p>Meet to Manage needs an internet connection. Check your connection and try again.</p>
+      <section id="schedule" hidden></section>
       <button onclick="location.reload()">Try again</button>
     </main>
+    <script>
+      // Shows the timetable saved by src/lib/offlineSchedule.ts, only to the user it was saved for.
+      (function () {
+        try {
+          if (sessionStorage.getItem("trn.viewAs")) return;
+          var store = localStorage.getItem("trn.remember") === "false" ? sessionStorage : localStorage;
+          var data = JSON.parse(store.getItem("trn.offlineSchedule"));
+          var token = store.getItem("trn.accessToken");
+          if (!data || !data.savedAt || !token) return;
+          var claims = JSON.parse(atob(token.split(".")[1].replace(/-/g, "+").replace(/_/g, "/")));
+          if (claims.sub !== data.owner) return;
+
+          var format = function (iso, options) {
+            options.timeZone = data.timeZone;
+            return new Intl.DateTimeFormat("en-IN", options).format(new Date(iso));
+          };
+          var when = { weekday: "short", day: "numeric", month: "short", hour: "numeric", minute: "2-digit", hour12: true };
+          var section = document.getElementById("schedule");
+          var add = function (parent, tag, text) {
+            var el = parent.appendChild(document.createElement(tag));
+            if (text) el.textContent = text;
+            return el;
+          };
+
+          add(section, "h2", "Your saved timetable");
+          add(section, "p", "Saved data from " + format(data.savedAt, { day: "numeric", month: "short", year: "numeric", hour: "numeric", minute: "2-digit", hour12: true, timeZoneName: "short" }) + ". Classes may have changed since then.").className = "saved";
+
+          var upcoming = data.classes.filter(function (c) { return Date.parse(c.end) > Date.now(); });
+          if (!upcoming.length) {
+            add(section, "p", "No upcoming classes in the saved timetable.");
+          } else {
+            var list = add(section, "ul");
+            var several = Object.keys(data.children).length > 1;
+            upcoming.forEach(function (c) {
+              var item = add(list, "li");
+              add(item, "strong", c.title);
+              add(item, "span", format(c.start, when));
+              var names = several ? c.childIds.map(function (id) { return data.children[id]; }).filter(Boolean).join(", ") : "";
+              var details = [names, data.role === "parent" ? c.teacher : ""].filter(Boolean).join(" · ");
+              if (details) add(item, "span", details);
+              if (c.status === "Cancelled") add(item, "span", "Cancelled");
+            });
+          }
+          section.hidden = false;
+          document.querySelector("main > p").textContent = "Connect to the internet to join classes and see the latest changes.";
+        } catch (e) {
+          /* unreadable data: keep the plain offline message */
+        }
+      })();
+    </script>
   </body>
 </html>

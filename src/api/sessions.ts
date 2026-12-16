@@ -1,6 +1,7 @@
 import { apiFetch, ApiError, readProblemMessage, tenantApiBaseUrl, tenantFileFetch } from "@/lib/api";
 import { holidayNameFromReason } from "@/lib/cancelledBy";
 import { utcIsoToLocalDateTime } from "@/lib/datetime";
+import { offlineScheduleOwner, saveOfflineSchedule } from "@/lib/offlineSchedule";
 import type { ClassSession, SessionStatus } from "@/types";
 import type { PagedResult } from "@/api/types";
 import type { PersonalRoomRecording } from "@/api/account";
@@ -412,7 +413,11 @@ const ALL_SESSIONS_DEFAULT: [number, number] = [30, 60];
 /** The signed-in teacher's own sessions (default: 45 days back, 120 ahead). */
 export async function listMySessions(range?: [string, string]): Promise<ApiClassSession[]> {
   const [from, to] = range ?? sessionWindow(...MY_SESSIONS_DEFAULT);
-  return apiFetch<ApiClassSession[]>(`/api/sessions/mine?fromUtc=${from}&toUtc=${to}`);
+  const owner = offlineScheduleOwner();
+  const sessions = await apiFetch<ApiClassSession[]>(`/api/sessions/mine?fromUtc=${from}&toUtc=${to}`);
+  // Only the default window is the teacher's timetable; a caller's own range is a partial view.
+  if (!range) saveOfflineSchedule(owner, sessions);
+  return sessions;
 }
 
 /** Every session in the academy in [from, to] (default: 30 days back, 60 ahead). */

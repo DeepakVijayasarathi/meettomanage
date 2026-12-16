@@ -15,6 +15,7 @@ import { apiTenantPath, discoverHostTenant, hasTenantSessionMismatch } from "@/l
 import { applyCachedCurrency } from "@/lib/currency";
 import { installGlobalErrorReporting } from "@/lib/telemetry";
 import { registerPwa } from "@/lib/pwa";
+import { loadAppIdentity } from "@/lib/appIdentity";
 import "@/index.css";
 
 // Vite fires this when a lazy route's JS or CSS can't be preloaded - i.e. this tab holds an older
@@ -35,6 +36,7 @@ async function start() {
   applyBranding();
   applyCachedCurrency(apiTenantPath());
   void loadBrandingFromApi();
+  void loadAppIdentity();
   void loadSeoSettingsFromApi();
 // Re-applies the same "trn.theme" value index.html's inline script already used —
 // idempotent, just keeps this module's state and the DOM class in agreement.

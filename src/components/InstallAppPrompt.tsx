@@ -1,6 +1,7 @@
 import { useEffect, useState, useSyncExternalStore } from "react";
 import { Download, Share, X } from "lucide-react";
 import { canPromptInstall, isIosSafari, isStandalone, promptInstall, subscribeInstall } from "@/lib/pwa";
+import { useAppIdentity } from "@/lib/appIdentity";
 
 const DISMISS_KEY = "m2m.installPrompt.dismissedAt";
 const DISMISS_DAYS = 14;
@@ -19,6 +20,7 @@ export function InstallAppPrompt() {
   const installable = useSyncExternalStore(subscribeInstall, canPromptInstall, () => false);
   const [hidden, setHidden] = useState(true);
   const ios = isIosSafari();
+  const app = useAppIdentity();
 
   // Wait a few seconds so the banner never competes with the first paint or a login form.
   useEffect(() => {
@@ -41,12 +43,12 @@ export function InstallAppPrompt() {
   return (
     <div
       role="dialog"
-      aria-label="Install Meet to Manage"
+      aria-label={`Install ${app.name}`}
       className="fixed inset-x-3 bottom-3 z-50 mx-auto flex max-w-md items-center gap-3 rounded-xl border bg-card p-3 shadow-lg print:hidden"
     >
-      <img src="/icon-192.png" alt="" className="h-10 w-10 shrink-0 rounded-lg" />
+      <img src={app.icon} alt="" className="h-10 w-10 shrink-0 rounded-lg" />
       <div className="min-w-0 flex-1 text-sm">
-        <p className="font-semibold">Install Meet to Manage</p>
+        <p className="font-semibold">Install {app.name}</p>
         {ios && !installable ? (
           <p className="text-muted-foreground">
             Tap <Share className="mx-0.5 inline h-3.5 w-3.5" aria-label="Share" /> then “Add to Home Screen”.

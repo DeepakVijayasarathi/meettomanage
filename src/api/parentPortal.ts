@@ -1,5 +1,6 @@
 import { ApiError, apiFetch, readProblemMessage, tenantFileFetch } from "@/lib/api";
 import { fileNameFor } from "@/lib/fileName";
+import { offlineScheduleOwner, saveOfflineChildren, saveOfflineSchedule } from "@/lib/offlineSchedule";
 import type { ApiInvoice } from "@/api/billing";
 import type { ApiClassSession, ApiSessionRecording } from "@/api/sessions";
 import type { ApiResource } from "@/api/resources";
@@ -51,7 +52,10 @@ export async function getParentDashboard(): Promise<ApiParentDashboard> {
 }
 
 export async function getParentSchedule(fromUtc: string, toUtc: string): Promise<ApiClassSession[]> {
-  return apiFetch<ApiClassSession[]>(`/api/parent-portal/schedule?fromUtc=${fromUtc}&toUtc=${toUtc}`);
+  const owner = offlineScheduleOwner();
+  const sessions = await apiFetch<ApiClassSession[]>(`/api/parent-portal/schedule?fromUtc=${fromUtc}&toUtc=${toUtc}`);
+  saveOfflineSchedule(owner, sessions);
+  return sessions;
 }
 
 // A child's whole batch schedule is generated up front (see GenerateScheduleAsync on the
@@ -138,7 +142,10 @@ export interface ApiParentChild {
 
 /** The signed-in parent's own children (approved enrollments). */
 export async function getParentChildren(): Promise<ApiParentChild[]> {
-  return apiFetch<ApiParentChild[]>("/api/parent-portal/children");
+  const owner = offlineScheduleOwner();
+  const children = await apiFetch<ApiParentChild[]>("/api/parent-portal/children");
+  saveOfflineChildren(owner, children);
+  return children;
 }
 
 export interface ApiPaymentMethod {

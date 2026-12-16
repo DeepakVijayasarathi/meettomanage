@@ -4,6 +4,7 @@ import QRCode from "qrcode";
 import { Check, Copy, Download, Share2 } from "lucide-react";
 import { canPromptInstall, isIosSafari, isStandalone, promptInstall, subscribeInstall } from "@/lib/pwa";
 import { tenantPath } from "@/lib/tenantPath";
+import { useAppIdentity } from "@/lib/appIdentity";
 
 /** Public page students can open from a shared link or QR code to install the portal as an app. */
 export default function InstallApp() {
@@ -12,6 +13,7 @@ export default function InstallApp() {
   const [copied, setCopied] = useState(false);
   const ios = isIosSafari();
   const installed = isStandalone();
+  const app = useAppIdentity();
   const link = `${window.location.origin}${tenantPath()}/install`;
 
   useEffect(() => {
@@ -19,7 +21,7 @@ export default function InstallApp() {
   }, [link]);
 
   async function share() {
-    const data = { title: "Meet to Manage", text: "Install the Meet to Manage app on your phone:", url: link };
+    const data = { title: app.name, text: `Install the ${app.name} app on your phone:`, url: link };
     if (navigator.share) {
       try {
         await navigator.share(data);
@@ -43,9 +45,9 @@ export default function InstallApp() {
 
   return (
     <main className="mx-auto flex min-h-screen max-w-md flex-col items-center gap-6 px-5 py-10 text-center">
-      <img src="/icon-192.png" alt="" className="h-20 w-20 rounded-2xl shadow" />
+      <img src={app.icon} alt="" className="h-20 w-20 rounded-2xl shadow" />
       <div>
-        <h1 className="text-2xl font-bold">Install Meet to Manage</h1>
+        <h1 className="text-2xl font-bold">Install {app.name}</h1>
         <p className="mt-1 text-muted-foreground">Join classes and see your schedule from your home screen. Free, no app store needed.</p>
       </div>
 

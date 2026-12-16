@@ -2,7 +2,7 @@
  * Deliberately small: it makes the portal installable and gives an offline fallback page, and it never touches
  * API, realtime or video traffic. Page loads always try the network first, so a new deploy is picked up on the
  * next visit exactly as it is without a service worker. Only hashed /assets/ files (immutable) are cached. */
-const CACHE = "m2m-static-v1";
+const CACHE = "m2m-static-v2"; // bump when offline.html changes, so installed apps fetch it again
 const OFFLINE_URL = "/offline.html";
 
 self.addEventListener("install", (event) => {

@@ -5,6 +5,7 @@ import PlatformShell, { usePlatformAdmin } from "./PlatformShell";
 import { saasPlatform, formatDay, formatMoney, type PlatformRules, type ReminderLogRow, type RevenueSummary, type SubscriptionRow } from "@/api/saas";
 import { platformRequest, type PlatformTenant } from "@/api/platform";
 import { needsAttention, recentSignups } from "./overviewAttention";
+import AppAdoptionPanel from "./AppAdoptionPanel";
 import { ConsoleHeader, Notices, panel, primaryButton, smallButton, useLoader } from "./saasUi";
 
 export default function Overview() {
@@ -147,6 +148,8 @@ function PlatformOverview() {
         </section>
       </div>
     </div>
+
+    <AppAdoptionPanel token={token} />
   </div>;
 }
 

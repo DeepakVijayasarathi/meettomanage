@@ -69,6 +69,7 @@ import { AdminAttentionCenter } from "@/components/AdminAttentionCenter";
 import { listSessions, todayWindow, toFrontendSession } from "@/api/sessions";
 import type { ClassSession } from "@/types";
 import { MoneyIcon } from "@/components/MoneyIcon";
+import { AppAdoptionSection } from "./AppAdoptionSection";
 
 const TODAY = "2026-07-09";
 
@@ -574,6 +575,8 @@ export default function AdminDashboard() {
           </div>
         )}
       </Card>
+
+      <AppAdoptionSection />
     </div>
   );
 }

@@ -32,6 +32,12 @@ export default defineConfig({
       ],
     },
     proxy: {
+      // Same as nginx.conf: an academy's app manifest is built by the API but served from the web origin.
+      "^/t/[^/]+/manifest\\.webmanifest$": {
+        target: process.env.E2E_TENANT_API_ORIGIN ?? "https://api.meettomanage.cloud",
+        changeOrigin: true,
+        rewrite: (requestPath) => requestPath.replace("manifest.webmanifest", "api/settings/app-manifest"),
+      },
       "^/__api/": {
         target: process.env.E2E_TENANT_API_ORIGIN ?? "https://api.meettomanage.cloud",
         changeOrigin: true,

@@ -11,6 +11,8 @@ import { useSession } from "@/state/session";
 import { getMyAccount, getMyMeetingRoomShortLink, updateMyAccount } from "@/api/account";
 import { changePin } from "@/api/auth";
 import { TwoFactorSettings } from "@/components/TwoFactorSettings";
+import { NotificationSettings } from "@/components/NotificationSettings";
+import { PasskeyDevices } from "@/components/PasskeyDevices";
 import { getCalendarFeedUrl } from "@/api/sessions";
 import { displayEmail } from "@/lib/parentLogin";
 
@@ -217,6 +219,8 @@ export function AccountDialog({
                 </Button>
               </div>
             )}
+
+            {live && <NotificationSettings />}
           </TabsContent>
 
           <TabsContent value="pin" className="mt-4 flex flex-col gap-3">
@@ -251,6 +255,7 @@ export function AccountDialog({
               {pinBusy ? "Changing…" : "Change PIN"}
             </Button>
             {apiEnabled() && <TwoFactorSettings />}
+            {apiEnabled() && <PasskeyDevices />}
           </TabsContent>
         </Tabs>
 

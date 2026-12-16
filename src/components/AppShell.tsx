@@ -4,6 +4,7 @@ import { AppTabBar, appTabs } from "@/components/AppTabBar";
 import { NotificationOptIn } from "@/components/NotificationOptIn";
 import { PasskeyOptIn } from "@/components/PasskeyOptIn";
 import { isStandalone } from "@/lib/pwa";
+import { startAppHeartbeat } from "@/lib/appHeartbeat";
 import { Topbar } from "@/components/Topbar";
 import { AppTour } from "@/components/AppTour";
 import { CommandPalette } from "@/components/CommandPalette";
@@ -79,6 +80,8 @@ export function AppShell({ role, children }: AppShellProps) {
       if (n > 0) toast({ variant: "success", title: n === 1 ? "Recovered an interrupted class recording" : `Recovered ${n} interrupted class recordings`, description: "It's saved under Recordings." });
     });
   }, [role]);
+  // Counts the installed app for the academy's adoption figures (does nothing in a browser tab or a view-as tab).
+  useEffect(() => startAppHeartbeat(), []);
   const [mobileOpen, setMobileOpen] = useState(false);
   const [collapsed, setCollapsed] = useState(() => {
     if (typeof window === "undefined") return false;

@@ -30,6 +30,24 @@
     <meta name="apple-mobile-web-app-status-bar-style" content="default" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="theme-color" content="#F97316" />
+    <script>
+      // An academy's /t/<code> pages install as that academy's app: point at its manifest before the browser reads it,
+      // and reuse the name and icon remembered by src/lib/appIdentity.ts until the app has loaded them again.
+      (function () {
+        var m = location.pathname.match(/^\/t\/([a-z][a-z0-9-]{2,49})(\/|$)/);
+        if (!m) return;
+        document.querySelector('link[rel="manifest"]').href = "/t/" + m[1] + "/manifest.webmanifest";
+        try {
+          var app = JSON.parse(localStorage.getItem("m2m.app." + m[1]));
+          if (!app) return;
+          document.querySelector('meta[name="apple-mobile-web-app-title"]').content = app.name;
+          if (app.icon) {
+            window.__m2mAppIcon = app.icon;
+            document.querySelector('link[rel="apple-touch-icon"]').href = app.icon;
+          }
+        } catch (e) {}
+      })();
+    </script>
     <title>Coaching Institute Management Software India | Meet to Manage</title>
     <meta
       name="description"
@@ -237,6 +255,7 @@
         if (homeElsewhere) {
           document.getElementById("root").innerHTML =
             '<div style="position:fixed;inset:0;display:flex;align-items:center;justify-content:center" role="status" aria-label="Loading"><img src="/icon-192.png" alt="" width="72" height="72" style="border-radius:16px"></div>';
+          if (window.__m2mAppIcon) document.querySelector("#root img").src = window.__m2mAppIcon;
         }
         else if (boot && (location.pathname !== "/" || arabic)) boot.parentNode.removeChild(boot);
         // Tells the home page its headline is already on screen, so it doesn't replay the intro animation.
