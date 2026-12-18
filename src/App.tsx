@@ -142,6 +142,7 @@ const AdminReviews = lazy(() => import("@/features/admin/Reviews"));
 const AdminBilling = lazy(() => import("@/features/admin/Billing"));
 const AdminPackages = lazy(() => import("@/features/admin/Packages"));
 const AdminPaymentMapping = lazy(() => import("@/features/admin/PaymentMapping"));
+const AdminGrowthOperations = lazy(() => import("@/features/admin/GrowthOperations"));
 const AdminPayouts = lazy(() => import("@/features/admin/Payouts"));
 const AdminFeeSuspension = lazy(() => import("@/features/admin/FeeSuspension"));
 const AdminReports = lazy(() => import("@/features/admin/Reports"));
@@ -461,6 +462,7 @@ export default function App() {
               <Route path="packages" element={<AdminPackages />} />
               <Route path="subscription" element={<AdminSubscription />} />
               <Route path="payment-mapping" element={<AdminPaymentMapping />} />
+              <Route path="growth-operations" element={<AdminGrowthOperations />} />
               <Route path="payouts" element={<AdminPayouts />} />
               <Route path="payout-approvals" element={<PayoutApprovals />} />
               <Route path="fee-suspension" element={<AdminFeeSuspension />} />

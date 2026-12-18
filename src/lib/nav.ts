@@ -1,5 +1,5 @@
 import type { Role } from "@/types";
-import { Workflow, ListTodo,
+import { Workflow, ListTodo, RefreshCw,
   LayoutDashboard,
   Users,
   ShieldCheck,
@@ -121,6 +121,7 @@ export const ADMIN_NAV: NavSection[] = [
       { label: "Billing & Finance", to: "/admin/billing", icon: Receipt },
       { label: "Packages & Subscriptions", to: "/admin/packages", icon: CreditCard },
       { label: "Payment Gateway Mapping", to: "/admin/payment-mapping", icon: Landmark },
+      { label: "Growth & Finance Operations", to: "/admin/growth-operations", icon: RefreshCw },
       { label: "Teacher Payouts", to: "/admin/payouts", icon: Wallet },
       { label: "Payout Approvals", to: "/admin/payout-approvals", icon: ClipboardCheck },
       { label: "Fee Suspension", to: "/admin/fee-suspension", icon: Ban, badge: "2" },
