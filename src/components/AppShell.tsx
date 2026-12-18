@@ -110,6 +110,19 @@ export function AppShell({ role, children }: AppShellProps) {
   // Free plan includes locked pages and, for every academy, operator-only Server Monitoring.
   const [apiSections, setApiSections] = useState<NavSection[] | null>(() => cachedMenu(role));
   const [menuFailed, setMenuFailed] = useState(false);
+  // The complete portal catalog (including inactive rows) is also the academy-wide
+  // feature-access policy. The sidebar uses only active rows; this full list prevents
+  // a disabled feature from being reopened through a bookmark or typed URL.
+  const [configuredMenus, setConfiguredMenus] = useState<ApiMenuItem[]>([]);
+
+  useEffect(() => {
+    if (!apiEnabled()) return;
+    let cancelled = false;
+    listMenuItems(role)
+      .then((items) => { if (!cancelled) setConfiguredMenus(items); })
+      .catch(() => { /* keep navigation usable if the policy read is temporarily unavailable */ });
+    return () => { cancelled = true; };
+  }, [role, permissions]);
 
   // Admin pages whose module the academy's plan switches off (path -> label), so opening
   // one directly shows an upgrade screen instead of a page full of permission errors.
@@ -159,6 +172,14 @@ export function AppShell({ role, children }: AppShellProps) {
   // without a full reload instead of the remembered locks going stale.
   }, [role, permissions]);
   const lockedLabel = planLocked.get(location.pathname.replace(/\/+$/, "") || "/");
+  const currentPath = location.pathname.replace(/\/+$/, "") || "/";
+  const matchedFeature = configuredMenus
+    .filter((item) => currentPath === item.path || currentPath.startsWith(`${item.path.replace(/\/+$/, "")}/`))
+    .sort((a, b) => b.path.length - a.path.length)[0];
+  // Settings must remain reachable so an Admin can turn a feature back on. Portal
+  // dashboards are likewise the safe landing point when a bookmarked feature is off.
+  const protectedRecoveryPath = currentPath === `/${role}` || currentPath === "/admin/settings";
+  const disabledFeature = !protectedRecoveryPath && matchedFeature?.isActive === false ? matchedFeature : null;
 
   function fetchMenu(onCancelled: () => boolean) {
     // The badge count is optional: on a plan without Finance it's refused (403), and that
@@ -326,7 +347,7 @@ export function AppShell({ role, children }: AppShellProps) {
           <TimezoneMismatchBanner />
           {role === "admin" && <SubscriptionBanner />}
           {role === "admin" && usageNudge && !lockedLabel && <UsageNudge nudge={usageNudge} onUpgrade={() => navigate("/admin/subscription")} />}
-          {apiEnabled() && isOperatorOnlyPath(location.pathname) ? <div className="mx-auto max-w-xl rounded-xl border bg-card p-8 text-center shadow-card"><ShieldAlert className="mx-auto h-10 w-10 text-muted-foreground" /><h1 className="mt-4 text-xl font-bold">Server Monitoring isn't available for your academy</h1><p className="mt-2 text-sm text-muted-foreground">Infrastructure monitoring is run by the Meet to Manage service team for every academy, so there's nothing for you to manage here. Live classes, sessions and recordings are in the other menus.</p><button type="button" className="mt-4 text-sm font-medium text-primary hover:underline" onClick={() => navigate(`/${role}`)}>Back to dashboard</button></div> : !tenantAiEnabled && isTenantAiPath(location.pathname) ? <div className="mx-auto max-w-xl rounded-xl border bg-card p-8 text-center shadow-card"><Bot className="mx-auto h-10 w-10 text-muted-foreground" /><h1 className="mt-4 text-xl font-bold">AI is disabled for this academy</h1><p className="mt-2 text-sm text-muted-foreground">AI features are turned off for this academy. All standard portal tools remain available.</p></div> : lockedLabel ? <PlanLockedScreen label={lockedLabel} /> : <PageTransition>{children}</PageTransition>}
+          {disabledFeature ? <div className="mx-auto max-w-xl rounded-xl border bg-card p-8 text-center shadow-card"><ShieldAlert className="mx-auto h-10 w-10 text-muted-foreground" /><h1 className="mt-4 text-xl font-bold">{disabledFeature.label} is disabled</h1><p className="mt-2 text-sm text-muted-foreground">Your academy has switched off this feature for the {role} portal. An administrator can enable it from Settings → Menus.</p><button type="button" className="mt-4 text-sm font-medium text-primary hover:underline" onClick={() => navigate(`/${role}`)}>Back to dashboard</button></div> : apiEnabled() && isOperatorOnlyPath(location.pathname) ? <div className="mx-auto max-w-xl rounded-xl border bg-card p-8 text-center shadow-card"><ShieldAlert className="mx-auto h-10 w-10 text-muted-foreground" /><h1 className="mt-4 text-xl font-bold">Server Monitoring isn't available for your academy</h1><p className="mt-2 text-sm text-muted-foreground">Infrastructure monitoring is run by the Meet to Manage service team for every academy, so there's nothing for you to manage here. Live classes, sessions and recordings are in the other menus.</p><button type="button" className="mt-4 text-sm font-medium text-primary hover:underline" onClick={() => navigate(`/${role}`)}>Back to dashboard</button></div> : !tenantAiEnabled && isTenantAiPath(location.pathname) ? <div className="mx-auto max-w-xl rounded-xl border bg-card p-8 text-center shadow-card"><Bot className="mx-auto h-10 w-10 text-muted-foreground" /><h1 className="mt-4 text-xl font-bold">AI is disabled for this academy</h1><p className="mt-2 text-sm text-muted-foreground">AI features are turned off for this academy. All standard portal tools remain available.</p></div> : lockedLabel ? <PlanLockedScreen label={lockedLabel} /> : <PageTransition>{children}</PageTransition>}
         </main>
       </div>
       {tabs.length > 0 && <AppTabBar tabs={tabs} onMore={() => setMobileOpen(true)} />}

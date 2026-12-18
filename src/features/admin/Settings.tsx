@@ -966,6 +966,7 @@ function MenuManager() {
         requiredModule: item.requiredModule,
       });
       await reload();
+      toast({ variant: "success", title: `${item.label} ${item.isActive ? "disabled" : "enabled"}`, description: `This change applies academy-wide to everyone using the ${item.portal} portal.` });
     } catch (err) {
       setError(userMessage(err, "Could not update the menu item."));
     } finally {
@@ -987,8 +988,8 @@ function MenuManager() {
     <Card>
       <CardHeader className="flex-row items-start justify-between gap-3 space-y-0">
         <div>
-          <CardTitle>Sidebar Menus</CardTitle>
-          <CardDescription>Per-portal navigation items served from the database. Inactive items stay configured but are hidden.</CardDescription>
+          <CardTitle>Academy Feature Access</CardTitle>
+          <CardDescription>Enable or disable features for everyone in each academy portal. Disabled features disappear from navigation and cannot be opened from a direct link.</CardDescription>
         </div>
         <div className="flex items-center gap-2">
           <Select value={portal} onValueChange={setPortal}>
@@ -1110,13 +1111,14 @@ function MenuManager() {
                 <TableHead>Path</TableHead>
                 <TableHead>Required Module</TableHead>
                 <TableHead className="text-center">Order</TableHead>
-                <TableHead className="text-center">Active</TableHead>
+                <TableHead className="text-center">Academy access</TableHead>
                 <TableHead className="text-right">Actions</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
               {items.map((item) => {
                 const Icon = resolveMenuIcon(item.icon);
+                const isRecoveryControl = item.portal === "admin" && (item.path === "/admin" || item.path === "/admin/settings");
                 return (
                   <TableRow key={item.id} className={cn(!item.isActive && "opacity-50")}>
                     <TableCell className="text-xs font-medium text-muted-foreground">{item.section ?? "—"}</TableCell>
@@ -1140,7 +1142,10 @@ function MenuManager() {
                       {item.sectionOrder}.{item.sortOrder}
                     </TableCell>
                     <TableCell className="text-center">
-                      <Switch aria-label={`Show ${item.label} in the menu`} checked={item.isActive} onCheckedChange={() => toggleActive(item)} disabled={busy} />
+                      <div className="flex flex-col items-center gap-1">
+                        <Switch aria-label={`${item.label} enabled for the academy`} checked={item.isActive} onCheckedChange={() => toggleActive(item)} disabled={busy || isRecoveryControl} />
+                        {isRecoveryControl && <span className="text-[10px] font-medium text-muted-foreground">Required</span>}
+                      </div>
                     </TableCell>
                     <TableCell>
                       <div className="flex justify-end gap-1">
@@ -1166,7 +1171,7 @@ function MenuManager() {
           </Table>
         </div>
         <p className="mt-3 text-xs text-muted-foreground">
-          Changes take effect the next time a portal sidebar loads. The frontend falls back to its built-in navigation if a portal has no items.
+          Changes apply to the entire academy. Keep the Admin dashboard and Settings enabled so administrators always have a recovery path.
         </p>
       </CardContent>
       <ConfirmDialog
