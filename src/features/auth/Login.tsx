@@ -287,7 +287,7 @@ export default function Login({ mode = "login" }: { mode?: "login" | "demo" }) {
   }
 
   return (
-    <main className="theme-light-scope relative isolate h-dvh overflow-hidden bg-[#FFF9F4] xl:grid xl:grid-cols-[minmax(0,1.22fr)_minmax(430px,0.94fr)]">
+    <main className="theme-light-scope relative isolate h-dvh overflow-hidden bg-[#FBFAF8] xl:grid xl:grid-cols-[minmax(0,1.05fr)_minmax(480px,0.95fr)]">
       <Helmet><meta name="robots" content="noindex, follow" /></Helmet>
       <div aria-hidden="true" className="pointer-events-none absolute -right-24 -top-24 -z-10 h-72 w-72 rounded-full bg-[#FFD9BC]/55 blur-3xl xl:hidden" />
       <div aria-hidden="true" className="pointer-events-none absolute -bottom-28 -left-20 -z-10 h-72 w-72 rounded-full bg-[#FFE8D5] blur-3xl xl:hidden" />
@@ -297,9 +297,10 @@ export default function Login({ mode = "login" }: { mode?: "login" | "demo" }) {
       </div>
 
       {/* Right: the sign-in card. The whole page is one screen tall; only the demo list may scroll inside itself. */}
-      <div className="relative flex h-full min-h-0 items-center justify-center overflow-hidden p-3 sm:p-5 xl:p-8">
-        <div aria-hidden="true" className="pointer-events-none absolute left-1/2 top-1/2 -z-10 h-[540px] w-[540px] -translate-x-1/2 -translate-y-1/2 rounded-full bg-[radial-gradient(circle,rgba(251,146,60,0.12)_0%,rgba(255,249,244,0)_68%)]" />
-        <div className="animate-fade-in flex max-h-full min-h-0 w-full max-w-[462px] flex-col overflow-hidden rounded-[30px] bg-white/95 p-5 shadow-[0_34px_80px_-32px_rgba(124,45,18,0.42)] ring-1 ring-[#EBCFBA] backdrop-blur-sm sm:p-7 [@media(max-height:680px)]:rounded-[22px] [@media(max-height:680px)]:p-4">
+      <div className="relative flex h-full min-h-0 items-center justify-center overflow-hidden p-4 sm:p-8 xl:p-12 2xl:p-16">
+        <div aria-hidden="true" className="pointer-events-none absolute right-[-12rem] top-[-10rem] -z-10 h-[34rem] w-[34rem] rounded-full bg-[#FFE8D7]/65 blur-3xl" />
+        <div aria-hidden="true" className="pointer-events-none absolute bottom-[-14rem] left-[-10rem] -z-10 h-[30rem] w-[30rem] rounded-full bg-[#FFF0E5] blur-3xl" />
+        <div className="animate-fade-in flex max-h-full min-h-0 w-full max-w-[480px] flex-col overflow-hidden rounded-[28px] border border-[#E9E3DC] bg-white p-5 shadow-[0_28px_70px_-38px_rgba(36,25,16,0.35)] sm:p-8 [@media(max-height:680px)]:rounded-[22px] [@media(max-height:680px)]:p-4">
           <div className="flex flex-col items-center text-center">
             {tenantPortal ? (
               // An academy's own sign-in page (/t/<code>/login) keeps that academy's logo.
@@ -308,11 +309,11 @@ export default function Login({ mode = "login" }: { mode?: "login" | "demo" }) {
               </div>
             ) : (
               // The shared /login and /demo-login pages always show the Meet to Manage mark, never an uploaded platform logo.
-              <img src="/logo-full.webp" alt="Meet to Manage" width={420} height={150} className="h-16 w-auto object-contain mix-blend-multiply [@media(max-height:760px)]:h-12 [@media(max-height:620px)]:h-10" />
+              <img src="/logo-full.webp" alt="Meet to Manage" width={420} height={150} className="h-14 w-auto object-contain mix-blend-multiply [@media(max-height:760px)]:h-11 [@media(max-height:620px)]:h-9" />
             )}
-            <h1 className={`font-display mt-2.5 text-3xl font-extrabold tracking-[-0.02em] text-[#1C1917] [@media(max-height:760px)]:mt-1.5 [@media(max-height:760px)]:text-2xl`}>{demo ? "Try the live demo" : "Welcome back"}</h1>
-            <p className={`mt-1 text-sm text-[#57534E] [@media(max-height:760px)]:hidden`}>{demo ? "Pick a role to explore a sample academy. No sign-up needed." : "Sign in to your account and continue"}</p>
-            {!demo && <span className="mt-2 inline-flex items-center gap-1.5 rounded-full bg-[#FFF3E8] px-2.5 py-1 text-[11px] font-semibold text-[#9A3412] ring-1 ring-[#F7DDC8] [@media(max-height:760px)]:hidden"><ShieldCheck className="h-3.5 w-3.5" /> Secure academy access</span>}
+            <h1 className={`font-display mt-3 text-[2rem] font-extrabold tracking-[-0.035em] text-[#171412] [@media(max-height:760px)]:mt-1.5 [@media(max-height:760px)]:text-2xl`}>{demo ? "Explore the live demo" : "Welcome back"}</h1>
+            <p className={`mt-1.5 text-sm text-[#6B625C] [@media(max-height:760px)]:hidden`}>{demo ? "Choose a role and step into a sample academy." : "Enter your details to access your academy workspace."}</p>
+            {!demo && <span className="mt-3 inline-flex items-center gap-1.5 rounded-full bg-[#FFF5ED] px-3 py-1 text-[11px] font-semibold text-[#9A3412] ring-1 ring-[#F2DED0] [@media(max-height:760px)]:hidden"><ShieldCheck className="h-3.5 w-3.5" /> Secure, role-based access</span>}
           </div>
 
           {demo ? (
@@ -361,12 +362,12 @@ export default function Login({ mode = "login" }: { mode?: "login" | "demo" }) {
             })}
           </div>}
 
-          <form onSubmit={handleSubmit} className={`mt-4 flex min-h-0 flex-1 flex-col gap-3 [@media(max-height:760px)]:mt-2.5 [@media(max-height:760px)]:gap-2 [@media(max-height:620px)]:mt-2`}>
+          <form onSubmit={handleSubmit} className={`mt-6 flex min-h-0 flex-1 flex-col gap-4 [@media(max-height:760px)]:mt-3 [@media(max-height:760px)]:gap-2.5 [@media(max-height:620px)]:mt-2`}>
             <div className="flex flex-col gap-1.5">
               <Label htmlFor="email" className="text-sm font-semibold text-[#1C1917]">Email or Mobile Number</Label>
               <div className="relative">
                 <Mail className="pointer-events-none absolute start-3.5 top-1/2 h-[18px] w-[18px] -translate-y-1/2 text-[#44403C]" />
-                <Input id="email" type="text" inputMode="email" autoComplete="username" placeholder="you@meettomanage.cloud or 98765 43210" value={email} onChange={(e) => setEmail(e.target.value)} className="h-12 !rounded-xl border-[#E7D3C1] bg-[#FFFCFA] ps-11 text-sm transition-shadow hover:border-[#DDBA9D] focus-visible:border-[#EA580C] focus-visible:ring-[#EA580C]/20 [@media(max-height:620px)]:h-10" required />
+                <Input id="email" type="text" inputMode="email" autoComplete="username" placeholder="Email address or mobile number" value={email} onChange={(e) => setEmail(e.target.value)} className="h-[52px] !rounded-xl border-[#DDD5CE] bg-white ps-11 text-sm shadow-sm transition-shadow hover:border-[#CDBBAE] focus-visible:border-[#EA580C] focus-visible:ring-[#EA580C]/20 [@media(max-height:620px)]:h-10" required />
               </div>
             </div>
 
@@ -387,7 +388,7 @@ export default function Login({ mode = "login" }: { mode?: "login" | "demo" }) {
                   onChange={(e) => setPin(e.target.value.replace(/\D/g, "").slice(0, PIN_LENGTH))}
                   required
                   style={{ WebkitTextSecurity: showPin ? "none" : "disc" } as CSSProperties}
-                  className="h-12 w-full rounded-xl border border-[#E7D3C1] bg-[#FFFCFA] ps-11 pe-11 text-sm tracking-[0.3em] ring-offset-background transition-all placeholder:tracking-normal placeholder:text-muted-foreground hover:border-[#DDBA9D] focus-visible:border-[#EA580C] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#EA580C]/20 [@media(max-height:620px)]:h-10"
+                  className="h-[52px] w-full rounded-xl border border-[#DDD5CE] bg-white ps-11 pe-11 text-sm tracking-[0.3em] shadow-sm ring-offset-background transition-all placeholder:tracking-normal placeholder:text-muted-foreground hover:border-[#CDBBAE] focus-visible:border-[#EA580C] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#EA580C]/20 [@media(max-height:620px)]:h-10"
                 />
                 <button type="button" onClick={() => setShowPin((v) => !v)} aria-label={showPin ? "Hide PIN" : "Show PIN"} className="absolute end-3.5 top-1/2 -translate-y-1/2 rounded text-[#6B6560] transition-colors hover:text-[#1C1917] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
                   {showPin ? <EyeOff className="h-[18px] w-[18px]" /> : <Eye className="h-[18px] w-[18px]" />}
@@ -403,7 +404,7 @@ export default function Login({ mode = "login" }: { mode?: "login" | "demo" }) {
               <Link to="/forgot-pin" className="text-sm font-semibold text-[#C2410C] hover:underline">Forgot your PIN?</Link>
             </div>
 
-            <Button type="submit" size="lg" disabled={submitting} className="h-12 w-full !rounded-xl !bg-[#C2410C] text-base !text-white shadow-[0_14px_26px_-14px_rgba(194,65,12,0.8)] transition-all hover:!bg-[#9A3412] focus-visible:ring-[#EA580C] [@media(max-height:620px)]:h-10">
+            <Button type="submit" size="lg" disabled={submitting} className="h-[52px] w-full !rounded-xl !bg-[#D94A0B] text-base !font-bold !text-white shadow-[0_14px_30px_-14px_rgba(194,65,12,0.7)] transition-all hover:-translate-y-0.5 hover:!bg-[#B83B08] hover:shadow-[0_18px_34px_-14px_rgba(194,65,12,0.7)] focus-visible:ring-[#EA580C] [@media(max-height:620px)]:h-10">
               {submitting ? (
                 <><Loader2 className="h-4 w-4 animate-spin" /> Signing in…</>
               ) : apiEnabled() ? (
@@ -437,7 +438,7 @@ export default function Login({ mode = "login" }: { mode?: "login" | "demo" }) {
           </Dialog>
           </>)}
 
-          <p className={`mt-2.5 shrink-0 text-center text-sm text-[#57534E] [@media(max-height:760px)]:mt-1.5`}>
+          <p className={`mt-4 shrink-0 border-t border-[#EEE8E2] pt-4 text-center text-sm text-[#6B625C] [@media(max-height:760px)]:mt-2 [@media(max-height:760px)]:pt-2`}>
             {demo
               ? <>Already a customer? <Link to="/login" className="font-semibold text-[#C2410C] hover:underline">Sign in</Link></>
               : tenantPortal
