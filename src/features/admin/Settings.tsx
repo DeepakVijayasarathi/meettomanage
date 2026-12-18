@@ -44,6 +44,7 @@ import {
   listMenuItems,
   MENU_ICONS,
   resolveMenuIcon,
+  updateMenuAccess,
   updateMenuItem,
   type ApiMenuItem,
   type SaveMenuItemRequest,
@@ -66,6 +67,7 @@ import { apiTenantPath } from "@/lib/tenantPath";
 const SWATCHES = CHART_PALETTE;
 
 const PORTALS = ["admin", "teacher", "parent", "subadmin", "admission", "coordinator", "management", "student"] as const;
+const MENU_PORTALS = [...PORTALS, "itadmin", "executive"] as const;
 
 /** Key the floating notes widget (FloatingNotes.tsx) reads via /api/settings/public. */
 const WIDGET_NOTES_KEY = "widgets.floatingNotes.enabledPortals";
@@ -151,8 +153,15 @@ const EMPTY_MENU_FORM: SaveMenuItemRequest = {
   icon: "LayoutDashboard",
   sortOrder: 0,
   isActive: true,
+  activeFromUtc: null,
+  activeUntilUtc: null,
+  disabledMessage: null,
   requiredModule: null,
 };
+
+function isRecoveryMenuItem(item: Pick<ApiMenuItem, "portal" | "path">) {
+  return item.path === `/${item.portal}` || (item.portal === "admin" && item.path === "/admin/settings");
+}
 
 /**
  * Menus, Payroll and Integrations each manage and persist their own state as you
@@ -862,7 +871,23 @@ function MenuManager() {
   const [editingId, setEditingId] = useState<string | null>(null);
   const [form, setForm] = useState<SaveMenuItemRequest | null>(null);
   const [deleteTarget, setDeleteTarget] = useState<ApiMenuItem | null>(null);
+  const [dependencyTarget, setDependencyTarget] = useState<{ item: ApiMenuItem; related: ApiMenuItem[] } | null>(null);
+  const [bulkSection, setBulkSection] = useState<string>("__all");
+  const [copySource, setCopySource] = useState<string>("teacher");
+  const [menuSearch, setMenuSearch] = useState("");
+  const [statusFilter, setStatusFilter] = useState("all");
+  const [sectionFilter, setSectionFilter] = useState("all");
+  const [moduleFilter, setModuleFilter] = useState("all");
   const formRef = useRef<HTMLDivElement>(null);
+
+  const filteredItems = useMemo(() => {
+    const query = menuSearch.trim().toLowerCase();
+    return items.filter((item) =>
+      (!query || item.label.toLowerCase().includes(query) || item.path.toLowerCase().includes(query))
+      && (statusFilter === "all" || (statusFilter === "enabled" ? item.isActive : !item.isActive))
+      && (sectionFilter === "all" || (sectionFilter === "none" ? !item.section : item.section === sectionFilter))
+      && (moduleFilter === "all" || (moduleFilter === "none" ? !item.requiredModule : item.requiredModule === moduleFilter)));
+  }, [items, menuSearch, statusFilter, sectionFilter, moduleFilter]);
 
   const iconNames = useMemo(() => Object.keys(MENU_ICONS).sort(), []);
   // The real, current module catalog (built-in + any Admin-defined custom ones) — a menu
@@ -893,6 +918,7 @@ function MenuManager() {
 
   useEffect(() => {
     void reload(portal);
+    if (copySource === portal) setCopySource(MENU_PORTALS.find((entry) => entry !== portal) ?? "admin");
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [portal]);
 
@@ -912,7 +938,10 @@ function MenuManager() {
       path: item.path,
       icon: item.icon,
       sortOrder: item.sortOrder,
-      isActive: item.isActive,
+      isActive: item.configuredIsActive,
+      activeFromUtc: item.activeFromUtc,
+      activeUntilUtc: item.activeUntilUtc,
+      disabledMessage: item.disabledMessage,
       requiredModule: item.requiredModule,
     });
   }
@@ -951,24 +980,72 @@ function MenuManager() {
     }
   }
 
-  async function toggleActive(item: ApiMenuItem) {
+  async function toggleActive(item: ApiMenuItem, related: ApiMenuItem[] = [item]) {
     setBusy(true);
     try {
-      await updateMenuItem(item.id, {
-        portal: item.portal,
-        section: item.section,
-        sectionOrder: item.sectionOrder,
-        label: item.label,
-        path: item.path,
-        icon: item.icon,
-        sortOrder: item.sortOrder,
-        isActive: !item.isActive,
-        requiredModule: item.requiredModule,
-      });
+      await updateMenuAccess(related.map((entry) => ({
+        id: entry.id,
+        isActive: !item.configuredIsActive,
+        activeFromUtc: entry.activeFromUtc,
+        activeUntilUtc: entry.activeUntilUtc,
+      })));
       await reload();
-      toast({ variant: "success", title: `${item.label} ${item.isActive ? "disabled" : "enabled"}`, description: `This change applies academy-wide to everyone using the ${item.portal} portal.` });
+      toast({ variant: "success", title: `${related.length > 1 ? `${related.length} related features` : item.label} ${item.configuredIsActive ? "disabled" : "enabled"}`, description: `This change applies academy-wide to everyone using the ${item.portal} portal.` });
     } catch (err) {
       setError(userMessage(err, "Could not update the menu item."));
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function applyBulk(entries: ApiMenuItem[], isActive: boolean, message: string) {
+    const affectedModules = new Set(entries.map((entry) => entry.requiredModule).filter(Boolean));
+    const affected = items.filter((entry) => entries.some((selected) => selected.id === entry.id)
+      || (entry.requiredModule != null && affectedModules.has(entry.requiredModule)));
+    const changeable = affected.filter((entry) =>
+      entry.configuredIsActive !== isActive
+      && !isRecoveryMenuItem(entry));
+    if (changeable.length === 0) {
+      toast({ title: "No changes needed", description: message });
+      return;
+    }
+    setBusy(true);
+    try {
+      await updateMenuAccess(changeable.map((entry) => ({
+        id: entry.id,
+        isActive,
+        activeFromUtc: isActive ? null : entry.activeFromUtc,
+        activeUntilUtc: isActive ? null : entry.activeUntilUtc,
+      })));
+      await reload();
+      toast({ variant: "success", title: `${changeable.length} features updated`, description: message });
+    } catch (err) {
+      const message = userMessage(err, "Could not update the selected features.");
+      setError(message);
+      toast({ variant: "error", title: "Bulk update failed", description: message });
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function copyPortalConfiguration() {
+    setBusy(true);
+    try {
+      const source = await listMenuItems(copySource);
+      const stateBySuffix = new Map(source.map((entry) => [entry.path.replace(/^\/[^/]+/, ""), entry.configuredIsActive]));
+      const matched = items.filter((entry) => stateBySuffix.has(entry.path.replace(/^\/[^/]+/, "")));
+      await updateMenuAccess(matched.map((entry) => ({
+        id: entry.id,
+        isActive: stateBySuffix.get(entry.path.replace(/^\/[^/]+/, ""))!,
+        activeFromUtc: null,
+        activeUntilUtc: null,
+      })));
+      await reload();
+      toast({ variant: "success", title: "Portal configuration copied", description: `${matched.length} matching feature paths were copied from ${copySource} to ${portal}.` });
+    } catch (err) {
+      const message = userMessage(err, "Could not copy the portal configuration.");
+      setError(message);
+      toast({ variant: "error", title: "Copy failed", description: message });
     } finally {
       setBusy(false);
     }
@@ -997,7 +1074,7 @@ function MenuManager() {
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
-              {PORTALS.map((p) => (
+              {MENU_PORTALS.map((p) => (
                 <SelectItem key={p} value={p}>
                   {p[0].toUpperCase() + p.slice(1)}
                 </SelectItem>
@@ -1011,6 +1088,45 @@ function MenuManager() {
       </CardHeader>
       <CardContent>
         {error && <InlineAlert variant="warning" className="mb-3">{error}</InlineAlert>}
+
+        <div className="mb-4 grid gap-3 rounded-xl border border-border bg-muted/20 p-3 lg:grid-cols-2">
+          <div className="flex flex-wrap items-center gap-2">
+            <Select value={bulkSection} onValueChange={setBulkSection}>
+              <SelectTrigger className="w-44"><SelectValue /></SelectTrigger>
+              <SelectContent>
+                <SelectItem value="__all">Entire portal</SelectItem>
+                {[...new Set(items.map((item) => item.section).filter(Boolean))].map((section) => <SelectItem key={section!} value={section!}>{section}</SelectItem>)}
+              </SelectContent>
+            </Select>
+            <Button size="sm" variant="outline" disabled={busy} onClick={() => void applyBulk(items.filter((item) => bulkSection === "__all" || item.section === bulkSection), true, `${bulkSection === "__all" ? "Portal" : bulkSection} features enabled.`)}>Enable</Button>
+            <Button size="sm" variant="outline" disabled={busy} onClick={() => void applyBulk(items.filter((item) => bulkSection === "__all" || item.section === bulkSection), false, `${bulkSection === "__all" ? "Portal" : bulkSection} features disabled.`)}>Disable</Button>
+            <Button size="sm" variant="ghost" disabled={busy} onClick={() => void applyBulk(items, true, "Recommended academy defaults restored.")}>Restore defaults</Button>
+          </div>
+          <div className="flex flex-wrap items-center justify-start gap-2 lg:justify-end">
+            <span className="text-xs text-muted-foreground">Copy matching paths from</span>
+            <Select value={copySource} onValueChange={setCopySource}>
+              <SelectTrigger className="w-36"><SelectValue /></SelectTrigger>
+              <SelectContent>{MENU_PORTALS.filter((entry) => entry !== portal).map((entry) => <SelectItem key={entry} value={entry}>{entry[0].toUpperCase() + entry.slice(1)}</SelectItem>)}</SelectContent>
+            </Select>
+            <Button size="sm" variant="outline" disabled={busy || copySource === portal} onClick={() => void copyPortalConfiguration()}>Copy</Button>
+          </div>
+        </div>
+
+        <div className="mb-4 grid gap-2 sm:grid-cols-2 lg:grid-cols-4">
+          <Input aria-label="Search academy features" value={menuSearch} onChange={(event) => setMenuSearch(event.target.value)} placeholder="Search label or path…" />
+          <Select value={statusFilter} onValueChange={setStatusFilter}>
+            <SelectTrigger><SelectValue /></SelectTrigger>
+            <SelectContent><SelectItem value="all">All statuses</SelectItem><SelectItem value="enabled">Currently enabled</SelectItem><SelectItem value="disabled">Disabled or scheduled</SelectItem></SelectContent>
+          </Select>
+          <Select value={sectionFilter} onValueChange={setSectionFilter}>
+            <SelectTrigger><SelectValue /></SelectTrigger>
+            <SelectContent><SelectItem value="all">All sections</SelectItem><SelectItem value="none">No section</SelectItem>{[...new Set(items.map((item) => item.section).filter(Boolean))].map((section) => <SelectItem key={section!} value={section!}>{section}</SelectItem>)}</SelectContent>
+          </Select>
+          <Select value={moduleFilter} onValueChange={setModuleFilter}>
+            <SelectTrigger><SelectValue /></SelectTrigger>
+            <SelectContent><SelectItem value="all">All modules</SelectItem><SelectItem value="none">No module</SelectItem>{modules.map((module) => <SelectItem key={module.value} value={module.value}>{module.label}</SelectItem>)}</SelectContent>
+          </Select>
+        </div>
 
         {form && (
           <div ref={formRef} className="mb-4 grid grid-cols-1 gap-3 rounded-xl border border-border bg-muted/20 p-4 sm:grid-cols-2 lg:grid-cols-4 scroll-mt-4">
@@ -1084,6 +1200,18 @@ function MenuManager() {
               <Switch aria-label="Active" checked={form.isActive} onCheckedChange={(isActive) => setForm({ ...form, isActive })} />
               <span className="text-sm text-muted-foreground">Active</span>
             </div>
+            <div className="grid gap-1.5">
+              <Label htmlFor="menu-active-from">Activate from</Label>
+              <Input id="menu-active-from" type="datetime-local" value={form.activeFromUtc ? new Date(new Date(form.activeFromUtc).getTime() - new Date(form.activeFromUtc).getTimezoneOffset() * 60_000).toISOString().slice(0, 16) : ""} onChange={(e) => setForm({ ...form, activeFromUtc: e.target.value ? new Date(e.target.value).toISOString() : null })} />
+            </div>
+            <div className="grid gap-1.5">
+              <Label htmlFor="menu-active-until">Deactivate after</Label>
+              <Input id="menu-active-until" type="datetime-local" value={form.activeUntilUtc ? new Date(new Date(form.activeUntilUtc).getTime() - new Date(form.activeUntilUtc).getTimezoneOffset() * 60_000).toISOString().slice(0, 16) : ""} onChange={(e) => setForm({ ...form, activeUntilUtc: e.target.value ? new Date(e.target.value).toISOString() : null })} />
+            </div>
+            <div className="grid gap-1.5 sm:col-span-2">
+              <Label htmlFor="menu-disabled-message">Message shown while disabled</Label>
+              <Input id="menu-disabled-message" maxLength={300} value={form.disabledMessage ?? ""} onChange={(e) => setForm({ ...form, disabledMessage: e.target.value || null })} placeholder="Contact your academy administrator for access." />
+            </div>
             <div className="flex items-end justify-end gap-2">
               <Button
                 variant="outline"
@@ -1116,9 +1244,9 @@ function MenuManager() {
               </TableRow>
             </TableHeader>
             <TableBody>
-              {items.map((item) => {
+              {filteredItems.map((item) => {
                 const Icon = resolveMenuIcon(item.icon);
-                const isRecoveryControl = item.portal === "admin" && (item.path === "/admin" || item.path === "/admin/settings");
+                const isRecoveryControl = isRecoveryMenuItem(item);
                 return (
                   <TableRow key={item.id} className={cn(!item.isActive && "opacity-50")}>
                     <TableCell className="text-xs font-medium text-muted-foreground">{item.section ?? "—"}</TableCell>
@@ -1143,8 +1271,20 @@ function MenuManager() {
                     </TableCell>
                     <TableCell className="text-center">
                       <div className="flex flex-col items-center gap-1">
-                        <Switch aria-label={`${item.label} enabled for the academy`} checked={item.isActive} onCheckedChange={() => toggleActive(item)} disabled={busy || isRecoveryControl} />
+                        <Switch
+                          aria-label={`${item.label} enabled for the academy`}
+                          checked={item.configuredIsActive}
+                          onCheckedChange={() => {
+                            const related = item.configuredIsActive && item.requiredModule
+                              ? items.filter((candidate) => candidate.configuredIsActive && candidate.requiredModule === item.requiredModule)
+                              : [item];
+                            if (related.length > 1) setDependencyTarget({ item, related });
+                            else void toggleActive(item);
+                          }}
+                          disabled={busy || isRecoveryControl}
+                        />
                         {isRecoveryControl && <span className="text-[10px] font-medium text-muted-foreground">Required</span>}
+                        {!isRecoveryControl && item.configuredIsActive && !item.isActive && <span className="text-[10px] font-medium text-amber-600">Scheduled</span>}
                       </div>
                     </TableCell>
                     <TableCell>
@@ -1160,10 +1300,10 @@ function MenuManager() {
                   </TableRow>
                 );
               })}
-              {items.length === 0 && (
+              {filteredItems.length === 0 && (
                 <TableRow>
                   <TableCell colSpan={7} className="px-4 py-8 text-center text-sm text-muted-foreground">
-                    No menu items configured for this portal yet.
+                    {items.length === 0 ? "No menu items configured for this portal yet." : "No features match the current filters."}
                   </TableCell>
                 </TableRow>
               )}
@@ -1171,9 +1311,18 @@ function MenuManager() {
           </Table>
         </div>
         <p className="mt-3 text-xs text-muted-foreground">
-          Changes apply to the entire academy. Keep the Admin dashboard and Settings enabled so administrators always have a recovery path.
+          Changes apply to the entire academy. Portal dashboards and Admin Settings remain enabled as required recovery paths.
         </p>
       </CardContent>
+      <ConfirmDialog
+        open={!!dependencyTarget}
+        onOpenChange={(open) => !open && setDependencyTarget(null)}
+        title={`Disable ${dependencyTarget?.related.length ?? 0} related features?`}
+        description={dependencyTarget ? `These features share the ${dependencyTarget.item.requiredModule} permission module and must be disabled together: ${dependencyTarget.related.map((item) => item.label).join(", ")}.` : undefined}
+        confirmLabel="Disable Related Features"
+        destructive
+        onConfirm={() => dependencyTarget ? toggleActive(dependencyTarget.item, dependencyTarget.related) : undefined}
+      />
       <ConfirmDialog
         open={!!deleteTarget}
         onOpenChange={(open) => !open && setDeleteTarget(null)}

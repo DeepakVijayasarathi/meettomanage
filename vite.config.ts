@@ -56,7 +56,7 @@ export default defineConfig({
     // desktop/demo-guard.test.cjs is a standalone Node assertion script (run by
     // desktop/package.json), not a Vitest suite. Vitest 5 started collecting it and
     // failing CI with "No test suite found", which prevented Jenkins deployment.
-    exclude: [...configDefaults.exclude, ".claude/**", "e2e/**", "desktop/**"],
+    exclude: [...configDefaults.exclude, ".claude/**", "e2e/**", "e2e-live/**", "desktop/**"],
   },
   build: {
     rollupOptions: {

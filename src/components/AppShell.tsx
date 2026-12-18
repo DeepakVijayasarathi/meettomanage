@@ -23,7 +23,7 @@ import { apiEnabled } from "@/lib/api";
 import { useLocation, useNavigate } from "react-router-dom";
 import { setPlanLimitAction, toast } from "@/hooks/use-toast";
 import { UsageNudge } from "@/components/UsageNudge";
-import { getMyMenu, listMenuItems, toNavSections, type ApiMenuItem } from "@/api/menus";
+import { getMyMenu, listMenuItems, MENU_CONFIGURATION_CHANGED_EVENT, MENU_CONFIGURATION_STORAGE_KEY, toNavSections, type ApiMenuItem } from "@/api/menus";
 import { saasTenant } from "@/api/saas";
 import { sessionTenantCode, tenantPath } from "@/lib/tenantPath";
 import { PlanLockedScreen } from "@/components/PlanLockedScreen";
@@ -115,15 +115,6 @@ export function AppShell({ role, children }: AppShellProps) {
   // a disabled feature from being reopened through a bookmark or typed URL.
   const [configuredMenus, setConfiguredMenus] = useState<ApiMenuItem[]>([]);
 
-  useEffect(() => {
-    if (!apiEnabled()) return;
-    let cancelled = false;
-    listMenuItems(role)
-      .then((items) => { if (!cancelled) setConfiguredMenus(items); })
-      .catch(() => { /* keep navigation usable if the policy read is temporarily unavailable */ });
-    return () => { cancelled = true; };
-  }, [role, permissions]);
-
   // Admin pages whose module the academy's plan switches off (path -> label), so opening
   // one directly shows an upgrade screen instead of a page full of permission errors.
   const location = useLocation();
@@ -204,6 +195,43 @@ export function AppShell({ role, children }: AppShellProps) {
         setMenuFailed(true);
       });
   }
+
+  useEffect(() => {
+    if (!apiEnabled()) return;
+    let cancelled = false;
+    let queuedRefresh: number | undefined;
+    const refresh = () => {
+      void listMenuItems(role)
+        .then((items) => { if (!cancelled) setConfiguredMenus(items); })
+        .catch(() => { /* keep the last known policy during a temporary outage */ });
+      void fetchMenu(() => cancelled);
+    };
+    const queueRefresh = () => {
+      window.clearTimeout(queuedRefresh);
+      queuedRefresh = window.setTimeout(refresh, 100);
+    };
+    const onStorage = (event: StorageEvent) => {
+      if (event.key === MENU_CONFIGURATION_STORAGE_KEY) queueRefresh();
+    };
+    const onVisibility = () => {
+      if (document.visibilityState === "visible") queueRefresh();
+    };
+
+    refresh();
+    const timer = window.setInterval(refresh, 30_000);
+    window.addEventListener(MENU_CONFIGURATION_CHANGED_EVENT, queueRefresh);
+    window.addEventListener("storage", onStorage);
+    document.addEventListener("visibilitychange", onVisibility);
+    return () => {
+      cancelled = true;
+      window.clearTimeout(queuedRefresh);
+      window.clearInterval(timer);
+      window.removeEventListener(MENU_CONFIGURATION_CHANGED_EVENT, queueRefresh);
+      window.removeEventListener("storage", onStorage);
+      document.removeEventListener("visibilitychange", onVisibility);
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [role, permissions]);
 
   useEffect(() => {
     setApiSections(cachedMenu(role));
@@ -347,7 +375,7 @@ export function AppShell({ role, children }: AppShellProps) {
           <TimezoneMismatchBanner />
           {role === "admin" && <SubscriptionBanner />}
           {role === "admin" && usageNudge && !lockedLabel && <UsageNudge nudge={usageNudge} onUpgrade={() => navigate("/admin/subscription")} />}
-          {disabledFeature ? <div className="mx-auto max-w-xl rounded-xl border bg-card p-8 text-center shadow-card"><ShieldAlert className="mx-auto h-10 w-10 text-muted-foreground" /><h1 className="mt-4 text-xl font-bold">{disabledFeature.label} is disabled</h1><p className="mt-2 text-sm text-muted-foreground">Your academy has switched off this feature for the {role} portal. An administrator can enable it from Settings → Menus.</p><button type="button" className="mt-4 text-sm font-medium text-primary hover:underline" onClick={() => navigate(`/${role}`)}>Back to dashboard</button></div> : apiEnabled() && isOperatorOnlyPath(location.pathname) ? <div className="mx-auto max-w-xl rounded-xl border bg-card p-8 text-center shadow-card"><ShieldAlert className="mx-auto h-10 w-10 text-muted-foreground" /><h1 className="mt-4 text-xl font-bold">Server Monitoring isn't available for your academy</h1><p className="mt-2 text-sm text-muted-foreground">Infrastructure monitoring is run by the Meet to Manage service team for every academy, so there's nothing for you to manage here. Live classes, sessions and recordings are in the other menus.</p><button type="button" className="mt-4 text-sm font-medium text-primary hover:underline" onClick={() => navigate(`/${role}`)}>Back to dashboard</button></div> : !tenantAiEnabled && isTenantAiPath(location.pathname) ? <div className="mx-auto max-w-xl rounded-xl border bg-card p-8 text-center shadow-card"><Bot className="mx-auto h-10 w-10 text-muted-foreground" /><h1 className="mt-4 text-xl font-bold">AI is disabled for this academy</h1><p className="mt-2 text-sm text-muted-foreground">AI features are turned off for this academy. All standard portal tools remain available.</p></div> : lockedLabel ? <PlanLockedScreen label={lockedLabel} /> : <PageTransition>{children}</PageTransition>}
+          {disabledFeature ? <div className="mx-auto max-w-xl rounded-xl border bg-card p-8 text-center shadow-card"><ShieldAlert className="mx-auto h-10 w-10 text-muted-foreground" /><h1 className="mt-4 text-xl font-bold">{disabledFeature.label} is disabled</h1><p className="mt-2 text-sm text-muted-foreground">{disabledFeature.disabledMessage || `Your academy has switched off this feature for the ${role} portal. Contact your academy administrator for access.`}</p><button type="button" className="mt-4 text-sm font-medium text-primary hover:underline" onClick={() => navigate(`/${role}`)}>Back to dashboard</button></div> : apiEnabled() && isOperatorOnlyPath(location.pathname) ? <div className="mx-auto max-w-xl rounded-xl border bg-card p-8 text-center shadow-card"><ShieldAlert className="mx-auto h-10 w-10 text-muted-foreground" /><h1 className="mt-4 text-xl font-bold">Server Monitoring isn't available for your academy</h1><p className="mt-2 text-sm text-muted-foreground">Infrastructure monitoring is run by the Meet to Manage service team for every academy, so there's nothing for you to manage here. Live classes, sessions and recordings are in the other menus.</p><button type="button" className="mt-4 text-sm font-medium text-primary hover:underline" onClick={() => navigate(`/${role}`)}>Back to dashboard</button></div> : !tenantAiEnabled && isTenantAiPath(location.pathname) ? <div className="mx-auto max-w-xl rounded-xl border bg-card p-8 text-center shadow-card"><Bot className="mx-auto h-10 w-10 text-muted-foreground" /><h1 className="mt-4 text-xl font-bold">AI is disabled for this academy</h1><p className="mt-2 text-sm text-muted-foreground">AI features are turned off for this academy. All standard portal tools remain available.</p></div> : lockedLabel ? <PlanLockedScreen label={lockedLabel} /> : <PageTransition>{children}</PageTransition>}
         </main>
       </div>
       {tabs.length > 0 && <AppTabBar tabs={tabs} onMore={() => setMobileOpen(true)} />}

@@ -60,6 +60,14 @@ import {
 /** Backend PermissionModule names reused by the menu module gate. */
 import type { PermissionModuleName } from "@/api/permissions";
 
+export const MENU_CONFIGURATION_CHANGED_EVENT = "m2m:menu-configuration-changed";
+export const MENU_CONFIGURATION_STORAGE_KEY = "m2m:menu-configuration-version";
+
+function announceMenuConfigurationChanged() {
+  window.dispatchEvent(new Event(MENU_CONFIGURATION_CHANGED_EVENT));
+  try { localStorage.setItem(MENU_CONFIGURATION_STORAGE_KEY, String(Date.now())); } catch { /* polling remains available */ }
+}
+
 export interface ApiMenuItem {
   id: string;
   portal: string;
@@ -70,6 +78,10 @@ export interface ApiMenuItem {
   icon: string;
   sortOrder: number;
   isActive: boolean;
+  configuredIsActive: boolean;
+  activeFromUtc: string | null;
+  activeUntilUtc: string | null;
+  disabledMessage: string | null;
   requiredModule: PermissionModuleName | null;
 }
 
@@ -82,7 +94,17 @@ export interface SaveMenuItemRequest {
   icon: string;
   sortOrder: number;
   isActive: boolean;
+  activeFromUtc?: string | null;
+  activeUntilUtc?: string | null;
+  disabledMessage?: string | null;
   requiredModule?: PermissionModuleName | null;
+}
+
+export interface MenuAccessChange {
+  id: string;
+  isActive: boolean;
+  activeFromUtc?: string | null;
+  activeUntilUtc?: string | null;
 }
 
 /** Lucide icons the menu manager can reference by name; extend as menus grow. */
@@ -161,15 +183,29 @@ export async function listMenuItems(portal?: string): Promise<ApiMenuItem[]> {
 }
 
 export async function createMenuItem(request: SaveMenuItemRequest): Promise<ApiMenuItem> {
-  return apiFetch<ApiMenuItem>("/api/menus", { method: "POST", body: JSON.stringify(request) });
+  const item = await apiFetch<ApiMenuItem>("/api/menus", { method: "POST", body: JSON.stringify(request) });
+  announceMenuConfigurationChanged();
+  return item;
 }
 
 export async function updateMenuItem(id: string, request: SaveMenuItemRequest): Promise<ApiMenuItem> {
-  return apiFetch<ApiMenuItem>(`/api/menus/${id}`, { method: "PUT", body: JSON.stringify(request) });
+  const item = await apiFetch<ApiMenuItem>(`/api/menus/${id}`, { method: "PUT", body: JSON.stringify(request) });
+  announceMenuConfigurationChanged();
+  return item;
+}
+
+export async function updateMenuAccess(items: MenuAccessChange[]): Promise<ApiMenuItem[]> {
+  const updated = await apiFetch<ApiMenuItem[]>("/api/menus/access", {
+    method: "PUT",
+    body: JSON.stringify({ items }),
+  });
+  announceMenuConfigurationChanged();
+  return updated;
 }
 
 export async function deleteMenuItem(id: string): Promise<void> {
   await apiFetch<void>(`/api/menus/${id}`, { method: "DELETE" });
+  announceMenuConfigurationChanged();
 }
 
 /** Portal keys shown as human labels on the Roles & Permissions "Menus: …" captions. */
