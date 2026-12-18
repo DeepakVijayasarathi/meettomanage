@@ -6,7 +6,7 @@ export function LoginFeatureSlider() {
   return (
     <div className="relative h-full overflow-hidden bg-[#18232E]">
       <img
-        src="/loginpage.png"
+        src="/loginpage-clean.png"
         alt="Academy team using Meet to Manage"
         className="absolute inset-0 h-full w-full scale-[1.02] object-cover object-[59%_center]"
       />
