@@ -38,6 +38,7 @@ import { useApiData } from "@/api/hooks";
 import { saasTenant } from "@/api/saas";
 import { getSettings, toSettingsMap, updateSettings, type SettingCategory, type UpdateSettingItem } from "@/api/settings";
 import { getBrand, setBrand } from "@/lib/branding";
+import { BRAND_TEMPLATES, isHexColor, matchingBrandTemplate, type BrandTemplate } from "@/lib/brandTemplates";
 import {
   createMenuItem,
   deleteMenuItem,
@@ -65,6 +66,19 @@ import { ACADEMY_CURRENCIES, ACADEMY_CURRENCY_KEY, cacheCurrency, currencySymbol
 import { apiTenantPath } from "@/lib/tenantPath";
 
 const SWATCHES = CHART_PALETTE;
+const SURFACE_COLORS = [
+  { key: "brand.backgroundColor", label: "Page background", hint: "Canvas behind cards and tables" },
+  { key: "brand.cardColor", label: "Card background", hint: "Panels, dialogs and data cards" },
+  { key: "brand.sidebarColor", label: "Sidebar background", hint: "Navigation surface in light mode" },
+] as const;
+const CORNER_STYLES = [
+  { value: "0.375rem", label: "Sharp" },
+  { value: "0.625rem", label: "Balanced" },
+  { value: "0.75rem", label: "Relaxed" },
+  { value: "0.875rem", label: "Soft" },
+  { value: "1rem", label: "Friendly" },
+  { value: "1.25rem", label: "Rounded" },
+] as const;
 
 const PORTALS = ["admin", "teacher", "parent", "subadmin", "admission", "coordinator", "management", "student"] as const;
 const MENU_PORTALS = [...PORTALS, "itadmin", "executive"] as const;
@@ -104,6 +118,10 @@ const SETTING_META: Record<string, { category: SettingCategory; isPublic?: boole
   "brand.accentColor": { category: "Branding", isPublic: true, fallback: "#E63329" },
   "brand.fontFamily": { category: "Branding", isPublic: true, fallback: "DM Sans" },
   "brand.headingFont": { category: "Branding", isPublic: true, fallback: "Plus Jakarta Sans" },
+  "brand.backgroundColor": { category: "Branding", isPublic: true, fallback: "#F7F8FA" },
+  "brand.cardColor": { category: "Branding", isPublic: true, fallback: "#FFFFFF" },
+  "brand.sidebarColor": { category: "Branding", isPublic: true, fallback: "#FFFFFF" },
+  "brand.radius": { category: "Branding", isPublic: true, fallback: "0.625rem" },
   // No-show grace for the teacher payout pipeline -- was a fixed constant in
   // NoShowDetectionBackgroundService until now.
   "payroll.noShowGraceMinutes": { category: "General", fallback: "20" },
@@ -221,6 +239,10 @@ export default function AdminSettings() {
   const [saved, setSaved] = useState(false);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const savedBrandRef = useRef(getBrand());
+
+  // Live edits are previews. Navigating away without saving restores the persisted theme.
+  useEffect(() => () => setBrand(savedBrandRef.current), []);
 
   // Deep-linkable tabs: other screens (e.g. Teacher Payouts) can send admins straight
   // to a specific tab via /admin/settings?tab=payroll. The value is checked against the
@@ -264,6 +286,13 @@ export default function AdminSettings() {
 
   async function saveAll() {
     setError(null);
+    const colorKeys = ["brand.primaryColor", "brand.accentColor", "brand.backgroundColor", "brand.cardColor", "brand.sidebarColor"];
+    if (colorKeys.some((key) => !isHexColor(values[key]))) {
+      const message = "Every brand color must use the full #RRGGBB format, for example #1E3A5F.";
+      setError(message);
+      toast({ variant: "error", title: "Check brand colors", description: message });
+      return;
+    }
     if (apiEnabled()) {
       setSaving(true);
       try {
@@ -287,16 +316,23 @@ export default function AdminSettings() {
     }
 
     // Apply the new brand live without a reload
-    setBrand({
+    const savedBrand = {
       ...getBrand(),
       name: values["brand.name"] || "Meet to Manage",
       logoUrl: values["brand.logoUrl"] || undefined,
       darkLogoUrl: values["brand.darkLogoUrl"] || undefined,
       primaryHsl: hexToHslTriple(values["brand.primaryColor"] || "#1E3A5F"),
+      primaryHex: values["brand.primaryColor"] || "#1E3A5F",
       accentHsl: hexToHslTriple(values["brand.accentColor"] || "#E63329"),
       fontFamily: values["brand.fontFamily"] || undefined,
       headingFont: values["brand.headingFont"] || undefined,
-    });
+      backgroundHex: values["brand.backgroundColor"] || undefined,
+      cardHex: values["brand.cardColor"] || undefined,
+      sidebarHex: values["brand.sidebarColor"] || undefined,
+      radius: values["brand.radius"] || undefined,
+    };
+    savedBrandRef.current = savedBrand;
+    setBrand(savedBrand);
 
     setSaved(true);
     setTimeout(() => setSaved(false), 2200);
@@ -305,6 +341,65 @@ export default function AdminSettings() {
 
   const brandColor = values["brand.primaryColor"];
   const accentColor = values["brand.accentColor"];
+  const selectedTemplate = matchingBrandTemplate(brandColor, accentColor, {
+    fontFamily: values["brand.fontFamily"],
+    headingFont: values["brand.headingFont"],
+    backgroundColor: values["brand.backgroundColor"],
+    cardColor: values["brand.cardColor"],
+    sidebarColor: values["brand.sidebarColor"],
+    radius: values["brand.radius"],
+  });
+
+  function applyTemplate(template: BrandTemplate) {
+    setValues((previous) => ({
+      ...previous,
+      "brand.primaryColor": template.primaryColor,
+      "brand.accentColor": template.accentColor,
+      "brand.fontFamily": template.fontFamily,
+      "brand.headingFont": template.headingFont,
+      "brand.backgroundColor": template.backgroundColor,
+      "brand.cardColor": template.cardColor,
+      "brand.sidebarColor": template.sidebarColor,
+      "brand.radius": template.radius,
+    }));
+    setBrand({
+      ...getBrand(),
+      primaryHsl: hexToHslTriple(template.primaryColor),
+      primaryHex: template.primaryColor,
+      accentHsl: hexToHslTriple(template.accentColor),
+      fontFamily: template.fontFamily,
+      headingFont: template.headingFont,
+      backgroundHex: template.backgroundColor,
+      cardHex: template.cardColor,
+      sidebarHex: template.sidebarColor,
+      radius: template.radius,
+    });
+    toast({ title: `${template.name} applied`, description: "Previewing now. Save changes to use it for everyone." });
+  }
+
+  function updateBrandColor(key: "brand.primaryColor" | "brand.accentColor" | "brand.backgroundColor" | "brand.cardColor" | "brand.sidebarColor", value: string) {
+    const normalized = value.trim();
+    setValue(key, normalized);
+    if (!isHexColor(normalized)) return;
+    setBrand({
+      ...getBrand(),
+      ...(key === "brand.primaryColor" ? { primaryHsl: hexToHslTriple(normalized), primaryHex: normalized } : {}),
+      ...(key === "brand.accentColor" ? { accentHsl: hexToHslTriple(normalized) } : {}),
+      ...(key === "brand.backgroundColor" ? { backgroundHex: normalized } : {}),
+      ...(key === "brand.cardColor" ? { cardHex: normalized } : {}),
+      ...(key === "brand.sidebarColor" ? { sidebarHex: normalized } : {}),
+    });
+  }
+
+  function updateBrandFont(key: "brand.fontFamily" | "brand.headingFont", value: string) {
+    setValue(key, value);
+    setBrand({ ...getBrand(), ...(key === "brand.fontFamily" ? { fontFamily: value } : { headingFont: value }) });
+  }
+
+  function updateRadius(radius: string) {
+    setValue("brand.radius", radius);
+    setBrand({ ...getBrand(), radius });
+  }
 
   return (
     <div>
@@ -313,7 +408,7 @@ export default function AdminSettings() {
         description="White-label branding, domain, notification preferences, sidebar menus, teacher payout rates, leave policy and integrations — stored in the database."
         actions={
           HEADER_SAVE_TABS.has(activeTab) ? (
-            <Button onClick={saveAll} disabled={saving}>
+            <Button onClick={saveAll} disabled={saving || (activeTab === "branding" && brandingLocked)}>
               {saving ? <Loader2 className="h-4 w-4 animate-spin" /> : saved ? <CheckCircle2 className="h-4 w-4" /> : <Save className="h-4 w-4" />}
               {saving ? "Saving…" : saved ? "Saved!" : "Save Changes"}
             </Button>
@@ -516,6 +611,39 @@ export default function AdminSettings() {
                   <Link to="/admin/subscription" className="font-semibold underline underline-offset-4">See plans</Link>
                 </InlineAlert>
               )}
+              <fieldset disabled={brandingLocked} aria-label="Brand customization controls" className="contents">
+              <div>
+                <div className="mb-3">
+                  <p className="text-sm font-semibold">Quick-start templates</p>
+                  <p className="text-xs text-muted-foreground">Switch the complete color and font style in one click, then customize any detail below.</p>
+                </div>
+                <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
+                  {BRAND_TEMPLATES.map((template) => (
+                    <button
+                      key={template.id}
+                      type="button"
+                      onClick={() => applyTemplate(template)}
+                      aria-pressed={selectedTemplate === template.id}
+                      className={cn(
+                        "group rounded-xl border p-3 text-left transition hover:-translate-y-0.5 hover:border-primary/50 hover:shadow-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+                        selectedTemplate === template.id && "border-primary bg-primary/5 ring-1 ring-primary/30",
+                      )}
+                    >
+                      <span className="mb-2 flex h-9 overflow-hidden rounded-lg border">
+                        <span className="flex-1" style={{ backgroundColor: template.primaryColor }} />
+                        <span className="w-1/3" style={{ backgroundColor: template.accentColor }} />
+                      </span>
+                      <span className="flex items-center justify-between gap-1 text-xs font-semibold">
+                        {template.name}
+                        {selectedTemplate === template.id && <CheckCircle2 className="h-3.5 w-3.5 text-primary" />}
+                      </span>
+                      <span className="mt-0.5 block text-[10px] text-muted-foreground">{template.description}</span>
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              <Separator />
               <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                 <div className="grid gap-1.5">
                   <Label htmlFor="brand-name">Brand name</Label>
@@ -542,12 +670,16 @@ export default function AdminSettings() {
                 onUpload={async (file) => {
                   const { logoUrl } = await tenantLogo.upload(file);
                   setValue("brand.logoUrl", logoUrl);
-                  setBrand({ ...getBrand(), logoUrl });
+                  const nextBrand = { ...getBrand(), logoUrl };
+                  savedBrandRef.current = nextBrand;
+                  setBrand(nextBrand);
                 }}
                 onRemove={async () => {
                   await tenantLogo.remove();
                   setValue("brand.logoUrl", "");
-                  setBrand({ ...getBrand(), logoUrl: undefined });
+                  const nextBrand = { ...getBrand(), logoUrl: undefined };
+                  savedBrandRef.current = nextBrand;
+                  setBrand(nextBrand);
                 }}
               />
 
@@ -560,13 +692,13 @@ export default function AdminSettings() {
                     <input
                       id="brand-primary-color"
                       type="color"
-                      value={brandColor}
-                      onChange={(e) => setValue("brand.primaryColor", e.target.value)}
+                      value={isHexColor(brandColor) ? brandColor : "#1E3A5F"}
+                      onChange={(e) => updateBrandColor("brand.primaryColor", e.target.value)}
                       className="h-10 w-14 cursor-pointer rounded-lg border border-input bg-background"
                     />
                     <Input
                       value={brandColor}
-                      onChange={(e) => setValue("brand.primaryColor", e.target.value)}
+                      onChange={(e) => updateBrandColor("brand.primaryColor", e.target.value)}
                       className="w-32 font-mono text-sm"
                     />
                   </div>
@@ -574,7 +706,7 @@ export default function AdminSettings() {
                     {SWATCHES.map((hex) => (
                       <button
                         key={hex}
-                        onClick={() => setValue("brand.primaryColor", hex)}
+                        onClick={() => updateBrandColor("brand.primaryColor", hex)}
                         className={cn(
                           "h-7 w-7 rounded-full border-2 transition-transform hover:scale-110 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2",
                           brandColor === hex ? "border-foreground" : "border-transparent"
@@ -592,13 +724,13 @@ export default function AdminSettings() {
                     <input
                       id="brand-accent-color"
                       type="color"
-                      value={accentColor}
-                      onChange={(e) => setValue("brand.accentColor", e.target.value)}
+                      value={isHexColor(accentColor) ? accentColor : "#E63329"}
+                      onChange={(e) => updateBrandColor("brand.accentColor", e.target.value)}
                       className="h-10 w-14 cursor-pointer rounded-lg border border-input bg-background"
                     />
                     <Input
                       value={accentColor}
-                      onChange={(e) => setValue("brand.accentColor", e.target.value)}
+                      onChange={(e) => updateBrandColor("brand.accentColor", e.target.value)}
                       className="w-32 font-mono text-sm"
                     />
                   </div>
@@ -606,7 +738,7 @@ export default function AdminSettings() {
                     {CHART_PALETTE.map((hex) => (
                       <button
                         key={hex}
-                        onClick={() => setValue("brand.accentColor", hex)}
+                        onClick={() => updateBrandColor("brand.accentColor", hex)}
                         className={cn(
                           "h-7 w-7 rounded-full border-2 transition-transform hover:scale-110 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2",
                           accentColor === hex ? "border-foreground" : "border-transparent"
@@ -621,12 +753,68 @@ export default function AdminSettings() {
 
               <Separator />
 
-              <div className="grid grid-cols-1 gap-6 sm:grid-cols-2">
-                <FontField id="brand-font" label="Body font" value={values["brand.fontFamily"] || "DM Sans"} sample="The quick brown fox jumps over the lazy dog" onChange={(f) => setValue("brand.fontFamily", f)} />
-                <FontField id="brand-heading-font" label="Heading font" value={values["brand.headingFont"] || "Plus Jakarta Sans"} sample="Welcome back to class" onChange={(f) => setValue("brand.headingFont", f)} />
+              <div>
+                <div className="mb-4">
+                  <p className="text-sm font-semibold">Surfaces & shape</p>
+                  <p className="text-xs text-muted-foreground">Customize the workspace canvas, cards, navigation and component roundness. Surface colors apply to light mode; dark mode remains contrast-safe.</p>
+                </div>
+                <div className="grid grid-cols-1 gap-5 sm:grid-cols-3">
+                  {SURFACE_COLORS.map((field) => {
+                    const value = values[field.key];
+                    return (
+                      <div key={field.key}>
+                        <Label htmlFor={field.key}>{field.label}</Label>
+                        <div className="mt-2 flex items-center gap-2">
+                          <input
+                            id={field.key}
+                            type="color"
+                            value={isHexColor(value) ? value : "#FFFFFF"}
+                            onChange={(event) => updateBrandColor(field.key, event.target.value)}
+                            className="h-10 w-14 cursor-pointer rounded-lg border border-input bg-background"
+                          />
+                          <Input
+                            value={value}
+                            maxLength={7}
+                            aria-invalid={!isHexColor(value)}
+                            onChange={(event) => updateBrandColor(field.key, event.target.value)}
+                            className={cn("w-32 font-mono text-sm", !isHexColor(value) && "border-destructive")}
+                          />
+                        </div>
+                        <p className="mt-1 text-xs text-muted-foreground">{field.hint}</p>
+                      </div>
+                    );
+                  })}
+                </div>
+                <div className="mt-5">
+                  <Label>Corner style</Label>
+                  <div className="mt-2 grid grid-cols-2 gap-2 sm:grid-cols-3 xl:grid-cols-6">
+                    {CORNER_STYLES.map((option) => (
+                      <button
+                        key={option.value}
+                        type="button"
+                        onClick={() => updateRadius(option.value)}
+                        aria-pressed={values["brand.radius"] === option.value}
+                        className={cn(
+                          "flex h-12 items-center justify-center border bg-card text-xs font-semibold transition hover:border-primary/50",
+                          values["brand.radius"] === option.value && "border-primary bg-primary/5 text-primary ring-1 ring-primary/30",
+                        )}
+                        style={{ borderRadius: option.value }}
+                      >
+                        {option.label}
+                      </button>
+                    ))}
+                  </div>
+                </div>
               </div>
 
-              <div className="rounded-xl border border-border p-4">
+              <Separator />
+
+              <div className="grid grid-cols-1 gap-6 sm:grid-cols-2">
+                <FontField id="brand-font" label="Body font" value={values["brand.fontFamily"] || "DM Sans"} sample="The quick brown fox jumps over the lazy dog" onChange={(f) => updateBrandFont("brand.fontFamily", f)} />
+                <FontField id="brand-heading-font" label="Heading font" value={values["brand.headingFont"] || "Plus Jakarta Sans"} sample="Welcome back to class" onChange={(f) => updateBrandFont("brand.headingFont", f)} />
+              </div>
+
+              <div className="border border-border p-4" style={{ backgroundColor: values["brand.cardColor"], borderRadius: values["brand.radius"] }}>
                 <p className="mb-3 text-xs font-medium text-muted-foreground">Live Preview</p>
                 <div className="flex items-center gap-3">
                   <span className="rounded-lg px-4 py-2 text-sm font-semibold text-white" style={{ backgroundColor: brandColor }}>
@@ -637,6 +825,7 @@ export default function AdminSettings() {
                   </span>
                 </div>
               </div>
+              </fieldset>
             </CardContent>
           </Card>
         </TabsContent>

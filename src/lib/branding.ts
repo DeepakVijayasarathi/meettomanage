@@ -21,7 +21,7 @@ import { apiEnabled } from "@/lib/api";
 import { getPublicSettings, toSettingsMap } from "@/api/settings";
 import { ACADEMY_CURRENCY_KEY, cacheCurrency, setAcademyCurrency } from "@/lib/currency";
 import { apiTenantPath } from "@/lib/tenantPath";
-import { hexToHslTriple } from "@/lib/utils";
+import { hexToHslTriple, pickAccentForegroundHsl } from "@/lib/utils";
 
 export const BRAND_NAME: string = (import.meta.env.VITE_BRAND_NAME as string | undefined) ?? "Meet to Manage";
 
@@ -70,12 +70,20 @@ export interface Brand {
   darkLogoUrl?: string;
   /** Primary colour as "H S% L%" triple, ready for the --primary token. */
   primaryHsl?: string;
+  /** Original hex value, retained for contrast-safe dark-mode variants. */
+  primaryHex?: string;
   /** Accent colour as "H S% L%" triple, ready for the --brand-accent token. */
   accentHsl?: string;
   /** Body typeface (one of BRAND_FONTS). */
   fontFamily?: string;
   /** Heading typeface (one of BRAND_FONTS). */
   headingFont?: string;
+  /** Optional light-mode surfaces. Dark mode keeps its purpose-built accessible palette. */
+  backgroundHex?: string;
+  cardHex?: string;
+  sidebarHex?: string;
+  /** Shared component corner radius, from the allow-list exposed in Settings. */
+  radius?: string;
   supportEmail?: string;
 }
 
@@ -83,6 +91,7 @@ const DEFAULT_BRAND: Brand = {
   name: BRAND_NAME,
   logoUrl: BRAND_LOGO_URL,
   primaryHsl: BRAND_PRIMARY,
+  primaryHex: "#1E3A5F",
   accentHsl: BRAND_ACCENT,
 };
 let brand: Brand = { ...DEFAULT_BRAND };
@@ -122,8 +131,29 @@ export function setBrand(next: Brand) {
     document.documentElement.style.setProperty("--primary", brand.primaryHsl);
     document.documentElement.style.setProperty("--ring", brand.primaryHsl);
   }
+  if (brand.primaryHex) {
+    document.documentElement.style.setProperty("--primary-foreground", pickAccentForegroundHsl(brand.primaryHex));
+  }
   if (brand.accentHsl) {
     document.documentElement.style.setProperty("--brand-accent", brand.accentHsl);
+  }
+  const root = document.documentElement.style;
+  const setSurface = (token: string, foregroundToken: string, hex: string | undefined) => {
+    if (hex && /^#[0-9a-f]{6}$/i.test(hex)) {
+      root.setProperty(token, hexToHslTriple(hex));
+      root.setProperty(foregroundToken, pickAccentForegroundHsl(hex));
+    } else {
+      root.removeProperty(token);
+      root.removeProperty(foregroundToken);
+    }
+  };
+  setSurface("--brand-background", "--brand-background-foreground", brand.backgroundHex);
+  setSurface("--brand-card", "--brand-card-foreground", brand.cardHex);
+  setSurface("--brand-sidebar", "--brand-sidebar-foreground", brand.sidebarHex);
+  if (["0.375rem", "0.625rem", "0.75rem", "0.875rem", "1rem", "1.25rem"].includes(brand.radius ?? "")) {
+    root.setProperty("--radius", brand.radius!);
+  } else {
+    root.removeProperty("--radius");
   }
   const body = isBrandFont(brand.fontFamily) ? brand.fontFamily : DEFAULT_BODY_FONT;
   const heading = isBrandFont(brand.headingFont) ? brand.headingFont : DEFAULT_HEADING_FONT;
@@ -162,9 +192,14 @@ export async function loadBrandingFromApi(): Promise<void> {
       logoUrl: map["brand.logoUrl"] || BRAND_LOGO_URL,
       darkLogoUrl: map["brand.darkLogoUrl"] || undefined,
       primaryHsl: primaryHex ? hexToHslTriple(primaryHex) : BRAND_PRIMARY,
+      primaryHex: primaryHex || "#1E3A5F",
       accentHsl: accentHex ? hexToHslTriple(accentHex) : BRAND_ACCENT,
       fontFamily: map["brand.fontFamily"] ?? undefined,
       headingFont: map["brand.headingFont"] ?? undefined,
+      backgroundHex: map["brand.backgroundColor"] || undefined,
+      cardHex: map["brand.cardColor"] || undefined,
+      sidebarHex: map["brand.sidebarColor"] || undefined,
+      radius: map["brand.radius"] || undefined,
       supportEmail: map["org.supportEmail"] ?? undefined,
     });
   } catch {

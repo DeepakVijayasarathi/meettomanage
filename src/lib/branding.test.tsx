@@ -2,6 +2,7 @@ import { cleanup, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
 import { Logo } from "@/components/Logo";
 import { BRAND_NAME, resetBranding, setBrand } from "./branding";
+import { pickAccentForegroundHsl } from "./utils";
 
 describe("tenant branding", () => {
   afterEach(() => {
@@ -38,5 +39,24 @@ describe("tenant branding", () => {
     resetBranding();
     expect(new URL(icon.href).pathname).toBe("/favicon-32.png");
     expect(document.title).toBe(BRAND_NAME);
+  });
+
+  it("applies deep theme tokens and chooses readable text automatically", () => {
+    setBrand({
+      name: "Academy One",
+      primaryHsl: "48 96% 53%",
+      primaryHex: "#FACC15",
+      backgroundHex: "#FFFDF5",
+      cardHex: "#FFFFFF",
+      sidebarHex: "#FEF9C3",
+      radius: "1rem",
+    });
+
+    const style = document.documentElement.style;
+    expect(style.getPropertyValue("--primary-foreground")).toBe(pickAccentForegroundHsl("#FACC15"));
+    expect(style.getPropertyValue("--brand-background")).not.toBe("");
+    expect(style.getPropertyValue("--brand-card")).not.toBe("");
+    expect(style.getPropertyValue("--brand-sidebar")).not.toBe("");
+    expect(style.getPropertyValue("--radius")).toBe("1rem");
   });
 });

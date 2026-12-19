@@ -18,7 +18,8 @@ import { Bot, ShieldAlert, UserCog } from "lucide-react";
 import { getDesktop } from "@/features/desktop/desktopBridge";
 import { ROLE_META } from "@/lib/roles";
 import { useSession } from "@/state/session";
-import { accentForDarkMode, hexToHslTriple } from "@/lib/utils";
+import { accentForDarkMode, hexToHslTriple, pickAccentForegroundHsl } from "@/lib/utils";
+import { useBrand } from "@/lib/branding";
 import { apiEnabled } from "@/lib/api";
 import { useLocation, useNavigate } from "react-router-dom";
 import { setPlanLimitAction, toast } from "@/hooks/use-toast";
@@ -68,6 +69,7 @@ const planLockKey = () => `trn.planLockedPages:${sessionTenantCode() ?? tenantPa
 const SUBADMIN_PRESET_PORTALS: Role[] = ["coordinator", "admission", "management", "itadmin", "executive"];
 
 export function AppShell({ role, children }: AppShellProps) {
+  const brand = useBrand();
   const { setRole, permissions, activeChildId } = useSession();
   // A class recording made in the browser that was cut off (crash, dead battery, closed window)
   // is saved from whatever had already uploaded, the next time a teacher or admin opens the app.
@@ -299,19 +301,19 @@ export function AppShell({ role, children }: AppShellProps) {
   const blockedChild = role === "student" ? dashboard?.children.find((c) => c.childId === activeChildId) : undefined;
   const shellBlocked = role === "student" ? !!blockedChild?.isSuspended : role === "parent" ? !!dashboard?.allChildrenSuspended : false;
 
+  const primaryHsl = brand.primaryHsl ?? hexToHslTriple(meta.hex);
+  const primaryHex = brand.primaryHex ?? meta.hex;
   const accentStyle: CSSProperties = {
-    "--primary": hexToHslTriple(meta.hex),
-    "--ring": hexToHslTriple(meta.hex),
-    // Product call: every portal's filled surfaces (buttons, badges, the sidebar's active
-    // row) use white foreground for brand consistency, even though a few role colors
-    // (parent's green/subadmin+coordinator's teal ~3.2-3.4:1; teacher moved to burnt
-    // orange #C2410C, 5.2:1, after the accessibility review)
-    // measurably fail WCAG AA's 4.5:1 text-contrast minimum against pure white — see
-    // pickAccentForegroundHsl in lib/utils.ts for the contrast-aware alternative this
-    // deliberately doesn't use here.
-    "--primary-foreground": "0 0% 100%",
+    // Academy branding owns shared actions and focus states. The role colour remains on
+    // the sidebar badge/active marker, so portals retain their identity without silently
+    // overriding the colour selected in Settings.
+    "--primary": primaryHsl,
+    "--ring": primaryHsl,
+    // Pick light or dark button text from the actual academy color, keeping custom
+    // palettes readable instead of assuming every chosen primary works with white.
+    "--primary-foreground": pickAccentForegroundHsl(primaryHex),
     // Dark mode swaps in a lighter shade with dark text (applied by .dark .portal-accent in index.css).
-    "--primary-on-dark": hexToHslTriple(accentForDarkMode(meta.hex)),
+    "--primary-on-dark": hexToHslTriple(accentForDarkMode(primaryHex)),
   } as CSSProperties;
 
   // With a live API, the built-in list is only a fallback for a menu that failed to load (not

@@ -8,11 +8,11 @@
     --brand-font-sans: "Inter";
     --brand-font-display: "Plus Jakarta Sans";
     /* Neutral, low-chroma surfaces: content and data carry the colour, not the chrome. */
-    --background: 220 20% 98%;
-    --foreground: 224 24% 11%;
+    --background: var(--brand-background, 220 20% 98%);
+    --foreground: var(--brand-background-foreground, 224 24% 11%);
 
-    --card: 0 0% 100%;
-    --card-foreground: 224 24% 11%;
+    --card: var(--brand-card, 0 0% 100%);
+    --card-foreground: var(--brand-card-foreground, 224 24% 11%);
 
     --popover: 0 0% 100%;
     --popover-foreground: 224 24% 11%;
@@ -67,8 +67,8 @@
     --radius: 0.625rem;
 
     /* Light, quiet sidebar: the page is the focus. Active items use the portal's role colour. */
-    --sidebar: 0 0% 100%;
-    --sidebar-foreground: 224 14% 30%;
+    --sidebar: var(--brand-sidebar, 0 0% 100%);
+    --sidebar-foreground: var(--brand-sidebar-foreground, 224 14% 30%);
     --sidebar-accent: 220 14% 95%;
     --sidebar-border: 220 13% 91%;
   }

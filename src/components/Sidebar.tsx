@@ -9,6 +9,7 @@ import { OPEN_COMMAND_PALETTE_EVENT } from "@/lib/commandPalette";
 import { START_TOUR_EVENT } from "@/components/AppTour";
 import type { NavSection } from "@/lib/nav";
 import { cn } from "@/lib/utils";
+import { useBrand } from "@/lib/branding";
 
 interface SidebarProps {
   sections: NavSection[];
@@ -73,6 +74,7 @@ const isMac = typeof navigator !== "undefined" && /Mac|iPhone|iPad/.test(navigat
  */
 export function Sidebar({ sections, roleLabel, roleHex, mobileOpen, onClose, collapsed: collapsedProp, onToggleCollapse, renderLogo, hideSearchOnDesktop }: SidebarProps) {
   const style = useSidebarStyle();
+  const brand = useBrand();
   const collapsed = collapsedProp;
   const soft = style !== "classic"; // tinted pill instead of the edge bar
   // A 40-item menu is easier to work in once the sections you never use are folded away.
@@ -125,8 +127,8 @@ export function Sidebar({ sections, roleLabel, roleHex, mobileOpen, onClose, col
           mobileOpen ? "visible translate-x-0" : "invisible -translate-x-full lg:visible",
           collapsed ? "lg:w-[68px]" : "lg:w-64",
           // Tinted styles only override the sidebar tokens, so text, hover and borders follow automatically.
-          style === "brand" && "[--sidebar:28_100%_95%] [--sidebar-accent:27_100%_89%] [--sidebar-border:27_80%_85%] dark:[--sidebar:22_30%_11%] dark:[--sidebar-accent:22_25%_17%] dark:[--sidebar-border:22_25%_20%]",
-          style === "slate" && "[--sidebar:214_32%_96%] [--sidebar-accent:214_26%_90%] [--sidebar-border:214_22%_86%] dark:[--sidebar:222_20%_12%] dark:[--sidebar-accent:222_16%_18%] dark:[--sidebar-border:222_16%_20%]",
+          style === "brand" && !brand.sidebarHex && "[--sidebar:28_100%_95%] [--sidebar-accent:27_100%_89%] [--sidebar-border:27_80%_85%] dark:[--sidebar:22_30%_11%] dark:[--sidebar-accent:22_25%_17%] dark:[--sidebar-border:22_25%_20%]",
+          style === "slate" && !brand.sidebarHex && "[--sidebar:214_32%_96%] [--sidebar-accent:214_26%_90%] [--sidebar-border:214_22%_86%] dark:[--sidebar:222_20%_12%] dark:[--sidebar-accent:222_16%_18%] dark:[--sidebar-border:222_16%_20%]",
           style === "floating" && "lg:top-3 lg:m-3 lg:h-[calc(100vh-1.5rem)] lg:rounded-xl lg:border lg:shadow-raised"
         )}
       >
