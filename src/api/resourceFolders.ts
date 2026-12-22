@@ -24,11 +24,15 @@ export interface ApiFolderAccess {
   sharedAtUtc: string;
 }
 
+/** Who in a shared batch can open it: its teacher, its parents, or both. */
+export type ApiResourceAudience = "Both" | "TeachersOnly" | "ParentsOnly";
+
 export interface ApiFolderBatchAccess {
   batchId: string;
   batchName: string;
   courseName: string | null;
   sharedAtUtc: string;
+  audience: ApiResourceAudience;
 }
 
 export const listResourceFolders = () => apiFetch<ApiResourceFolder[]>("/api/resource-folders");
@@ -60,10 +64,16 @@ export const setFolderAccess = (id: string, addParentProfileIds: string[], remov
 export const listFolderBatchAccess = (id: string) => apiFetch<ApiFolderBatchAccess[]>(`/api/resource-folders/${id}/batch-access`);
 
 /** Shares with / unshares from any number of batches in one call; returns which batches have access afterwards. */
-export const setFolderBatchAccess = (id: string, addBatchIds: string[], removeBatchIds: string[]) =>
+export const setFolderBatchAccess = (
+  id: string,
+  addBatchIds: string[],
+  removeBatchIds: string[],
+  audience: ApiResourceAudience = "Both",
+) =>
   apiFetch<ApiFolderBatchAccess[]>(`/api/resource-folders/${id}/batch-access`, {
     method: "PUT",
-    body: JSON.stringify({ addBatchIds, removeBatchIds }),
+    // `audience` applies to every id in addBatchIds; a batch already shared just has its audience changed.
+    body: JSON.stringify({ addBatchIds, removeBatchIds, audience }),
   });
 
 /** Moves a file into a folder (null = top level). */

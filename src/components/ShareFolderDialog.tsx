@@ -9,7 +9,19 @@ import { useToast } from "@/hooks/use-toast";
 import { userMessage } from "@/lib/api";
 import { listStudents } from "@/api/users";
 import { listBatches, type ApiBatch } from "@/api/batches";
-import { listFolderAccess, listFolderBatchAccess, setFolderAccess, setFolderBatchAccess } from "@/api/resourceFolders";
+import {
+  listFolderAccess,
+  listFolderBatchAccess,
+  setFolderAccess,
+  setFolderBatchAccess,
+  type ApiResourceAudience,
+} from "@/api/resourceFolders";
+
+const AUDIENCE_LABELS: Record<ApiResourceAudience, string> = {
+  Both: "Teacher + parents",
+  TeachersOnly: "Teacher only",
+  ParentsOnly: "Parents only",
+};
 
 interface ParentOption {
   id: string;
@@ -44,6 +56,9 @@ export function ShareFolderDialog({
   const [batches, setBatches] = useState<ApiBatch[]>([]);
   const [initialBatches, setInitialBatches] = useState<Set<string>>(new Set());
   const [selectedBatches, setSelectedBatches] = useState<Set<string>>(new Set());
+  // Who in each ticked batch gets the folder, and what each already-shared batch had when opened.
+  const [audience, setAudience] = useState<Record<string, ApiResourceAudience>>({});
+  const [initialAudience, setInitialAudience] = useState<Record<string, ApiResourceAudience>>({});
   const [batchQuery, setBatchQuery] = useState("");
   const [loading, setLoading] = useState(false);
   const [saving, setSaving] = useState(false);
@@ -85,6 +100,9 @@ export function ShareFolderDialog({
         const currentBatches = new Set(batchAccess.map((a) => a.batchId));
         setInitialBatches(currentBatches);
         setSelectedBatches(new Set(currentBatches));
+        const currentAudience = Object.fromEntries(batchAccess.map((a) => [a.batchId, a.audience]));
+        setInitialAudience(currentAudience);
+        setAudience(currentAudience);
       })
       .catch((err) => !cancelled && setError(userMessage(err, "Could not load parents.")))
       .finally(() => !cancelled && setLoading(false));
@@ -103,7 +121,9 @@ export function ShareFolderDialog({
     return q ? batches.filter((b) => b.name.toLowerCase().includes(q) || (b.courseName ?? "").toLowerCase().includes(q)) : batches;
   }, [batches, batchQuery]);
 
-  const batchesToAdd = [...selectedBatches].filter((id) => !initialBatches.has(id));
+  const audienceOf = (id: string): ApiResourceAudience => audience[id] ?? "Both";
+  // New batches, plus already-shared ones whose audience was changed.
+  const batchesToAdd = [...selectedBatches].filter((id) => !initialBatches.has(id) || audienceOf(id) !== (initialAudience[id] ?? "Both"));
   const batchesToRemove = [...initialBatches].filter((id) => !selectedBatches.has(id));
   const allBatchesShownSelected = filteredBatches.length > 0 && filteredBatches.every((b) => selectedBatches.has(b.id));
 
@@ -156,7 +176,17 @@ export function ShareFolderDialog({
     setError(null);
     try {
       if (toAdd.length > 0 || toRemove.length > 0) await setFolderAccess(folderId, toAdd, toRemove);
-      if (batchesToAdd.length > 0 || batchesToRemove.length > 0) await setFolderBatchAccess(folderId, batchesToAdd, batchesToRemove);
+      if (batchesToAdd.length > 0 || batchesToRemove.length > 0) {
+        // One call per audience (the API applies a single audience to the batches it adds); removals ride on the first.
+        const groups = new Map<ApiResourceAudience, string[]>();
+        for (const id of batchesToAdd) groups.set(audienceOf(id), [...(groups.get(audienceOf(id)) ?? []), id]);
+        if (groups.size === 0) await setFolderBatchAccess(folderId, [], batchesToRemove);
+        let first = true;
+        for (const [aud, ids] of groups) {
+          await setFolderBatchAccess(folderId, ids, first ? batchesToRemove : [], aud);
+          first = false;
+        }
+      }
       const parts = [
         selectedBatches.size > 0 ? `${selectedBatches.size} batch${selectedBatches.size === 1 ? "" : "es"}` : null,
         selected.size > 0 ? `${selected.size} parent${selected.size === 1 ? "" : "s"}` : null,
@@ -197,7 +227,7 @@ export function ShareFolderDialog({
 
           <TabsContent value="batches" className="mt-3 grid gap-3">
             <p className="text-xs text-muted-foreground">
-              Every parent with a child enrolled in a ticked batch gets access — including parents who enrol later, so new enrolments need no extra step.
+              Choose who gets the folder in each ticked batch: the batch's teacher, its parents (every parent with a child enrolled, including ones who enrol later), or both. A teacher only sees folders of the batches assigned to them.
             </p>
             <div className="relative">
               <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
@@ -222,15 +252,31 @@ export function ShareFolderDialog({
                 <ul className="divide-y">
                   {filteredBatches.map((b) => (
                     <li key={b.id}>
-                      <label className="flex cursor-pointer items-center gap-3 px-3 py-2.5 hover:bg-muted/50">
-                        <Checkbox checked={selectedBatches.has(b.id)} onCheckedChange={() => toggleBatch(b.id)} aria-label={`Share with batch ${b.name}`} />
-                        <span className="min-w-0">
-                          <span className="block truncate text-sm font-medium text-foreground">{b.name}</span>
-                          <span className="block truncate text-xs text-muted-foreground">
-                            {[b.courseName, typeof b.enrolledCount === "number" ? `${b.enrolledCount} enrolled` : null].filter(Boolean).join(" · ")}
+                      <div className="flex items-center gap-3 px-3 py-2.5 hover:bg-muted/50">
+                        <label className="flex min-w-0 flex-1 cursor-pointer items-center gap-3">
+                          <Checkbox checked={selectedBatches.has(b.id)} onCheckedChange={() => toggleBatch(b.id)} aria-label={`Share with batch ${b.name}`} />
+                          <span className="min-w-0">
+                            <span className="block truncate text-sm font-medium text-foreground">{b.name}</span>
+                            <span className="block truncate text-xs text-muted-foreground">
+                              {[b.courseName, typeof b.enrolledCount === "number" ? `${b.enrolledCount} enrolled` : null].filter(Boolean).join(" · ")}
+                            </span>
                           </span>
-                        </span>
-                      </label>
+                        </label>
+                        {selectedBatches.has(b.id) && (
+                          <select
+                            className="shrink-0 rounded-md border bg-background px-2 py-1 text-xs"
+                            value={audienceOf(b.id)}
+                            onChange={(e) => setAudience((prev) => ({ ...prev, [b.id]: e.target.value as ApiResourceAudience }))}
+                            aria-label={`Who in ${b.name} can open this folder`}
+                          >
+                            {(Object.keys(AUDIENCE_LABELS) as ApiResourceAudience[]).map((a) => (
+                              <option key={a} value={a}>
+                                {AUDIENCE_LABELS[a]}
+                              </option>
+                            ))}
+                          </select>
+                        )}
+                      </div>
                     </li>
                   ))}
                 </ul>
