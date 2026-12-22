@@ -14,6 +14,7 @@ import { useEngagementAvailable } from "./useEngagementAvailable";
 import AcademySetupHealth from "./AcademySetupHealth";
 import AcademyHealthDiagnostics from "./AcademyHealthDiagnostics";
 import AcademyHealthAlerts from "./AcademyHealthAlerts";
+import AcademyHealthAlerts from "./AcademyHealthAlerts";
 import { TimelineDialog, TrendChart, downloadCsv } from "./academyHealthParts";
 import { getLiveUsers, getTodaySessions, toFrontendLiveUsers, toFrontendSessionHistory } from "@/api/monitoring";
 import { getPublicStatus, type PublicStatus, type PublicStatusSummary } from "@/api/status";
@@ -261,6 +262,7 @@ export default function AcademyHealth() {
                   {health.teachers && <TabsTrigger value="teachers">Teachers</TabsTrigger>}
                   {health.students && <TabsTrigger value="students">Students</TabsTrigger>}
                   {health.classes && <TabsTrigger value="classes">Classes ({health.classes.length})</TabsTrigger>}
+                  <TabsTrigger value="alerts">Alerts</TabsTrigger>
                   {engagementOk && <TabsTrigger value="engagement">Engagement</TabsTrigger>}
                   {!setupGone && <TabsTrigger value="setup">Setup</TabsTrigger>}
                   {!diagGone && <TabsTrigger value="diagnostics">Diagnostics</TabsTrigger>}
@@ -390,6 +392,7 @@ export default function AcademyHealth() {
                 {engagementOk && <TabsContent value="engagement"><AcademyEngagement /></TabsContent>}
                 {!setupGone && <TabsContent value="setup"><AcademySetupHealth onUnavailable={() => setSetupGone(true)} /></TabsContent>}
                 {!diagGone && <TabsContent value="diagnostics"><AcademyHealthDiagnostics onUnavailable={() => setDiagGone(true)} /></TabsContent>}
+                <TabsContent value="alerts"><AcademyHealthAlerts /></TabsContent>
                 <TabsContent value="alerts"><AcademyHealthAlerts /></TabsContent>
               </Tabs>
             </section>
