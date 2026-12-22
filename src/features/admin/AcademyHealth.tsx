@@ -9,7 +9,11 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { cn, setVisibleInterval } from "@/lib/utils";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { getAcademyHealth, type AcademyCheckStatus, type AcademyHealth as Health, type AcademyHealthOverall, type AcademyIncident, type AcademyIncidentType, type AcademyRange, type AcademyTeacherStat } from "@/api/academyHealth";
+import AcademyEngagement from "./AcademyEngagement";
+import { useEngagementAvailable } from "./useEngagementAvailable";
+import AcademySetupHealth from "./AcademySetupHealth";
 import AcademyHealthDiagnostics from "./AcademyHealthDiagnostics";
+import AcademyHealthAlerts from "./AcademyHealthAlerts";
 import { TimelineDialog, TrendChart, downloadCsv } from "./academyHealthParts";
 import { getLiveUsers, getTodaySessions, toFrontendLiveUsers, toFrontendSessionHistory } from "@/api/monitoring";
 import { getPublicStatus, type PublicStatus, type PublicStatusSummary } from "@/api/status";
@@ -91,9 +95,11 @@ export default function AcademyHealth() {
   const [range, setRange] = useState<AcademyRange>("24h");
   const [timelineId, setTimelineId] = useState<string | null>(null);
   const [sevFilter, setSevFilter] = useState("all");
-  const [diagGone, setDiagGone] = useState(false);
+  const engagementOk = useEngagementAvailable() === true;
   const [typeFilter, setTypeFilter] = useState("all");
   const [sort, setSort] = useState<{ key: TeacherKey; dir: "asc" | "desc" }>({ key: "reliabilityPct", dir: "asc" });
+  const [setupGone, setSetupGone] = useState(false);
+  const [diagGone, setDiagGone] = useState(false);
   const alive = useRef(true);
   const seq = useRef(0);
 
@@ -247,15 +253,18 @@ export default function AcademyHealth() {
             ))}
           </div>
 
-          {(health.incidents || health.teachers || health.students || health.classes) && (
+          {(health.incidents || health.teachers || health.students || health.classes || engagementOk) && (
             <section className="mb-6" aria-label="Details">
-              <Tabs defaultValue={health.incidents ? "incidents" : health.teachers ? "teachers" : health.students ? "students" : "classes"}>
+              <Tabs defaultValue={health.incidents ? "incidents" : health.teachers ? "teachers" : health.students ? "students" : health.classes ? "classes" : "engagement"}>
                 <TabsList className="mb-3">
                   {health.incidents && <TabsTrigger value="incidents">Incidents ({health.incidents.length})</TabsTrigger>}
                   {health.teachers && <TabsTrigger value="teachers">Teachers</TabsTrigger>}
                   {health.students && <TabsTrigger value="students">Students</TabsTrigger>}
                   {health.classes && <TabsTrigger value="classes">Classes ({health.classes.length})</TabsTrigger>}
+                  {engagementOk && <TabsTrigger value="engagement">Engagement</TabsTrigger>}
+                  {!setupGone && <TabsTrigger value="setup">Setup</TabsTrigger>}
                   {!diagGone && <TabsTrigger value="diagnostics">Diagnostics</TabsTrigger>}
+                  <TabsTrigger value="alerts">Alerts</TabsTrigger>
                 </TabsList>
 
                 {health.incidents && (
@@ -378,7 +387,10 @@ export default function AcademyHealth() {
                     )}
                   </TabsContent>
                 )}
+                {engagementOk && <TabsContent value="engagement"><AcademyEngagement /></TabsContent>}
+                {!setupGone && <TabsContent value="setup"><AcademySetupHealth onUnavailable={() => setSetupGone(true)} /></TabsContent>}
                 {!diagGone && <TabsContent value="diagnostics"><AcademyHealthDiagnostics onUnavailable={() => setDiagGone(true)} /></TabsContent>}
+                <TabsContent value="alerts"><AcademyHealthAlerts /></TabsContent>
               </Tabs>
             </section>
           )}

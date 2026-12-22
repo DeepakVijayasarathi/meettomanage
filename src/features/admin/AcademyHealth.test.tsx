@@ -21,6 +21,7 @@ function mockApi(health: Health | "fail") {
   let failed = health === "fail";
   return vi.spyOn(globalThis, "fetch").mockImplementation(async (input) => {
     const url = String(input);
+    if (url.includes("/api/academy-health/engagement")) return new Response("{}", { status: 404 });
     if (url.includes("/api/academy-health")) {
       if (failed) { failed = false; return new Response("boom", { status: 500 }); }
       return json(health === "fail" ? base : health);
