@@ -31,6 +31,7 @@ import ClassroomBlocked from "./ClassroomBlocked";
 import { isPortraitPhone } from "./portraitPhone";
 import { loadJitsiScript } from "./jitsiScript";
 import { micErrorAction } from "./micError";
+import { reportClassTelemetry, type TelemetryKind } from "./classTelemetry";
 import { detectPlatform, getMediaHelp } from "@/lib/mediaPermissionHelp";
 import GamificationOverlay from "./GamificationOverlay";
 import AnnotationOverlay, { type AnnotationOverlayHandle, type AnnotationOp } from "./AnnotationOverlay";
@@ -1184,6 +1185,10 @@ export default function JitsiLive({
     // Budget for the unresponsive-call-area self-heal below (see the heartbeat in init()).
     let frozenRecoveryCount = 0;
     const MAX_FROZEN_RECOVERIES = 3;
+    // Fire-and-forget connection diagnostics (never throws; skipped for the recorder and non-class rooms).
+    let telemetryDropped = false;
+    const tele = (kind: TelemetryKind, detail?: string) =>
+      reportClassTelemetry(hasClassSession ? effectiveSessionIdRef.current : undefined, kind, { isRecordingObserver, detail });
 
     // Auto-record retry budget: ~12 minutes total before giving up and telling the
     // teacher. Widened from an earlier 48s budget after checking real production data on
@@ -1695,6 +1700,8 @@ export default function JitsiLive({
       });
       api.addListener("videoConferenceLeft", () => setInConference(false));
       api.addListener("videoConferenceJoined", (payload) => {
+        if (telemetryDropped) { telemetryDropped = false; tele("reconnected"); }
+        tele("device_info");
         setInConference(true);
         setReconnecting(null);
         media.selfId = payload?.id ?? "";
@@ -2104,6 +2111,8 @@ export default function JitsiLive({
       // init() itself falls back to, since a failed conference makes the rest of the
       // screen (interactive panel included) meaningless without a working call underneath.
       api.addListener("conferenceFailed", (payload) => {
+        telemetryDropped = true;
+        if (/ice|peerconnection|webrtc/i.test(String(payload?.error ?? ""))) tele("ice_failed", String(payload?.error));
         // conference.authenticationRequired is the Jitsi-side name for a Prosody token
         // rejection ("not authorized user domain") -- confirmed, repeatedly, to be
         // transient on this deployment: the exact same room/token has failed and then
@@ -2139,8 +2148,11 @@ export default function JitsiLive({
         );
       });
       api.addListener("connectionFailed", () => {
+        telemetryDropped = true;
+        tele("connection_failed");
         if (!cancelled && connectionRetryCount < MAX_CONNECTION_RETRIES) {
           connectionRetryCount++;
+          tele("reconnecting");
           setReconnecting(
             connectionRetryCount === 1
               ? "Reconnecting to the video server…"
@@ -2230,6 +2242,8 @@ export default function JitsiLive({
           clearInterval(heartbeat);
           if (frozenRecoveryCount >= MAX_FROZEN_RECOVERIES) return;
           frozenRecoveryCount++;
+          telemetryDropped = true;
+          tele("frozen_recovered");
           setReconnecting("The video stopped responding — reconnecting…");
           thisApi.dispose();
           jitsiApiRef.current = null;

@@ -9,6 +9,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { cn, setVisibleInterval } from "@/lib/utils";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { getAcademyHealth, type AcademyCheckStatus, type AcademyHealth as Health, type AcademyHealthOverall, type AcademyIncident, type AcademyIncidentType, type AcademyRange, type AcademyTeacherStat } from "@/api/academyHealth";
+import AcademyHealthDiagnostics from "./AcademyHealthDiagnostics";
 import { TimelineDialog, TrendChart, downloadCsv } from "./academyHealthParts";
 import { getLiveUsers, getTodaySessions, toFrontendLiveUsers, toFrontendSessionHistory } from "@/api/monitoring";
 import { getPublicStatus, type PublicStatus, type PublicStatusSummary } from "@/api/status";
@@ -90,6 +91,7 @@ export default function AcademyHealth() {
   const [range, setRange] = useState<AcademyRange>("24h");
   const [timelineId, setTimelineId] = useState<string | null>(null);
   const [sevFilter, setSevFilter] = useState("all");
+  const [diagGone, setDiagGone] = useState(false);
   const [typeFilter, setTypeFilter] = useState("all");
   const [sort, setSort] = useState<{ key: TeacherKey; dir: "asc" | "desc" }>({ key: "reliabilityPct", dir: "asc" });
   const alive = useRef(true);
@@ -253,6 +255,7 @@ export default function AcademyHealth() {
                   {health.teachers && <TabsTrigger value="teachers">Teachers</TabsTrigger>}
                   {health.students && <TabsTrigger value="students">Students</TabsTrigger>}
                   {health.classes && <TabsTrigger value="classes">Classes ({health.classes.length})</TabsTrigger>}
+                  {!diagGone && <TabsTrigger value="diagnostics">Diagnostics</TabsTrigger>}
                 </TabsList>
 
                 {health.incidents && (
@@ -375,6 +378,7 @@ export default function AcademyHealth() {
                     )}
                   </TabsContent>
                 )}
+                {!diagGone && <TabsContent value="diagnostics"><AcademyHealthDiagnostics onUnavailable={() => setDiagGone(true)} /></TabsContent>}
               </Tabs>
             </section>
           )}
