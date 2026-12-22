@@ -5,6 +5,7 @@ import { TooltipProvider } from "@/components/ui/tooltip";
 import { MarketingTranslationLayer } from "@/components/MarketingTranslationLayer";
 import { Toaster } from "@/components/ui/toaster";
 import { RequireAuth } from "@/components/RequireAuth";
+import { apiEnabled } from "@/lib/api";
 // The home page is the most visited route: importing it statically puts it in the first download instead of
 // behind a second request chain (entry -> route chunk -> its dependencies).
 import MarketingHome from "@/features/marketing/Home";
@@ -168,6 +169,9 @@ const AdminLeave = lazy(() => import("@/features/admin/Leave"));
 const AdminAvailability = lazy(() => import("@/features/admin/Availability"));
 const AdminSettings = lazy(() => import("@/features/admin/Settings"));
 const AdminMonitoring = lazy(() => import("@/features/admin/Monitoring"));
+const AcademyHealth = lazy(() => import("@/features/admin/AcademyHealth"));
+// Against a real backend the admin landing is the tenant-safe Academy health; demo mode keeps the infrastructure page.
+const AdminMonitoringOrHealth = () => (apiEnabled() ? <AcademyHealth /> : <AdminMonitoring />);
 const AdminNetworkAlerts = lazy(() => import("@/features/admin/NetworkAlerts"));
 const AdminServerDetail = lazy(() => import("@/features/admin/ServerDetail"));
 const AdminClassSessionLogs = lazy(() => import("@/features/admin/ClassSessionLogs"));
@@ -488,7 +492,7 @@ export default function App() {
               <Route path="staff-payroll" element={<AdminStaffPayroll />} />
               <Route path="availability" element={<AdminAvailability />} />
               <Route path="settings" element={<AdminSettings />} />
-              <Route path="monitoring" element={<AdminMonitoring />} />
+              <Route path="monitoring" element={<AdminMonitoringOrHealth />} />
               <Route path="monitoring/network-alerts" element={<AdminNetworkAlerts />} />
               <Route path="monitoring/:serverName" element={<AdminServerDetail />} />
               <Route path="class-logs" element={<AdminClassSessionLogs />} />

@@ -37,7 +37,7 @@ import { SubscriptionBanner } from "@/components/SubscriptionBanner";
 import type { Role } from "@/types";
 import { getMitoConfiguration, type MitoConfiguration } from "@/api/mito";
 import { getPublicSettings, type ApiSetting } from "@/api/settings";
-import { isOperatorOnlyPath } from "@/lib/operatorOnly";
+import { isAcademyHealthPath, isOperatorOnlyPath } from "@/lib/operatorOnly";
 import { isTenantAiPath, TENANT_AI_SETTING_KEY, TenantAiProvider } from "@/lib/tenantAi";
 
 const AdminVoiceController = lazy(() => import("@/components/AdminVoiceController").then((module) => ({ default: module.AdminVoiceController })));
@@ -318,7 +318,7 @@ export function AppShell({ role, children }: AppShellProps) {
 
   // With a live API, the built-in list is only a fallback for a menu that failed to load (not
   // a placeholder while it loads), so a page the academy cannot use is never offered.
-  const navSections: NavSection[] = (apiSections ?? (!apiEnabled() || menuFailed ? NAV_BY_ROLE[role] : [])).map(section => ({ ...section, items: section.items.filter(item => (mitoConfiguration?.enabled !== false || !item.to.endsWith("/mito")) && (tenantAiEnabled || !isTenantAiPath(item.to)) && !(apiEnabled() && isOperatorOnlyPath(item.to))) })).filter(section => section.items.length > 0);
+  const navSections: NavSection[] = (apiSections ?? (!apiEnabled() || menuFailed ? NAV_BY_ROLE[role] : [])).map(section => ({ ...section, items: section.items.map(item => apiEnabled() && isAcademyHealthPath(item.to) ? { ...item, label: "Academy health" } : item).filter(item => (mitoConfiguration?.enabled !== false || !item.to.endsWith("/mito")) && (tenantAiEnabled || !isTenantAiPath(item.to)) && !(apiEnabled() && isOperatorOnlyPath(item.to))) })).filter(section => section.items.length > 0);
 
   // Desktop app only (window.desktop comes from the Electron preload): AI workspace + Claude account.
   // Admin portal only, since the shell syncs the session role from this prop.
