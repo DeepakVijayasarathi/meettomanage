@@ -331,3 +331,25 @@ export async function updateResource(id: string, isDownloadable: boolean): Promi
     body: JSON.stringify({ isDownloadable }),
   });
 }
+
+/** True when a resource can be loaded straight into the class Slides tab (PDF only). */
+export function isPresentablePdf(resource: Pick<ApiResource, "mimeType" | "title">): boolean {
+  return resource.mimeType === "application/pdf" || /\.pdf$/i.test(resource.title);
+}
+
+/**
+ * Classroom "Present from Resources": fetches a resource's bytes as a File so it can go through the
+ * same upload path as a deck picked from the computer. Teachers use their own-batch endpoint (so
+ * they can only ever load what they have access to); staff use the staff endpoint.
+ */
+export async function fetchResourceAsFile(id: string, title: string, asTeacher: boolean): Promise<File> {
+  const path = asTeacher ? `/api/resources/${id}/mine/download` : `/api/resources/${id}/download`;
+  const response = await tenantFileFetch(path);
+  if (!response.ok) throw new ApiError(response.status, await readProblemMessage(response));
+  if (response.headers.get("content-type")?.includes("application/json")) {
+    throw new Error("This item is a link (for example a recording), not a file that can be presented.");
+  }
+  const blob = await response.blob();
+  const name = /\.pdf$/i.test(title) ? title : `${title}.pdf`;
+  return new File([blob], name, { type: "application/pdf" });
+}

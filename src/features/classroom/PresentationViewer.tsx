@@ -1,12 +1,15 @@
 import { forwardRef, useCallback, useEffect, useImperativeHandle, useRef, useState, useSyncExternalStore } from "react";
 import * as pdfjsLib from "pdfjs-dist";
 import pdfjsWorker from "pdfjs-dist/build/pdf.worker.min.mjs?url";
-import { ArrowUpRight, ChevronLeft, ChevronRight, Circle as CircleIcon, Eraser, FileUp, Highlighter, Loader2, Maximize2, Minimize2, Minus, Pencil, PenTool, Square, Trash2, Type, Undo2, X } from "lucide-react";
+import { ArrowUpRight, ChevronLeft, ChevronRight, Circle as CircleIcon, Eraser, FileUp, FolderOpen, Highlighter, Loader2, Maximize2, Minimize2, Minus, Pencil, PenTool, Square, Trash2, Type, Undo2, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useToast } from "@/hooks/use-toast";
 import { cn } from "@/lib/utils";
 import { fetchPresentationFile, getPresentation, uploadPresentation } from "@/api/sessions";
 import { userMessage } from "@/lib/api";
+import { fetchResourceAsFile, isPresentablePdf, listMyResources, listResources, openResourceInNewTab, type ApiResource } from "@/api/resources";
+import { useSession } from "@/state/session";
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import SlideAnnotationLayer from "./SlideAnnotationLayer";
 import type { ToolId } from "./drawing";
 import type { SlideMarkOp, SlideMarksStore } from "./slideMarks";
@@ -77,6 +80,14 @@ const PresentationViewer = forwardRef<PresentationViewerHandle, PresentationView
   ref
 ) {
   const { toast } = useToast();
+  const { role } = useSession();
+  const isTeacher = role === "teacher";
+  // "Resources" picker: only files this user already has access to (teachers: their own batches).
+  const [pickerOpen, setPickerOpen] = useState(false);
+  const [pickerLoading, setPickerLoading] = useState(false);
+  const [pickerError, setPickerError] = useState<string | null>(null);
+  const [pickerItems, setPickerItems] = useState<ApiResource[]>([]);
+  const [presentingId, setPresentingId] = useState<string | null>(null);
   const [fileName, setFileName] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
   const [uploading, setUploading] = useState(false);
@@ -223,6 +234,10 @@ const PresentationViewer = forwardRef<PresentationViewerHandle, PresentationView
       });
       return;
     }
+    await presentFile(file);
+  }
+
+  async function presentFile(file: File): Promise<boolean> {
     setUploading(true);
     try {
       await uploadPresentation(sessionId, file);
@@ -230,10 +245,46 @@ const PresentationViewer = forwardRef<PresentationViewerHandle, PresentationView
       await loadDeckBytes(bytes, file.name);
       onMarkOp({ kind: "slideClearAll" });
       onSlideChange?.(0);
+      return true;
     } catch (err) {
       toast({ variant: "error", title: "Couldn't upload the deck", description: userMessage(err, "Try again.") });
+      return false;
     } finally {
       setUploading(false);
+    }
+  }
+
+  async function openPicker() {
+    setPickerOpen(true);
+    setPickerLoading(true);
+    setPickerError(null);
+    try {
+      setPickerItems(await (isTeacher ? listMyResources() : listResources()));
+    } catch (err) {
+      setPickerError(userMessage(err, "Couldn't load your resources."));
+    } finally {
+      setPickerLoading(false);
+    }
+  }
+
+  async function presentResource(item: ApiResource) {
+    if (!isPresentablePdf(item)) {
+      // Not a PDF: can't be rendered in the Slides tab, so open it in its own tab instead.
+      try {
+        await openResourceInNewTab(item.id, item.title);
+      } catch (err) {
+        toast({ variant: "error", title: "Couldn't open the file", description: userMessage(err, "Try again.") });
+      }
+      return;
+    }
+    setPresentingId(item.id);
+    try {
+      const file = await fetchResourceAsFile(item.id, item.title, isTeacher);
+      if (await presentFile(file)) setPickerOpen(false);
+    } catch (err) {
+      toast({ variant: "error", title: "Couldn't load that file", description: userMessage(err, "Try again.") });
+    } finally {
+      setPresentingId(null);
     }
   }
 
@@ -260,6 +311,45 @@ const PresentationViewer = forwardRef<PresentationViewerHandle, PresentationView
     >
       {maximized ? <Minimize2 className="h-4 w-4" /> : <Maximize2 className="h-4 w-4" />}
     </Button>
+  );
+
+
+  const resourcePicker = (
+    <Dialog open={pickerOpen} onOpenChange={setPickerOpen}>
+      <DialogContent className="max-w-md">
+        <DialogHeader>
+          <DialogTitle>Content &amp; Resources</DialogTitle>
+          <DialogDescription>Only files you have access to. Pick a PDF to present it to the class.</DialogDescription>
+        </DialogHeader>
+        <div className="max-h-80 space-y-1 overflow-y-auto">
+          {pickerLoading && <Loader2 className="mx-auto my-6 h-5 w-5 animate-spin" />}
+          {pickerError && <p className="text-sm text-destructive">{pickerError}</p>}
+          {!pickerLoading && !pickerError && pickerItems.length === 0 && (
+            <p className="py-6 text-center text-sm text-muted-foreground">No resources available to you yet.</p>
+          )}
+          {pickerItems.map((item) => {
+            const pdf = isPresentablePdf(item);
+            return (
+              <button
+                key={item.id}
+                type="button"
+                disabled={!!presentingId || uploading}
+                onClick={() => presentResource(item)}
+                className="flex w-full items-center justify-between gap-2 rounded-md border px-3 py-2 text-left text-sm hover:bg-muted disabled:opacity-60"
+              >
+                <span className="min-w-0">
+                  <span className="block truncate font-medium">{item.title}</span>
+                  <span className="block truncate text-xs text-muted-foreground">
+                    {[item.batchName, pdf ? "PDF · presents in class" : "Opens in a new tab"].filter(Boolean).join(" · ")}
+                  </span>
+                </span>
+                {presentingId === item.id ? <Loader2 className="h-4 w-4 shrink-0 animate-spin" /> : <FileUp className="h-4 w-4 shrink-0 opacity-50" />}
+              </button>
+            );
+          })}
+        </div>
+      </DialogContent>
+    </Dialog>
   );
 
   if (loading) {
@@ -291,6 +381,10 @@ const PresentationViewer = forwardRef<PresentationViewerHandle, PresentationView
           {uploading ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <FileUp className="h-3.5 w-3.5" />}
           {uploading ? "Uploading…" : "Upload PDF to present"}
         </Button>
+        <Button size="sm" variant="outline" disabled={uploading} onClick={openPicker}>
+          <FolderOpen className="h-3.5 w-3.5" /> Resources
+        </Button>
+        {resourcePicker}
       </div>
     ) : (
       <div className="flex h-full flex-col items-center justify-center gap-2 p-6 text-center text-call-ink/40">
@@ -456,6 +550,17 @@ const PresentationViewer = forwardRef<PresentationViewerHandle, PresentationView
               {uploading ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <FileUp className="h-3.5 w-3.5" />}
               Update deck
             </Button>
+            <Button
+              size="sm"
+              variant="ghost"
+              className="text-call-ink/70 hover:bg-call-ink/10 hover:text-call-ink"
+              disabled={uploading}
+              onClick={openPicker}
+            >
+              <FolderOpen className="h-3.5 w-3.5" />
+              Resources
+            </Button>
+            {resourcePicker}
             <Button size="sm" variant="ghost" className="text-call-ink/50 hover:bg-call-ink/10 hover:text-call-ink" onClick={stopPresenting}>
               <X className="h-3.5 w-3.5" /> Stop presenting
             </Button>
