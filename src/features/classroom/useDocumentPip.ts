@@ -71,7 +71,7 @@ export function useDocumentPip(options: { enabled: boolean; autoOpen: boolean })
     if (!api || pipWindowRef.current || openingRef.current) return !!pipWindowRef.current;
     openingRef.current = true;
     try {
-      const w = await api.requestWindow({ width: 420, height: 320 });
+      const w = await api.requestWindow({ width: 400, height: 630 });
       copyStyles(document, w.document);
       // Same light/dark theme classes as the main page.
       w.document.documentElement.className = document.documentElement.className;

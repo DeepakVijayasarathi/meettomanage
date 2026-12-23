@@ -3184,23 +3184,31 @@ export default function JitsiLive({
                 </div>
               )}
               {engine === "native" && nativeApi && (() => {
-                const stage = (
+                const renderStage = (mini: boolean) => (
                   <NativeStage
                     api={nativeApi}
                     mode={mode}
                     canShareScreen={canShareScreen}
-                    onLeave={() => setLeaveConfirmOpen(true)}
+                    onLeave={() => {
+                      // The confirm dialog lives in the page, not the mini window: bring the page forward.
+                      if (mini) {
+                        docPip.close();
+                        window.focus();
+                      }
+                      setLeaveConfirmOpen(true);
+                    }}
                     hideLeave={isRecordingObserver}
                     title={title}
                     onPanelChange={setNativePanelOpen}
                     onPhaseChange={setNativePhase}
+                    mini={mini}
                   />
                 );
                 // In the mini window the stage lives in the floating window instead of the page.
                 return docPip.pipRoot ? (
                   <>
                     {createPortal(
-                      <div className="h-full w-full bg-call-surface text-call-ink [&_[data-float-hide]]:hidden">{stage}</div>,
+                      <div className="h-full w-full bg-call-surface text-call-ink">{renderStage(true)}</div>,
                       docPip.pipRoot
                     )}
                     <div className="flex h-full min-h-[160px] items-center justify-center p-4 text-center text-sm text-call-ink/70" role="status">
@@ -3211,7 +3219,7 @@ export default function JitsiLive({
                     </div>
                   </>
                 ) : (
-                  stage
+                  renderStage(false)
                 );
               })()}
             </div>

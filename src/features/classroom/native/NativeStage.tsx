@@ -136,7 +136,10 @@ function useSize<T extends HTMLElement>() {
   const [size, setSize] = useState({ width: 0, height: 0 });
   useEffect(() => {
     if (!el) return;
-    const ro = new ResizeObserver(([e]) => setSize({ width: e.contentRect.width, height: e.contentRect.height }));
+    // The element's OWN window's observer: when the call is shown in the mini window, the page's
+    // observer belongs to a hidden tab, which never gets a rendering update, so sizes went stale.
+    const RO = (el.ownerDocument.defaultView as (Window & typeof globalThis) | null)?.ResizeObserver ?? ResizeObserver;
+    const ro = new RO(([e]) => setSize({ width: e.contentRect.width, height: e.contentRect.height }));
     ro.observe(el);
     return () => ro.disconnect();
   }, [el]);
@@ -229,11 +232,13 @@ function RemoteAudio({ participants, speakerId, onBlocked }: { participants: Nat
       const all = [...(container.current?.querySelectorAll("audio") ?? [])];
       void Promise.all(all.map((a) => a.play())).then(() => onBlocked(false)).catch(() => undefined);
     };
-    window.addEventListener("pointerdown", resume);
-    window.addEventListener("keydown", resume);
+    const win = container.current?.ownerDocument.defaultView ?? window;
+    win.addEventListener("pointerdown", resume);
+    win.addEventListener("keydown", resume);
+    resume();
     return () => {
-      window.removeEventListener("pointerdown", resume);
-      window.removeEventListener("keydown", resume);
+      win.removeEventListener("pointerdown", resume);
+      win.removeEventListener("keydown", resume);
     };
   }, [onBlocked]);
   return (
@@ -498,14 +503,16 @@ export interface NativeStageProps {
   onPanelChange?: (open: boolean) => void;
   /** Reports the call phase ("prejoin", "joined", …) so the page can hide controls that mean nothing before joining. */
   onPhaseChange?: (phase: string) => void;
+  /** The small always-on-top window: people only (no shared-screen tiles), one gallery, no pinned stage. */
+  mini?: boolean;
 }
 
 /** Meet-style call view for the native engine: layouts, people, chat, waiting room and controls. */
-export default function NativeStage({ api, mode, canShareScreen, onLeave, hideLeave, title, onPanelChange, onPhaseChange }: NativeStageProps) {
+export default function NativeStage({ api, mode, canShareScreen, onLeave, hideLeave, title, onPanelChange, onPhaseChange, mini }: NativeStageProps) {
   const s = useNativeState(api);
   const clock = useClock();
   const [panel, setPanel] = useState<"chat" | "people" | null>(null);
-  useEffect(() => { onPhaseChange?.(s.phase); }, [s.phase, onPhaseChange]);
+  useEffect(() => { if (!mini) onPhaseChange?.(s.phase); }, [mini, s.phase, onPhaseChange]);
   const [prefs, setPrefsState] = useState(readPrefs);
   const [layoutOpen, setLayoutOpen] = useState(false);
   const [shortcutsOpen, setShortcutsOpen] = useState(false);
@@ -631,23 +638,24 @@ export default function NativeStage({ api, mode, canShareScreen, onLeave, hideLe
   const items: Item[] = useMemo(() => {
     const list: Item[] = [];
     for (const p of s.participants) {
-      if (p.desktopTrack) list.push({ key: `${p.id}:screen`, participant: p, screen: true });
+      if (p.desktopTrack && !mini) list.push({ key: `${p.id}:screen`, participant: p, screen: true });
       list.push({ key: p.id, participant: p, screen: false });
     }
     return list;
-  }, [s.participants]);
+  }, [s.participants, mini]);
 
   // With "hide self view", your own camera leaves the grid and floats small in the corner instead.
   // Like Meet and Zoom on a phone held upright: in a one-to-one call the other person fills the screen
   // and you are a small upright picture in the corner, instead of two stacked boxes.
   const phoneUpright = size.width > 0 && size.width < 640 && size.height > size.width;
   const smallStage = size.width > 0 && size.width < 480; // a phone, or the small floating window over a whiteboard
-  const oneToOne = (phoneUpright || smallStage) && s.participants.length === 2 && !items.some((i) => i.screen);
-  const selfFloats = (prefs.hideSelf || oneToOne) && s.participants.length > 1;
+  const oneToOne = !mini && (phoneUpright || smallStage) && s.participants.length === 2 && !items.some((i) => i.screen);
+  const selfFloats = !mini && (prefs.hideSelf || oneToOne) && s.participants.length > 1;
   const gridItems = selfFloats ? items.filter((i) => !(i.participant.isLocal && !i.screen)) : items;
 
   // Main stage: a pin wins; a share or Speaker layout puts one person on stage; otherwise the gallery.
   const stage: Item | undefined = useMemo(() => {
+    if (mini) return undefined;
     const pinned = s.pinnedId ? s.participants.find((p) => p.id === s.pinnedId) : undefined;
     if (pinned) return { key: pinned.desktopTrack ? `${pinned.id}:screen` : pinned.id, participant: pinned, screen: Boolean(pinned.desktopTrack) };
     // The teacher's spotlight puts one person on everyone's main screen (your own pin still wins).
@@ -660,12 +668,16 @@ export default function NativeStage({ api, mode, canShareScreen, onLeave, hideLe
     const speaker = s.participants.find((p) => p.id === s.dominantId && !p.isLocal) ?? s.participants.find((p) => !p.isLocal);
     if (speaker) return { key: speaker.id, participant: speaker, screen: false };
     return undefined;
-  }, [s.pinnedId, s.spotlightId, s.tileView, s.participants, s.dominantId, sharers, prefs.layout]);
+  }, [mini, s.pinnedId, s.spotlightId, s.tileView, s.participants, s.dominantId, sharers, prefs.layout]);
 
   // The right-hand side is taken by the chat/people panel, or on a wide screen by the strip of small
   // tiles beside a presenter. Tell the page so its floating buttons keep clear instead of covering a tile.
   const stripShown = Boolean(stage) && gridItems.length > 1 && size.width >= 720;
-  useEffect(() => { onPanelChange?.(panel !== null || stripShown); return () => onPanelChange?.(false); }, [panel, stripShown, onPanelChange]);
+  useEffect(() => {
+    if (mini) return; // the mini window must not move the page's floating buttons
+    onPanelChange?.(panel !== null || stripShown);
+    return () => onPanelChange?.(false);
+  }, [mini, panel, stripShown, onPanelChange]);
 
   const pinToggle = (p: NativeParticipant) => api.executeCommand("pinParticipant", s.pinnedId === p.id ? null : p.id);
   const mute = (p: NativeParticipant) => api.executeCommand("muteRemoteParticipant", p.id, "audio");
@@ -755,7 +767,7 @@ export default function NativeStage({ api, mode, canShareScreen, onLeave, hideLe
 
   return (
     <TooltipProvider delayDuration={200}>
-      <div className="native-call-stage relative flex h-full w-full flex-col bg-call-bg text-call-ink">
+      <div className={cn("native-call-stage relative flex h-full w-full flex-col bg-call-bg text-call-ink", mini && "[&_[aria-label^='More options for']]:hidden")}>
         <RemoteAudio participants={s.participants} speakerId={s.speakerId} onBlocked={setAudioBlocked} />
 
         <div className="relative flex min-h-0 flex-1">
@@ -1036,6 +1048,7 @@ export default function NativeStage({ api, mode, canShareScreen, onLeave, hideLe
                 <MonitorUp className="h-5 w-5" />
               </ControlButton>
             )}
+            {!mini && (<>
             <Popover>
               <Tooltip>
                 <TooltipTrigger asChild>
@@ -1097,6 +1110,7 @@ export default function NativeStage({ api, mode, canShareScreen, onLeave, hideLe
                 <DropdownMenuItem className="hidden sm:flex" onClick={() => setShortcutsOpen(true)}><Keyboard /> Keyboard shortcuts</DropdownMenuItem>
               </DropdownMenuContent>
             </DropdownMenu>
+            </>)}
             {!hideLeave && (
               <Tooltip>
                 <TooltipTrigger asChild>
