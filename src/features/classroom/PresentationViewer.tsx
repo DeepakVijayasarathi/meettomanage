@@ -7,7 +7,7 @@ import { useToast } from "@/hooks/use-toast";
 import { cn } from "@/lib/utils";
 import { fetchPresentationFile, getPresentation, uploadPresentation } from "@/api/sessions";
 import { userMessage } from "@/lib/api";
-import { fetchResourceAsFile, isPresentablePdf, listMyResources, listResources, openResourceInNewTab, type ApiResource } from "@/api/resources";
+import { fetchResourceAsFile, isPresentablePdf, listMyResources, listResources, openResourceInNewTab, openResourceInViewer, viewerKind, type ApiResource } from "@/api/resources";
 import { useSession } from "@/state/session";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import SlideAnnotationLayer from "./SlideAnnotationLayer";
@@ -327,7 +327,7 @@ const PresentationViewer = forwardRef<PresentationViewerHandle, PresentationView
       <DialogContent className="max-w-md">
         <DialogHeader>
           <DialogTitle>Content &amp; Resources</DialogTitle>
-          <DialogDescription>Only files you have access to. Pick a PDF to present it to the class.</DialogDescription>
+          <DialogDescription>Only files you have access to. A file opens in a new tab, view only, with drawing tools: share that tab to show the class.</DialogDescription>
         </DialogHeader>
         <div className="max-h-80 space-y-1 overflow-y-auto">
           {pickerLoading && <Loader2 className="mx-auto my-6 h-5 w-5 animate-spin" />}
@@ -337,22 +337,43 @@ const PresentationViewer = forwardRef<PresentationViewerHandle, PresentationView
           )}
           {pickerItems.map((item) => {
             const pdf = isPresentablePdf(item);
+            const inViewer = viewerKind(item) !== null;
             return (
-              <button
-                key={item.id}
-                type="button"
-                disabled={!!presentingId || uploading}
-                onClick={() => presentResource(item)}
-                className="flex w-full items-center justify-between gap-2 rounded-md border px-3 py-2 text-left text-sm hover:bg-muted disabled:opacity-60"
-              >
-                <span className="min-w-0">
-                  <span className="block truncate font-medium">{item.title}</span>
-                  <span className="block truncate text-xs text-muted-foreground">
-                    {[item.batchName, pdf ? "PDF · presents in class" : "Opens in a new tab"].filter(Boolean).join(" · ")}
+              <div key={item.id} className="flex items-stretch gap-1.5">
+                <button
+                  type="button"
+                  disabled={!!presentingId || uploading}
+                  onClick={() => {
+                    // Own viewer (new tab, view-only, with drawing) for what it can show; anything else
+                    // (Word, PowerPoint, ...) keeps opening in the browser's own tab as before.
+                    if (inViewer && openResourceInViewer(item)) {
+                      setPickerOpen(false);
+                      return;
+                    }
+                    void presentResource(item);
+                  }}
+                  className="flex min-w-0 flex-1 items-center justify-between gap-2 rounded-md border px-3 py-2 text-left text-sm hover:bg-muted disabled:opacity-60"
+                >
+                  <span className="min-w-0">
+                    <span className="block truncate font-medium">{item.title}</span>
+                    <span className="block truncate text-xs text-muted-foreground">
+                      {[item.batchName, inViewer ? "Opens in a new tab · view only · draw on it" : "Opens in a new tab"].filter(Boolean).join(" · ")}
+                    </span>
                   </span>
-                </span>
-                {presentingId === item.id ? <Loader2 className="h-4 w-4 shrink-0 animate-spin" /> : <FileUp className="h-4 w-4 shrink-0 opacity-50" />}
-              </button>
+                  {presentingId === item.id ? <Loader2 className="h-4 w-4 shrink-0 animate-spin" /> : <FileUp className="h-4 w-4 shrink-0 opacity-50" />}
+                </button>
+                {pdf && (
+                  <button
+                    type="button"
+                    disabled={!!presentingId || uploading}
+                    onClick={() => void presentResource(item)}
+                    title="Show this PDF inside the class's Slides tab instead (students follow your page)"
+                    className="shrink-0 rounded-md border px-2.5 text-xs font-medium text-muted-foreground hover:bg-muted disabled:opacity-60"
+                  >
+                    Show in Slides
+                  </button>
+                )}
+              </div>
             );
           })}
         </div>

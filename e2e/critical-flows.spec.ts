@@ -86,7 +86,7 @@ test("visitor books a real available demo slot", async ({ page }) => {
     return json(route, []);
   });
 
-  await page.goto("/demo", { waitUntil: "commit" });
+  await page.goto("/t/academy-one/demo", { waitUntil: "commit" });
   await page.getByLabel("Your name").fill("Priya Kapoor");
   await page.getByLabel("Email", { exact: true }).fill("priya@example.test");
   await page.getByLabel("Phone").fill("9876543210");

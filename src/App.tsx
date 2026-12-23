@@ -209,6 +209,7 @@ const ParentAddChild = lazy(() => import("@/features/parent/AddChild"));
 const LiveClassroom = lazy(() => import("@/features/classroom/LiveClassroom"));
 const StaffLiveClassroom = lazy(() => import("@/features/classroom/StaffLiveClassroom"));
 const PersonalMeetingRoom = lazy(() => import("@/features/classroom/PersonalMeetingRoom"));
+const ResourceViewer = lazy(() => import("@/features/classroom/ResourceViewer"));
 const RecordingObserver = lazy(() => import("@/features/classroom/RecordingObserver"));
 // Development-only preview of the native call screen with simulated students (not in production builds).
 const CallPreview = import.meta.env.DEV ? lazy(() => import("@/features/classroom/native/CallPreview")) : null;
@@ -382,6 +383,16 @@ export default function App() {
               element={
                 <RequireAuth role="admin" also={["subadmin", "management", "coordinator", "admission", "itadmin", "executive"]}>
                   <StaffLiveClassroom />
+                </RequireAuth>
+              }
+            />
+            {/* A file picked from Resources during a class opens here, in its own tab: view-only, with
+                drawing tools, so the teacher can share this tab and annotate for the class. */}
+            <Route
+              path="/resource-viewer/:id"
+              element={
+                <RequireAuth role="teacher" also={["admin", "subadmin", "management", "coordinator", "admission", "itadmin", "executive"]}>
+                  <ResourceViewer />
                 </RequireAuth>
               }
             />

@@ -1154,8 +1154,16 @@ export class NativeJitsiApi {
   }
 
   /** Blur or replace what is behind the person on the local camera (see virtualBackground.ts). */
-  private async applyBackground(choice: BackgroundChoice) {
+  private bgQueue: Promise<void> = Promise.resolve();
+  private applyBackground(choice: BackgroundChoice): Promise<void> {
+    // lib-jitsi-meet refuses a second setEffect while one is still switching the stream, which used to
+    // drop a quick second pick back to "no background". Run the picks one after the other instead.
     this.update({ background: choice });
+    this.bgQueue = this.bgQueue.then(() => this.runBackground(this.state.background)).catch(() => undefined);
+    return this.bgQueue;
+  }
+
+  private async runBackground(choice: BackgroundChoice) {
     const track = this.localVideo as (JitsiTrack & { setEffect?: (e: unknown) => Promise<void> }) | null;
     if (!track?.setEffect) return;
     try {

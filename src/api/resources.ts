@@ -353,3 +353,33 @@ export async function fetchResourceAsFile(id: string, title: string, asTeacher: 
   const name = /\.pdf$/i.test(title) ? title : `${title}.pdf`;
   return new File([blob], name, { type: "application/pdf" });
 }
+
+/** Kinds the in-platform viewer can draw itself (and so can be shown without offering a download). */
+export function viewerKind(resource: { mimeType?: string | null; title: string }): "pdf" | "image" | "video" | "audio" | null {
+  const mime = resource.mimeType ?? "";
+  if (mime === "application/pdf" || /\.pdf$/i.test(resource.title)) return "pdf";
+  if (mime.startsWith("image/") || /\.(png|jpe?g|gif|webp|bmp|svg)$/i.test(resource.title)) return "image";
+  if (mime.startsWith("video/") || /\.(mp4|webm|mov|m4v)$/i.test(resource.title)) return "video";
+  if (mime.startsWith("audio/") || /\.(mp3|wav|m4a|ogg)$/i.test(resource.title)) return "audio";
+  return null;
+}
+
+/** The file's bytes for the in-platform viewer (teachers use their own-batch endpoint, staff the staff one). */
+export async function fetchResourceForViewer(id: string, asTeacher: boolean): Promise<{ blob: Blob } | { externalUrl: string }> {
+  const response = await tenantFileFetch(asTeacher ? `/api/resources/${id}/mine/download` : `/api/resources/${id}/download`);
+  if (!response.ok) throw new ApiError(response.status, await readProblemMessage(response));
+  if (response.headers.get("content-type")?.includes("application/json")) {
+    const body = (await response.json().catch(() => null)) as { externalUrl?: string } | null;
+    if (body?.externalUrl && /^https?:\/\//i.test(body.externalUrl)) return { externalUrl: body.externalUrl };
+    throw new Error("This item is a link, not a file that can be shown here.");
+  }
+  return { blob: await response.blob() };
+}
+
+/** Opens a resource in the platform's own viewer in a new tab (view-only, with drawing tools). */
+export function openResourceInViewer(resource: { id: string; title: string; mimeType?: string | null }): boolean {
+  const prefix = (window.location.pathname.match(/^\/t\/[a-z][a-z0-9-]{2,49}(?=\/|$)/)?.[0]) ?? "";
+  const q = new URLSearchParams({ title: resource.title, kind: viewerKind(resource) ?? "" });
+  // Deliberately without "noopener": the new tab needs this tab's signed-in session (sessionStorage is copied on open).
+  return !!window.open(`${prefix}/resource-viewer/${encodeURIComponent(resource.id)}?${q}`, "_blank");
+}
