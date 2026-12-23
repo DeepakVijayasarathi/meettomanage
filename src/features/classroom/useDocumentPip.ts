@@ -139,5 +139,5 @@ export function useDocumentPip(options: { enabled: boolean; autoOpen: boolean })
 
   useEffect(() => close, [close]);
 
-  return { pipRoot, isOpen: !!pipRoot, toggle, close, supported: isDocumentPipSupported() };
+  return { pipRoot, isOpen: !!pipRoot, open, toggle, close, supported: isDocumentPipSupported() };
 }

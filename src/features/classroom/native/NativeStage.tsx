@@ -1,6 +1,9 @@
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore, type FormEvent, type ReactNode } from "react";
 import {
   Image as ImageIcon,
+  Ban,
+  Check,
+  Plus,
   Bell,
   BellOff,
   ChevronLeft,
@@ -38,6 +41,7 @@ import {
 import { cn, getInitials } from "@/lib/utils";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 import type { BackgroundChoice } from "./virtualBackground";
+import { backgroundPresets } from "./backgroundPresets";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
@@ -741,13 +745,15 @@ export default function NativeStage({ api, mode, canShareScreen, onLeave, hideLe
       targets[stage.key] = 720;
       for (const i of gridItems) if (i.key !== stage.key) targets[i.key] = 180;
     } else {
-      const h = tileW >= 480 ? 720 : tileW >= 260 ? 360 : 180;
+      // The small always-on-top window shows several ~200px-tall tiles: asking the bridge for 360p there
+      // only costs bandwidth/decoding (jerky video on a weak connection), so size the request by height.
+      const h = mini ? (tileH >= 330 ? 360 : 180) : tileW >= 480 ? 720 : tileW >= 260 ? 360 : 180;
       for (const i of pageItems) targets[i.key] = h;
     }
     // Data saver: stop receiving other people's cameras (shared screens still arrive); audio is unaffected.
     if (prefs.dataSaver) for (const key of Object.keys(targets)) if (!key.endsWith(":screen")) targets[key] = 0;
     return JSON.stringify(targets);
-  }, [joined, stage, gridItems, pageItems, tileW, prefs.dataSaver]);
+  }, [joined, stage, gridItems, pageItems, tileW, tileH, mini, prefs.dataSaver]);
   useEffect(() => {
     if (qualityKey) api.executeCommand("setVideoQuality", JSON.parse(qualityKey));
   }, [api, qualityKey]);
@@ -1292,46 +1298,39 @@ function PreJoin({ api, state, title, mode, onSettings, onLeave }: {
   );
 }
 
-function svgBg(a: string, b: string) {
-  return `data:image/svg+xml;utf8,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="720"><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="${a}"/><stop offset="1" stop-color="${b}"/></linearGradient></defs><rect width="1280" height="720" fill="url(#g)"/></svg>`)}`;
-}
-const BACKGROUND_PRESETS: { label: string; choice: BackgroundChoice; swatch: string }[] = [
-  { label: "No background effect", choice: { kind: "none" }, swatch: "" },
-  { label: "Slight blur", choice: { kind: "blur", strength: "light" }, swatch: "" },
-  { label: "Blur", choice: { kind: "blur", strength: "strong" }, swatch: "" },
-  { label: "Warm orange", choice: { kind: "image", url: svgBg("#FFB067", "#F25C05") }, swatch: "linear-gradient(135deg,#FFB067,#F25C05)" },
-  { label: "Cream", choice: { kind: "image", url: svgBg("#FFF4E8", "#FFE0C2") }, swatch: "linear-gradient(135deg,#FFF4E8,#FFE0C2)" },
-  { label: "Ocean", choice: { kind: "image", url: svgBg("#7DD3FC", "#1D4ED8") }, swatch: "linear-gradient(135deg,#7DD3FC,#1D4ED8)" },
-  { label: "Forest", choice: { kind: "image", url: svgBg("#86EFAC", "#166534") }, swatch: "linear-gradient(135deg,#86EFAC,#166534)" },
-  { label: "Night", choice: { kind: "image", url: svgBg("#475569", "#0F172A") }, swatch: "linear-gradient(135deg,#475569,#0F172A)" },
-];
-
-/** Blur / picture behind you, like Meet's "Apply visual effects". */
+/** Blur or a picture behind you, like Meet's "Apply visual effects": ready-made options plus your own. */
 function BackgroundPicker({ api, state }: { api: NativeJitsiApi; state: NativeState }) {
   const fileRef = useRef<HTMLInputElement>(null);
+  const presets = useMemo(() => backgroundPresets(), []);
   const cur = state.background;
   const same = (c: BackgroundChoice) => JSON.stringify(c) === JSON.stringify(cur);
   const pick = (c: BackgroundChoice) => api.executeCommand("setVirtualBackground", c.kind === "none" ? false : c);
+  const tile = "group relative aspect-video w-full min-w-0 overflow-hidden rounded-lg border border-input bg-call-raised text-[11px] font-medium transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-orange hover:border-brand-orange/60";
   return (
-    <div className="grid gap-1.5 text-sm">
-      <span className="font-medium">Background</span>
-      <div className="flex flex-wrap gap-2">
-        {BACKGROUND_PRESETS.map((b) => (
-          <button
-            key={b.label}
-            type="button"
-            title={b.label}
-            aria-label={b.label}
-            aria-pressed={same(b.choice)}
-            onClick={() => pick(b.choice)}
-            style={b.swatch ? { background: b.swatch } : undefined}
-            className={cn("flex h-12 w-16 items-center justify-center rounded-md border border-input bg-call-raised text-[10px] font-medium", same(b.choice) && "ring-2 ring-brand-orange")}
-          >
-            {!b.swatch && (b.choice.kind === "none" ? "None" : b.choice.kind === "blur" && b.choice.strength === "light" ? "Slight blur" : "Blur")}
-          </button>
-        ))}
-        <button type="button" onClick={() => fileRef.current?.click()} aria-label="Upload a background picture" title="Upload your own picture" className="flex h-12 w-16 items-center justify-center rounded-md border border-dashed border-input text-xs">
-          + Upload
+    <section className="grid min-w-0 gap-2 text-sm" aria-label="Background">
+      <div className="flex items-baseline justify-between gap-2">
+        <h3 className="font-medium">Background</h3>
+        <span className="truncate text-xs text-muted-foreground">Blur your room or pick a scene</span>
+      </div>
+      <div className="grid grid-cols-3 gap-2 min-[420px]:grid-cols-4 sm:grid-cols-5">
+        {presets.map((b) => {
+          const on = same(b.choice);
+          return (
+            <button key={b.id} type="button" title={b.label} aria-label={b.label} aria-pressed={on} onClick={() => pick(b.choice)} className={cn(tile, on && "border-brand-orange ring-2 ring-brand-orange")}>
+              {b.thumb ? (
+                <span className="absolute inset-0 bg-cover bg-center" style={{ backgroundImage: `url("${b.thumb}")` }} aria-hidden />
+              ) : b.choice.kind === "none" ? (
+                <span className="absolute inset-0 flex items-center justify-center text-muted-foreground"><Ban className="h-5 w-5" aria-hidden /></span>
+              ) : (
+                <span className={cn("absolute inset-0 bg-gradient-to-br from-brand-orange/50 via-sky-300/60 to-emerald-300/60", b.choice.kind === "blur" && b.choice.strength === "strong" ? "blur-[7px]" : "blur-[3px]")} aria-hidden />
+              )}
+              <span className="absolute inset-x-0 bottom-0 truncate bg-black/55 px-1.5 py-0.5 text-left text-[10px] text-white">{b.label}</span>
+              {on && <span className="absolute right-1 top-1 flex h-4 w-4 items-center justify-center rounded-full bg-brand-orange text-white"><Check className="h-3 w-3" aria-hidden /></span>}
+            </button>
+          );
+        })}
+        <button type="button" onClick={() => fileRef.current?.click()} aria-label="Upload a background picture" title="Upload your own picture" className={cn(tile, "flex flex-col items-center justify-center gap-0.5 border-dashed text-muted-foreground")}>
+          <Plus className="h-4 w-4" aria-hidden /> Upload
         </button>
         <input
           ref={fileRef}
@@ -1345,7 +1344,7 @@ function BackgroundPicker({ api, state }: { api: NativeJitsiApi; state: NativeSt
           }}
         />
       </div>
-    </div>
+    </section>
   );
 }
 
@@ -1377,12 +1376,12 @@ function DeviceSettings({ open, onOpenChange, api, state }: { open: boolean; onO
   ];
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-md">
+      <DialogContent className="max-w-lg overflow-x-hidden [&>*]:min-w-0">
         <DialogHeader>
           <DialogTitle>Settings</DialogTitle>
           <DialogDescription>Switch devices without leaving the class.</DialogDescription>
         </DialogHeader>
-        <div className="relative aspect-video overflow-hidden rounded-lg bg-call-raised">
+        <div className="relative mx-auto aspect-video w-full max-w-sm overflow-hidden rounded-lg bg-call-raised sm:max-w-md [@media(max-height:560px)]:max-w-[14rem]">
           {videoTrack && !videoOff
             ? <TrackVideo track={videoTrack} mirror />
             : <p className="absolute inset-0 flex items-center justify-center text-sm text-muted-foreground">Camera is off</p>}
@@ -1403,7 +1402,7 @@ function DeviceSettings({ open, onOpenChange, api, state }: { open: boolean; onO
                   value={current(kind, picked)}
                   onChange={(e) => api.executeCommand(command, e.target.value)}
                   disabled={list.length === 0}
-                  className="h-9 rounded-md border border-input bg-background px-2 text-sm disabled:opacity-60"
+                  className="h-9 w-full min-w-0 truncate rounded-md border border-input bg-background px-2 text-sm disabled:opacity-60"
                 >
                   {list.length === 0 && <option value="">No {label.toLowerCase()} found</option>}
                   {list.map((d, i) => <option key={d.deviceId} value={d.deviceId}>{d.label || `${label} ${i + 1}`}</option>)}
