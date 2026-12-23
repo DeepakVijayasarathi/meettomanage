@@ -67,6 +67,8 @@ interface PresentationViewerProps {
   marks: SlideMarksStore;
   /** Teacher's own mark ops: the panel applies them locally and broadcasts them. */
   onMarkOp: (op: SlideMarkOp) => void;
+  /** Reports enlarge/shrink so the call layout can float the video, same as the whiteboard. */
+  onMaximizedChange?: (maximized: boolean) => void;
 }
 
 /**
@@ -76,7 +78,7 @@ interface PresentationViewerProps {
  * instead of anyone re-uploading or re-rendering server-side per click.
  */
 const PresentationViewer = forwardRef<PresentationViewerHandle, PresentationViewerProps>(function PresentationViewer(
-  { sessionId, canPresent, onSlideChange, marks, onMarkOp },
+  { sessionId, canPresent, onSlideChange, marks, onMarkOp, onMaximizedChange },
   ref
 ) {
   const { toast } = useToast();
@@ -98,6 +100,12 @@ const PresentationViewer = forwardRef<PresentationViewerHandle, PresentationView
   // otherwise lives in the same ~380px side panel, cramped for anyone at the back of the room
   // to actually read the slide (teacher feedback: wanted the same full-screen option here too).
   const [maximized, setMaximized] = useState(false);
+  const onMaximizedChangeRef = useRef(onMaximizedChange);
+  onMaximizedChangeRef.current = onMaximizedChange;
+  useEffect(() => {
+    onMaximizedChangeRef.current?.(maximized);
+    return () => onMaximizedChangeRef.current?.(false);
+  }, [maximized]);
   useEffect(() => {
     if (!maximized) return;
     const onKeyDown = (e: KeyboardEvent) => {

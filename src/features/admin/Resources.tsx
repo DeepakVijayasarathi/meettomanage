@@ -212,6 +212,9 @@ export default function AdminResources() {
   const [folderBusy, setFolderBusy] = useState(false);
   const [folderError, setFolderError] = useState<string | null>(null);
   const [deleting, setDeleting] = useState<ApiResourceFolder | null>(null);
+  // Typed folder name, required before a folder that still has files/subfolders is wiped.
+  const [deleteTyped, setDeleteTyped] = useState("");
+  const deletingHasContents = !!deleting && (deleting.fileCount > 0 || deleting.subfolderCount > 0);
   const [deletingFile, setDeletingFile] = useState<Resource | null>(null);
   const [sharing, setSharing] = useState<ApiResourceFolder | null>(null);
 
@@ -254,7 +257,8 @@ export default function AdminResources() {
       setDemoFolders((prev) => prev.filter((f) => f.id !== deleting.id));
       return;
     }
-    await deleteResourceFolder(deleting.id); // rejects (with the reason) if the folder isn't empty; ConfirmDialog shows it
+    // An empty folder deletes as before; one with contents only gets here after its name was typed.
+    await deleteResourceFolder(deleting.id, deletingHasContents);
     reloadFolders();
     toast({ variant: "success", title: "Folder deleted" });
   }
@@ -713,13 +717,38 @@ export default function AdminResources() {
 
       <ConfirmDialog
         open={deleting !== null}
-        onOpenChange={(open) => !open && setDeleting(null)}
+        onOpenChange={(open) => {
+          if (!open) {
+            setDeleting(null);
+            setDeleteTyped("");
+          }
+        }}
         title={`Delete “${deleting?.name}”?`}
-        description="Only an empty folder can be deleted. Delete or move its files out first (the bin icon on each file). Parents it was shared with lose that access."
-        confirmLabel="Delete folder"
+        description={
+          deletingHasContents
+            ? "This folder still has files or subfolders. Deleting it permanently deletes everything inside it, and parents or batches it was shared with lose that access. This can't be undone."
+            : "Parents it was shared with lose that access."
+        }
+        confirmLabel={deletingHasContents ? "Delete folder and everything inside" : "Delete folder"}
         destructive
+        confirmDisabled={deletingHasContents && deleteTyped.trim() !== deleting?.name}
         onConfirm={confirmDelete}
-      />
+      >
+        {deletingHasContents && (
+          <div className="grid gap-1.5">
+            <Label htmlFor="delete-folder-name" className="text-sm">
+              Type <span className="font-semibold">{deleting?.name}</span> to confirm
+            </Label>
+            <Input
+              id="delete-folder-name"
+              value={deleteTyped}
+              onChange={(e) => setDeleteTyped(e.target.value)}
+              autoComplete="off"
+              placeholder={deleting?.name}
+            />
+          </div>
+        )}
+      </ConfirmDialog>
 
       {sharing && (
         <ShareFolderDialog

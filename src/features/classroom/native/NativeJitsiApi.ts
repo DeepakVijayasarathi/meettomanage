@@ -1,4 +1,5 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
+import { VirtualBackgroundEffect, type BackgroundChoice } from "./virtualBackground";
 import {
   loadLibJitsiMeet,
   serviceUrlFor,
@@ -108,6 +109,8 @@ export interface NativeState {
   localRecording: boolean;
   /** Devices picked in Settings (null = browser default). */
   cameraId: string | null;
+  /** What is behind you on your own camera (blur / picture); "none" = your real room. */
+  background: BackgroundChoice;
   micId: string | null;
   speakerId: string | null;
 }
@@ -234,6 +237,7 @@ export class NativeJitsiApi {
     preview: null,
     localRecording: false,
     cameraId: null,
+    background: { kind: "none" },
     micId: null,
     speakerId: null,
   };
@@ -244,6 +248,7 @@ export class NativeJitsiApi {
   private conference: JitsiConference | null = null;
   private localAudio: JitsiTrack | null = null;
   private localVideo: JitsiTrack | null = null;
+  private bgEffect: VirtualBackgroundEffect | null = null;
   private localDesktop: JitsiTrack | null = null;
   /** True while a share is being started (the browser's picker is open). */
   private shareStarting = false;
@@ -388,8 +393,13 @@ export class NativeJitsiApi {
       // The iframe build's noise filter and virtual backgrounds are jitsi-meet app features,
       // not part of lib-jitsi-meet; the browser's own noise suppression stays on (constraints).
       case "setNoiseSuppressionEnabled":
-      case "setVirtualBackground":
         break;
+      case "setVirtualBackground": {
+        const a = args[0];
+        const choice: BackgroundChoice = a && typeof a === "object" && "kind" in (a as object) ? (a as BackgroundChoice) : { kind: "none" };
+        void this.applyBackground(choice);
+        break;
+      }
       default:
         break;
     }
@@ -962,6 +972,7 @@ export class NativeJitsiApi {
         this.emit(kind === "audio" ? "audioMuteStatusChanged" : "videoMuteStatusChanged", { muted: false });
         this.update({ deviceError: null });
         this.refreshPreview();
+        if (kind === "video") void this.reapplyBackground();
       } catch {
         this.update({ deviceError: kind === "audio" ? "Your microphone couldn't be opened — check the browser's site permissions." : "Your camera couldn't be opened — check the browser's site permissions." });
       }
@@ -1136,9 +1147,39 @@ export class NativeJitsiApi {
     if (kind === "audio") this.localAudio = created;
     else this.localVideo = created;
     void old?.dispose?.().catch(() => undefined);
+    if (kind === "video") void this.reapplyBackground();
     this.patchParticipant(this.state.localId, kind === "audio" ? { audioTrack: created, audioMuted: wasMuted } : { videoTrack: created, videoMuted: wasMuted });
     this.update(kind === "audio" ? { micId: deviceId, deviceError: notice ?? null } : { cameraId: deviceId, deviceError: notice ?? null });
     this.refreshPreview();
+  }
+
+  /** Blur or replace what is behind the person on the local camera (see virtualBackground.ts). */
+  private async applyBackground(choice: BackgroundChoice) {
+    this.update({ background: choice });
+    const track = this.localVideo as (JitsiTrack & { setEffect?: (e: unknown) => Promise<void> }) | null;
+    if (!track?.setEffect) return;
+    try {
+      if (choice.kind === "none") {
+        await track.setEffect(undefined);
+        this.bgEffect = null;
+      } else {
+        if (this.bgEffect) this.bgEffect.setChoice(choice);
+        else {
+          this.bgEffect = new VirtualBackgroundEffect(choice);
+          await track.setEffect(this.bgEffect);
+        }
+      }
+    } catch {
+      this.bgEffect = null;
+      this.update({ background: { kind: "none" }, deviceError: "Your background couldn't be changed on this device." });
+    }
+    this.refreshPreview();
+  }
+
+  private async reapplyBackground() {
+    const choice = this.state.background;
+    this.bgEffect = null;
+    if (choice.kind !== "none") await this.applyBackground(choice);
   }
 
   private setPinned(id: string | null) {

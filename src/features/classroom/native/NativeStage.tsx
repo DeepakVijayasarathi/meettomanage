@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore, type FormEvent, type ReactNode } from "react";
 import {
+  Image as ImageIcon,
   Bell,
   BellOff,
   ChevronLeft,
@@ -36,6 +37,7 @@ import {
 } from "lucide-react";
 import { cn, getInitials } from "@/lib/utils";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
+import type { BackgroundChoice } from "./virtualBackground";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
@@ -1085,6 +1087,7 @@ export default function NativeStage({ api, mode, canShareScreen, onLeave, hideLe
                 )}
                 <DropdownMenuItem onClick={() => setPrefs({ hideSelf: !prefs.hideSelf })}><EyeOff /> {prefs.hideSelf ? "Show me in the grid" : "Move me to the corner"}</DropdownMenuItem>
                 <DropdownMenuItem onClick={() => setPrefs({ dataSaver: !prefs.dataSaver })}><WifiOff /> {prefs.dataSaver ? "Turn other people's video back on" : "Data saver: turn off incoming video"}</DropdownMenuItem>
+                <DropdownMenuItem onClick={() => setSettingsOpen(true)}><ImageIcon /> Change background</DropdownMenuItem>
                 <DropdownMenuItem onClick={() => setSettingsOpen(true)}><Settings /> Settings</DropdownMenuItem>
                 {isModerator && (
                   <DropdownMenuItem onClick={() => setPrefs({ sounds: !prefs.sounds })}>
@@ -1275,6 +1278,63 @@ function PreJoin({ api, state, title, mode, onSettings, onLeave }: {
   );
 }
 
+function svgBg(a: string, b: string) {
+  return `data:image/svg+xml;utf8,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="720"><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="${a}"/><stop offset="1" stop-color="${b}"/></linearGradient></defs><rect width="1280" height="720" fill="url(#g)"/></svg>`)}`;
+}
+const BACKGROUND_PRESETS: { label: string; choice: BackgroundChoice; swatch: string }[] = [
+  { label: "No background effect", choice: { kind: "none" }, swatch: "" },
+  { label: "Slight blur", choice: { kind: "blur", strength: "light" }, swatch: "" },
+  { label: "Blur", choice: { kind: "blur", strength: "strong" }, swatch: "" },
+  { label: "Warm orange", choice: { kind: "image", url: svgBg("#FFB067", "#F25C05") }, swatch: "linear-gradient(135deg,#FFB067,#F25C05)" },
+  { label: "Cream", choice: { kind: "image", url: svgBg("#FFF4E8", "#FFE0C2") }, swatch: "linear-gradient(135deg,#FFF4E8,#FFE0C2)" },
+  { label: "Ocean", choice: { kind: "image", url: svgBg("#7DD3FC", "#1D4ED8") }, swatch: "linear-gradient(135deg,#7DD3FC,#1D4ED8)" },
+  { label: "Forest", choice: { kind: "image", url: svgBg("#86EFAC", "#166534") }, swatch: "linear-gradient(135deg,#86EFAC,#166534)" },
+  { label: "Night", choice: { kind: "image", url: svgBg("#475569", "#0F172A") }, swatch: "linear-gradient(135deg,#475569,#0F172A)" },
+];
+
+/** Blur / picture behind you, like Meet's "Apply visual effects". */
+function BackgroundPicker({ api, state }: { api: NativeJitsiApi; state: NativeState }) {
+  const fileRef = useRef<HTMLInputElement>(null);
+  const cur = state.background;
+  const same = (c: BackgroundChoice) => JSON.stringify(c) === JSON.stringify(cur);
+  const pick = (c: BackgroundChoice) => api.executeCommand("setVirtualBackground", c.kind === "none" ? false : c);
+  return (
+    <div className="grid gap-1.5 text-sm">
+      <span className="font-medium">Background</span>
+      <div className="flex flex-wrap gap-2">
+        {BACKGROUND_PRESETS.map((b) => (
+          <button
+            key={b.label}
+            type="button"
+            title={b.label}
+            aria-label={b.label}
+            aria-pressed={same(b.choice)}
+            onClick={() => pick(b.choice)}
+            style={b.swatch ? { background: b.swatch } : undefined}
+            className={cn("flex h-12 w-16 items-center justify-center rounded-md border border-input bg-call-raised text-[10px] font-medium", same(b.choice) && "ring-2 ring-brand-orange")}
+          >
+            {!b.swatch && (b.choice.kind === "none" ? "None" : b.choice.kind === "blur" && b.choice.strength === "light" ? "Slight blur" : "Blur")}
+          </button>
+        ))}
+        <button type="button" onClick={() => fileRef.current?.click()} aria-label="Upload a background picture" title="Upload your own picture" className="flex h-12 w-16 items-center justify-center rounded-md border border-dashed border-input text-xs">
+          + Upload
+        </button>
+        <input
+          ref={fileRef}
+          type="file"
+          accept="image/*"
+          className="hidden"
+          onChange={(e) => {
+            const f = e.target.files?.[0];
+            if (f) pick({ kind: "image", url: URL.createObjectURL(f) });
+            e.target.value = "";
+          }}
+        />
+      </div>
+    </div>
+  );
+}
+
 /** Camera, microphone and speaker pickers, like Meet's Settings > Audio / Video. */
 function DeviceSettings({ open, onOpenChange, api, state }: { open: boolean; onOpenChange: (o: boolean) => void; api: NativeJitsiApi; state: NativeState }) {
   const [devices, setDevices] = useState<MediaDeviceInfo[]>([]);
@@ -1318,6 +1378,7 @@ function DeviceSettings({ open, onOpenChange, api, state }: { open: boolean; onO
             <Mic className="h-4 w-4" aria-hidden /> <MicMeter api={api} track={audioTrack} wide /> <span>Speak to test your microphone</span>
           </div>
         )}
+        <BackgroundPicker api={api} state={state} />
         <div className="grid gap-3">
           {rows.filter(([, , , , shown]) => shown).map(([label, kind, picked, command]) => {
             const list = of(kind);

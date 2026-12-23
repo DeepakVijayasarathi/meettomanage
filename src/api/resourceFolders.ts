@@ -50,7 +50,9 @@ export const updateResourceFolder = (id: string, name: string, parentFolderId: s
     body: JSON.stringify({ name, parentFolderId, description: description ?? null }),
   });
 
-export const deleteResourceFolder = (id: string) => apiFetch<void>(`/api/resource-folders/${id}`, { method: "DELETE" });
+/** `deleteContents` also deletes every file and subfolder inside (the server refuses a non-empty folder otherwise). */
+export const deleteResourceFolder = (id: string, deleteContents = false) =>
+  apiFetch<void>(`/api/resource-folders/${id}${deleteContents ? "?deleteContents=true" : ""}`, { method: "DELETE" });
 
 export const listFolderAccess = (id: string) => apiFetch<ApiFolderAccess[]>(`/api/resource-folders/${id}/access`);
 

@@ -27,6 +27,8 @@ import { cn } from "@/lib/utils";
 import { primeAudioUnlock } from "@/lib/sounds";
 import InteractivePanel from "./InteractivePanel";
 import { useMeetingPip } from "./useMeetingPip";
+import { useDocumentPip } from "./useDocumentPip";
+import { createPortal } from "react-dom";
 import ClassroomBlocked from "./ClassroomBlocked";
 import { isPortraitPhone } from "./portraitPhone";
 import { loadJitsiScript } from "./jitsiScript";
@@ -629,7 +631,17 @@ export default function JitsiLive({
     onToggleMic: () => jitsiApiRef.current?.executeCommand("toggleAudio"),
     onToggleCamera: () => jitsiApiRef.current?.executeCommand("toggleVideo"),
   });
+  // Native engine: the call is plain page elements, so the mini window is a Document
+  // Picture-in-Picture window that Chrome also opens by itself when the tab is left.
+  const docPip = useDocumentPip({ enabled: engine === "native" && !isRecordingObserver, autoOpen: true });
   async function toggleMiniWindow() {
+    if (engine === "native" && docPip.supported) {
+      const opened = await docPip.toggle();
+      if (opened) {
+        toast({ variant: "success", title: "Mini window is on", description: "The class stays visible on top while you use other tabs or apps. Only you see this window." });
+      }
+      return;
+    }
     const result = await toggleMiniWindowPip();
     if (result === "ok") {
       toast({
@@ -1762,7 +1774,7 @@ export default function JitsiLive({
         // nothing here sets it anymore. Explicitly turning it off clears that remembered
         // choice too, actually landing on "none" rather than just not making it worse going
         // forward — same fix already applied to students/children below, now for everyone.
-        api?.executeCommand("setVirtualBackground", false);
+        if (!(api instanceof NativeJitsiApi)) api?.executeCommand("setVirtualBackground", false);
         // Prompt to share the screen right at join — skipped for the recording observer (it's
         // Jibri's own silent capture bot, nobody there to click anything) and for a call with no
         // backing ClassSession to ever record against (the Personal Meeting Room -- it now has
@@ -3171,18 +3183,37 @@ export default function JitsiLive({
                   <p className="text-sm">Getting your class ready…</p>
                 </div>
               )}
-              {engine === "native" && nativeApi && (
-                <NativeStage
-                  api={nativeApi}
-                  mode={mode}
-                  canShareScreen={canShareScreen}
-                  onLeave={() => setLeaveConfirmOpen(true)}
-                  hideLeave={isRecordingObserver}
-                  title={title}
-                  onPanelChange={setNativePanelOpen}
-                  onPhaseChange={setNativePhase}
-                />
-              )}
+              {engine === "native" && nativeApi && (() => {
+                const stage = (
+                  <NativeStage
+                    api={nativeApi}
+                    mode={mode}
+                    canShareScreen={canShareScreen}
+                    onLeave={() => setLeaveConfirmOpen(true)}
+                    hideLeave={isRecordingObserver}
+                    title={title}
+                    onPanelChange={setNativePanelOpen}
+                    onPhaseChange={setNativePhase}
+                  />
+                );
+                // In the mini window the stage lives in the floating window instead of the page.
+                return docPip.pipRoot ? (
+                  <>
+                    {createPortal(
+                      <div className="h-full w-full bg-call-surface text-call-ink [&_[data-float-hide]]:hidden">{stage}</div>,
+                      docPip.pipRoot
+                    )}
+                    <div className="flex h-full min-h-[160px] items-center justify-center p-4 text-center text-sm text-call-ink/70" role="status">
+                      The class is in the mini window.{" "}
+                      <button type="button" className="ml-1 font-semibold underline" onClick={docPip.close}>
+                        Bring it back
+                      </button>
+                    </div>
+                  </>
+                ) : (
+                  stage
+                );
+              })()}
             </div>
             {boardMaximized && !floatHidden && (
               <div

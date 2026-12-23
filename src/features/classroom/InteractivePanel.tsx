@@ -535,6 +535,7 @@ export default function InteractivePanel({ sessionId, mode, displayName, hubToke
             onSlideChange={(pageIndex) => hubRef.current?.sendSlide(pageIndex)}
             marks={slideMarks}
             onMarkOp={sendSlideMark}
+            onMaximizedChange={onBoardMaximizedChange}
           />
         </TabsContent>
 
