@@ -187,7 +187,8 @@ export default function AdminBilling({ delegated = false }: { delegated?: boolea
 
   function openRefundForm(transaction: ApiPaymentTransaction) {
     setRefundTargetId(transaction.id);
-    setRefundAmount(String(transaction.amount - transaction.alreadyRefunded));
+    // Rounded to paise: 1000.1 - 0.2 is 999.9000000000001 in floating point.
+    setRefundAmount(String(Math.round((transaction.amount - transaction.alreadyRefunded) * 100) / 100));
     setRefundReason("");
     setRefundError(null);
   }
@@ -196,7 +197,7 @@ export default function AdminBilling({ delegated = false }: { delegated?: boolea
     if (!refundTargetId || !detail?.apiId) return;
     const amount = Number(refundAmount);
     const target = transactions.find((t) => t.id === refundTargetId);
-    const refundable = target ? target.amount - target.alreadyRefunded : 0;
+    const refundable = target ? Math.round((target.amount - target.alreadyRefunded) * 100) / 100 : 0;
     if (!Number.isFinite(amount) || amount <= 0) {
       setRefundError("Enter a valid amount.");
       return;

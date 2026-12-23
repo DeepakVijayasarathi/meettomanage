@@ -374,7 +374,7 @@ export default function AcademyHealth() {
                                 <TableCell>{c.teacher}</TableCell>
                                 <TableCell className="whitespace-nowrap text-sm">{dateTime(c.scheduledStartUtc)}</TableCell>
                                 <TableCell><StatusPill status={classTone(c.status)} label={c.status} /></TableCell>
-                                <TableCell className={cn("text-right tabular-nums", c.lateStartMinutes >= 5 && "font-semibold text-warning-foreground")}>{c.lateStartMinutes}</TableCell>
+                                <TableCell className={cn("text-right tabular-nums", c.lateStartMinutes > 5 && "font-semibold text-warning-foreground")}>{c.lateStartMinutes}</TableCell>
                                 <TableCell className="text-right tabular-nums">{c.heldMinutes}/{c.scheduledMinutes}</TableCell>
                                 <TableCell className="text-right tabular-nums">{c.studentJoins}</TableCell>
                                 <TableCell className={cn("text-right tabular-nums", c.drops >= 3 && "font-semibold text-destructive")}>{c.drops}</TableCell>

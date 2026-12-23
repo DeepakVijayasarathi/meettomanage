@@ -398,7 +398,7 @@ export default function Login({ mode = "login" }: { mode?: "login" | "demo" }) {
 
             <div className="flex items-center justify-between">
               <label className="flex items-center gap-2 text-sm font-medium text-[#1C1917]">
-                <Checkbox checked={rememberMe} onCheckedChange={(v) => setRememberMe(v === true)} />
+                <Checkbox id="login-remember-me" aria-label="Remember me" checked={rememberMe} onCheckedChange={(v) => setRememberMe(v === true)} />
                 Remember me
               </label>
               <Link to="/forgot-pin" className="text-sm font-semibold text-[#C2410C] hover:underline">Forgot your PIN?</Link>

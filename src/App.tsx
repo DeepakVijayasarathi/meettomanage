@@ -312,8 +312,8 @@ export default function App() {
             <Route path="/open/:target/:targetId?" element={<OpenNotification />} />
             <Route path="/register" element={<Navigate to="/signup" replace />} />
             <Route path="/" element={<MarketingTranslationLayer><MarketingHome /></MarketingTranslationLayer>} />
-            <Route path="/store" element={<MarketingTranslationLayer><Store /></MarketingTranslationLayer>} />
-            <Route path="/demo" element={<MarketingTranslationLayer><Demo /></MarketingTranslationLayer>} />
+            <Route path="/store" element={tenantPath() ? <MarketingTranslationLayer><Store /></MarketingTranslationLayer> : <Navigate to="/pricing" replace />} />
+            <Route path="/demo" element={tenantPath() ? <MarketingTranslationLayer><Demo /></MarketingTranslationLayer> : <Navigate to="/get-started" replace />} />
             <Route path="/get-started" element={<MarketingTranslationLayer><GetStarted /></MarketingTranslationLayer>} />
             <Route path="/pricing" element={<MarketingTranslationLayer><Pricing /></MarketingTranslationLayer>} />
             <Route path="/blog" element={<MarketingTranslationLayer><BlogList /></MarketingTranslationLayer>} />

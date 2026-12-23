@@ -426,9 +426,9 @@ export default function GetStarted() {
       if (rawSourcePage) leadContext.set("from", rawSourcePage);
       const leadQuery = leadContext.toString();
       await requestPlatformDemo({
-        fullName: form.fullName,
-        workEmail: form.workEmail,
-        phone: form.phone,
+        fullName: form.fullName.trim(),
+        workEmail: form.workEmail.trim(),
+        phone: form.phone.trim(),
         academyName: form.academyName.trim() || t.fallbackName,
         message: `${scheduling}${form.message.trim() ? `\n\n${form.message.trim()}` : ""}`.slice(0, 1000),
         visitorId: marketingVisitorId(), source: attribution.utmSource ?? attribution.referrerHost,

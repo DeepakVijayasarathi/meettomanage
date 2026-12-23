@@ -121,10 +121,10 @@ export function BookDemoForm({ onDone, onConfirmedChange, onSubmitted, onFailed 
     setDemoError(null);
     try {
       const confirmation = await bookStoreDemo({
-        parentName: demoForm.parentName,
-        parentEmail: demoForm.parentEmail,
-        parentPhone: demoForm.parentPhone,
-        childName: demoForm.childName,
+        parentName: demoForm.parentName.trim(),
+        parentEmail: demoForm.parentEmail.trim(),
+        parentPhone: demoForm.parentPhone.trim(),
+        childName: demoForm.childName.trim(),
         childAge: demoForm.childAge ? Number(demoForm.childAge) : undefined,
         departmentId: demoForm.department === "none" ? undefined : demoForm.department,
         preferredStartAtUtc: new Date(demoForm.preferredStart).toISOString(),
@@ -232,7 +232,7 @@ export function BookDemoForm({ onDone, onConfirmedChange, onSubmitted, onFailed 
       </div>
       <div className="grid gap-1.5">
         <Label htmlFor="demo-subject-select">Subject (optional)</Label>
-        <Select value={demoForm.department} onValueChange={(v) => setDemoForm((f) => ({ ...f, department: v }))}>
+        <Select value={demoForm.department} onValueChange={(v) => setDemoForm((f) => ({ ...f, department: v, preferredStart: "" }))}>
           <SelectTrigger id="demo-subject-select">
             <SelectValue />
           </SelectTrigger>

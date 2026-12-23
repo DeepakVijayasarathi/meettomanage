@@ -64,6 +64,12 @@ const SUBSCRIPTION_BADGE: Record<ApiSubscription["status"], "success" | "warning
   Expired: "outline",
 };
 
+/** Today's date in the admin's own timezone (YYYY-MM-DD). toISOString() is UTC, so in IST before 05:30 it defaulted to yesterday. */
+function localToday(): string {
+  const now = new Date();
+  return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(now.getDate()).padStart(2, "0")}`;
+}
+
 // Demo-mode sample rows so the screen reads correctly without a backend.
 const DEMO_PLANS: ApiPackagePlan[] = [
   { id: "pp-1", name: "Phonics Foundations — Monthly", courseId: null, billingType: "Subscription", billingCycle: "Monthly", price: 2500, sessionsIncluded: 12, validityDays: null, isActive: true },
@@ -163,8 +169,14 @@ export default function AdminPackages({ delegated = false }: { delegated?: boole
       setPlanError("Give the plan a name.");
       return;
     }
-    if (!Number.isFinite(price) || price < 0) {
-      setPlanError("Enter a valid price.");
+    // Number("") is 0, so an empty field used to save a free plan silently. Same bounds as
+    // the API (0 – 9,999,999, at most 2 decimals) so the error shows here, not as a 400.
+    if (planForm.price.trim() === "" || !Number.isFinite(price) || price < 0 || price > 9_999_999) {
+      setPlanError("Enter a valid price between 0 and 9,999,999.");
+      return;
+    }
+    if (Math.round(price * 100) / 100 !== price) {
+      setPlanError("Price can have at most 2 decimal places.");
       return;
     }
     const sessions = planForm.sessionsIncluded.trim() === "" ? undefined : Number(planForm.sessionsIncluded);
@@ -206,14 +218,14 @@ export default function AdminPackages({ delegated = false }: { delegated?: boole
   const [subDialogOpen, setSubDialogOpen] = useState(false);
   const [subChildId, setSubChildId] = useState("");
   const [subPlanId, setSubPlanId] = useState("");
-  const [subStartDate, setSubStartDate] = useState(() => new Date().toISOString().slice(0, 10));
+  const [subStartDate, setSubStartDate] = useState(() => localToday());
   const [subError, setSubError] = useState<string | null>(null);
   const [savingSub, setSavingSub] = useState(false);
 
   function openStartSubscription() {
     setSubChildId("");
     setSubPlanId("");
-    setSubStartDate(new Date().toISOString().slice(0, 10));
+    setSubStartDate(localToday());
     setSubError(null);
     setSubDialogOpen(true);
   }
