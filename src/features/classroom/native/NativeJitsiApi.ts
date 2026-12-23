@@ -1165,8 +1165,18 @@ export class NativeJitsiApi {
       } else {
         if (this.bgEffect) this.bgEffect.setChoice(choice);
         else {
-          this.bgEffect = new VirtualBackgroundEffect(choice);
-          await track.setEffect(this.bgEffect);
+          const effect = new VirtualBackgroundEffect(choice);
+          // The engine loads in the background; if it can't (blocked WebAssembly, offline), say so
+          // instead of silently showing the plain camera.
+          effect.onError = () => {
+            if (this.bgEffect !== effect) return;
+            this.bgEffect = null;
+            void track.setEffect?.(undefined).catch(() => undefined);
+            this.update({ background: { kind: "none" }, deviceError: "Background effects couldn't start on this device or network. Your normal camera is being used." });
+            this.refreshPreview();
+          };
+          this.bgEffect = effect;
+          await track.setEffect(effect);
         }
       }
     } catch {

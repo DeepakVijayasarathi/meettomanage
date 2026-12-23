@@ -83,6 +83,9 @@ export class VirtualBackgroundEffect {
   private outStream: MediaStream | null = null;
   private maskImage: ImageData | null = null;
 
+  /** Called once if the segmentation engine can't start (blocked WebAssembly, offline, old browser). */
+  onError?: (err: unknown) => void;
+
   constructor(choice: BackgroundChoice) {
     this.choice = choice;
     this.video.muted = true;
@@ -123,7 +126,7 @@ export class VirtualBackgroundEffect {
       .then((s) => {
         this.seg = s;
       })
-      .catch(() => undefined);
+      .catch((err) => this.onError?.(err));
     this.stopTicker = createTicker(24, () => this.render());
     return this.outStream;
   }

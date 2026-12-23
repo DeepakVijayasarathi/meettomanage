@@ -1376,12 +1376,12 @@ function DeviceSettings({ open, onOpenChange, api, state }: { open: boolean; onO
   ];
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-lg overflow-x-hidden [&>*]:min-w-0">
+      <DialogContent className="max-w-lg auto-rows-max overflow-x-hidden [&>*]:min-w-0">
         <DialogHeader>
           <DialogTitle>Settings</DialogTitle>
           <DialogDescription>Switch devices without leaving the class.</DialogDescription>
         </DialogHeader>
-        <div className="relative mx-auto aspect-video w-full max-w-sm overflow-hidden rounded-lg bg-call-raised sm:max-w-md [@media(max-height:560px)]:max-w-[14rem]">
+        <div className="relative mx-auto h-44 w-full max-w-md shrink-0 overflow-hidden rounded-lg bg-call-raised sm:h-52 [@media(max-height:560px)]:h-28 [@media(max-height:560px)]:max-w-[12rem]">
           {videoTrack && !videoOff
             ? <TrackVideo track={videoTrack} mirror />
             : <p className="absolute inset-0 flex items-center justify-center text-sm text-muted-foreground">Camera is off</p>}
