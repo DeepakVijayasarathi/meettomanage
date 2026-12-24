@@ -48,6 +48,11 @@ async function loadSegmenter(): Promise<Segmenter> {
   return segmenterPromise;
 }
 
+/** Start downloading the engine ahead of time (e.g. when the background picker opens) so the first pick shows quickly. */
+export function preloadBackgroundEngine() {
+  void loadSegmenter().catch(() => undefined);
+}
+
 /** A timer that keeps firing at full rate while the tab is hidden (rAF and setInterval are
  *  throttled to ~1/s there, which would freeze everyone's view of a teacher using other tabs). */
 function createTicker(fps: number, tick: () => void) {
@@ -77,7 +82,6 @@ export class VirtualBackgroundEffect {
   private stopTicker: (() => void) | null = null;
   private busy = false;
   private lastTs = 0;
-  private invert: boolean | null = null;
   private seg: Segmenter | null = null;
   private sourceStream: MediaStream | null = null;
   private outStream: MediaStream | null = null;
@@ -169,27 +173,7 @@ export class VirtualBackgroundEffect {
   }
 
   private composite(ctx: CanvasRenderingContext2D, W: number, H: number, data: Float32Array, mw: number, mh: number) {
-    if (this.invert === null) {
-      // Decide once whether the mask marks the person (high in the middle) or the background.
-      let centre = 0;
-      let edge = 0;
-      let cn = 0;
-      let en = 0;
-      for (let y = 0; y < mh; y++) {
-        for (let x = 0; x < mw; x++) {
-          const v = data[y * mw + x];
-          if (x > mw * 0.35 && x < mw * 0.65 && y > mh * 0.35 && y < mh * 0.85) {
-            centre += v;
-            cn++;
-          } else if (x < mw * 0.1 || x > mw * 0.9) {
-            edge += v;
-            en++;
-          }
-        }
-      }
-      this.invert = centre / Math.max(1, cn) < edge / Math.max(1, en);
-    }
-    const inv = this.invert;
+    // selfie_segmenter's mask is the PERSON probability (measured: ~0.8 on the face, 0 on the room).
     if (this.mask.width !== mw || this.mask.height !== mh) {
       this.mask.width = mw;
       this.mask.height = mh;
@@ -199,15 +183,14 @@ export class VirtualBackgroundEffect {
     if (!this.maskImage) this.maskImage = mctx.createImageData(mw, mh);
     const px = this.maskImage.data;
     for (let i = 0; i < data.length; i++) {
-      const v = inv ? 1 - data[i] : data[i];
-      px[i * 4 + 3] = Math.max(0, Math.min(255, (v - 0.3) * (255 / 0.4)));
+      px[i * 4 + 3] = Math.max(0, Math.min(255, (data[i] - 0.1) * (255 / 0.3)));
     }
     mctx.putImageData(this.maskImage, 0, 0);
 
     ctx.save();
     ctx.globalCompositeOperation = "source-over";
     ctx.clearRect(0, 0, W, H);
-    ctx.filter = "blur(2px)";
+    ctx.filter = "blur(3px)";
     ctx.drawImage(this.mask, 0, 0, W, H);
     ctx.filter = "none";
     ctx.globalCompositeOperation = "source-in";

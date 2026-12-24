@@ -7,7 +7,8 @@ import { useToast } from "@/hooks/use-toast";
 import { cn } from "@/lib/utils";
 import { fetchPresentationFile, getPresentation, uploadPresentation } from "@/api/sessions";
 import { userMessage } from "@/lib/api";
-import { fetchResourceAsFile, isPresentablePdf, listMyResources, listResources, openResourceInNewTab, openResourceInViewer, viewerKind, type ApiResource } from "@/api/resources";
+import { listMyResourceFolders, listMyResources, listResources, openResourceInNewTab, openResourceInViewer, viewerKind, type ApiResource } from "@/api/resources";
+import { listResourceFolders } from "@/api/resourceFolders";
 import { useSession } from "@/state/session";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import SlideAnnotationLayer from "./SlideAnnotationLayer";
@@ -89,7 +90,8 @@ const PresentationViewer = forwardRef<PresentationViewerHandle, PresentationView
   const [pickerLoading, setPickerLoading] = useState(false);
   const [pickerError, setPickerError] = useState<string | null>(null);
   const [pickerItems, setPickerItems] = useState<ApiResource[]>([]);
-  const [presentingId, setPresentingId] = useState<string | null>(null);
+  const [pickerFolders, setPickerFolders] = useState<{ id: string; name: string; parentFolderId: string | null }[]>([]);
+  const [pickerFolderId, setPickerFolderId] = useState<string | null>(null);
   const [fileName, setFileName] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
   const [uploading, setUploading] = useState(false);
@@ -266,8 +268,14 @@ const PresentationViewer = forwardRef<PresentationViewerHandle, PresentationView
     setPickerOpen(true);
     setPickerLoading(true);
     setPickerError(null);
+    setPickerFolderId(null);
     try {
-      setPickerItems(await (isTeacher ? listMyResources() : listResources()));
+      const [items, folders] = await Promise.all([
+        isTeacher ? listMyResources() : listResources(),
+        (isTeacher ? listMyResourceFolders() : listResourceFolders()).catch(() => []),
+      ]);
+      setPickerItems(items);
+      setPickerFolders(folders);
     } catch (err) {
       setPickerError(userMessage(err, "Couldn't load your resources."));
     } finally {
@@ -275,24 +283,18 @@ const PresentationViewer = forwardRef<PresentationViewerHandle, PresentationView
     }
   }
 
-  async function presentResource(item: ApiResource) {
-    if (!isPresentablePdf(item)) {
-      // Not a PDF: can't be rendered in the Slides tab, so open it in its own tab instead.
-      try {
-        await openResourceInNewTab(item.id, item.title);
-      } catch (err) {
-        toast({ variant: "error", title: "Couldn't open the file", description: userMessage(err, "Try again.") });
-      }
+  // A file opens in the platform's own view-only tab (with drawing tools) for what it can show;
+  // anything else (Word, Excel, ...) opens in the browser's own tab as before.
+  async function openResource(item: ApiResource) {
+    if (viewerKind(item) !== null && openResourceInViewer(item)) {
+      setPickerOpen(false);
       return;
     }
-    setPresentingId(item.id);
     try {
-      const file = await fetchResourceAsFile(item.id, item.title, isTeacher);
-      if (await presentFile(file)) setPickerOpen(false);
+      await openResourceInNewTab(item.id, item.title);
+      setPickerOpen(false);
     } catch (err) {
-      toast({ variant: "error", title: "Couldn't load that file", description: userMessage(err, "Try again.") });
-    } finally {
-      setPresentingId(null);
+      toast({ variant: "error", title: "Couldn't open the file", description: userMessage(err, "Try again.") });
     }
   }
 
@@ -322,6 +324,13 @@ const PresentationViewer = forwardRef<PresentationViewerHandle, PresentationView
   );
 
 
+  const folderById = new Map(pickerFolders.map((f) => [f.id, f]));
+  const crumbs: { id: string; name: string }[] = [];
+  for (let cur = pickerFolderId ? folderById.get(pickerFolderId) : undefined; cur; cur = cur.parentFolderId ? folderById.get(cur.parentFolderId) : undefined) crumbs.unshift(cur);
+  // Files whose folder isn't listed (or that have none) show at the top level.
+  const subfolders = pickerFolders.filter((f) => (f.parentFolderId && folderById.has(f.parentFolderId) ? f.parentFolderId : null) === pickerFolderId).sort((x, y) => x.name.localeCompare(y.name));
+  const filesHere = pickerItems.filter((i) => (i.folderId && folderById.has(i.folderId) ? i.folderId : null) === pickerFolderId);
+
   const resourcePicker = (
     <Dialog open={pickerOpen} onOpenChange={setPickerOpen}>
       <DialogContent className="max-w-md">
@@ -329,53 +338,49 @@ const PresentationViewer = forwardRef<PresentationViewerHandle, PresentationView
           <DialogTitle>Content &amp; Resources</DialogTitle>
           <DialogDescription>Only files you have access to. A file opens in a new tab, view only, with drawing tools: share that tab to show the class.</DialogDescription>
         </DialogHeader>
+        <nav aria-label="Folder path" className="flex flex-wrap items-center gap-1 text-xs text-muted-foreground">
+          <button type="button" className="rounded px-1 font-medium hover:bg-muted" onClick={() => setPickerFolderId(null)}>All files</button>
+          {crumbs.map((c) => (
+            <span key={c.id} className="flex items-center gap-1">
+              <ChevronRight className="h-3 w-3" aria-hidden />
+              <button type="button" className="rounded px-1 font-medium hover:bg-muted" onClick={() => setPickerFolderId(c.id)}>{c.name}</button>
+            </span>
+          ))}
+        </nav>
         <div className="max-h-80 space-y-1 overflow-y-auto">
           {pickerLoading && <Loader2 className="mx-auto my-6 h-5 w-5 animate-spin" />}
           {pickerError && <p className="text-sm text-destructive">{pickerError}</p>}
-          {!pickerLoading && !pickerError && pickerItems.length === 0 && (
-            <p className="py-6 text-center text-sm text-muted-foreground">No resources available to you yet.</p>
+          {!pickerLoading && !pickerError && subfolders.length === 0 && filesHere.length === 0 && (
+            <p className="py-6 text-center text-sm text-muted-foreground">{pickerFolderId ? "This folder is empty." : "No resources available to you yet."}</p>
           )}
-          {pickerItems.map((item) => {
-            const pdf = isPresentablePdf(item);
-            const inViewer = viewerKind(item) !== null;
-            return (
-              <div key={item.id} className="flex items-stretch gap-1.5">
-                <button
-                  type="button"
-                  disabled={!!presentingId || uploading}
-                  onClick={() => {
-                    // Own viewer (new tab, view-only, with drawing) for what it can show; anything else
-                    // (Word, PowerPoint, ...) keeps opening in the browser's own tab as before.
-                    if (inViewer && openResourceInViewer(item)) {
-                      setPickerOpen(false);
-                      return;
-                    }
-                    void presentResource(item);
-                  }}
-                  className="flex min-w-0 flex-1 items-center justify-between gap-2 rounded-md border px-3 py-2 text-left text-sm hover:bg-muted disabled:opacity-60"
-                >
-                  <span className="min-w-0">
-                    <span className="block truncate font-medium">{item.title}</span>
-                    <span className="block truncate text-xs text-muted-foreground">
-                      {[item.batchName, inViewer ? "Opens in a new tab · view only · draw on it" : "Opens in a new tab"].filter(Boolean).join(" · ")}
-                    </span>
-                  </span>
-                  {presentingId === item.id ? <Loader2 className="h-4 w-4 shrink-0 animate-spin" /> : <FileUp className="h-4 w-4 shrink-0 opacity-50" />}
-                </button>
-                {pdf && (
-                  <button
-                    type="button"
-                    disabled={!!presentingId || uploading}
-                    onClick={() => void presentResource(item)}
-                    title="Show this PDF inside the class's Slides tab instead (students follow your page)"
-                    className="shrink-0 rounded-md border px-2.5 text-xs font-medium text-muted-foreground hover:bg-muted disabled:opacity-60"
-                  >
-                    Show in Slides
-                  </button>
-                )}
-              </div>
-            );
-          })}
+          {subfolders.map((f) => (
+            <button
+              key={f.id}
+              type="button"
+              onClick={() => setPickerFolderId(f.id)}
+              className="flex w-full min-w-0 items-center gap-2 rounded-md border px-3 py-2 text-left text-sm hover:bg-muted"
+            >
+              <FolderOpen className="h-4 w-4 shrink-0 text-brand-orange-deep" aria-hidden />
+              <span className="min-w-0 flex-1 truncate font-medium">{f.name}</span>
+              <ChevronRight className="h-4 w-4 shrink-0 opacity-50" aria-hidden />
+            </button>
+          ))}
+          {filesHere.map((item) => (
+            <button
+              key={item.id}
+              type="button"
+              onClick={() => void openResource(item)}
+              className="flex w-full min-w-0 items-center justify-between gap-2 rounded-md border px-3 py-2 text-left text-sm hover:bg-muted"
+            >
+              <span className="min-w-0">
+                <span className="block truncate font-medium">{item.title}</span>
+                <span className="block truncate text-xs text-muted-foreground">
+                  {[item.batchName, viewerKind(item) ? "Opens in a new tab · view only · draw on it" : "Opens in a new tab"].filter(Boolean).join(" · ")}
+                </span>
+              </span>
+              <FileUp className="h-4 w-4 shrink-0 opacity-50" aria-hidden />
+            </button>
+          ))}
         </div>
       </DialogContent>
     </Dialog>

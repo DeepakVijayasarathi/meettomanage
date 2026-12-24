@@ -40,7 +40,7 @@ import {
 } from "lucide-react";
 import { cn, getInitials } from "@/lib/utils";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
-import type { BackgroundChoice } from "./virtualBackground";
+import { preloadBackgroundEngine, type BackgroundChoice } from "./virtualBackground";
 import { backgroundPresets } from "./backgroundPresets";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
@@ -1302,6 +1302,7 @@ function PreJoin({ api, state, title, mode, onSettings, onLeave }: {
 function BackgroundPicker({ api, state }: { api: NativeJitsiApi; state: NativeState }) {
   const fileRef = useRef<HTMLInputElement>(null);
   const presets = useMemo(() => backgroundPresets(), []);
+  useEffect(() => { preloadBackgroundEngine(); }, []);
   const cur = state.background;
   const same = (c: BackgroundChoice) => JSON.stringify(c) === JSON.stringify(cur);
   const pick = (c: BackgroundChoice) => api.executeCommand("setVirtualBackground", c.kind === "none" ? false : c);

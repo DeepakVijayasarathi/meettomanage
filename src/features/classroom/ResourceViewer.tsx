@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { useParams, useSearchParams } from "react-router-dom";
 import * as pdfjsLib from "pdfjs-dist";
 import pdfjsWorker from "pdfjs-dist/build/pdf.worker.min.mjs?url";
@@ -45,7 +45,7 @@ const TOOLS: { id: Tool; label: string; icon: typeof Pencil }[] = [
   { id: "circle", label: "Circle", icon: CircleIcon },
 ];
 
-type Kind = "pdf" | "image" | "video" | "audio";
+type Kind = "pdf" | "image" | "video" | "audio" | "pptx";
 
 export default function ResourceViewer() {
   const { id = "" } = useParams();
@@ -58,6 +58,8 @@ export default function ResourceViewer() {
   const [loading, setLoading] = useState(true);
   const [objectUrl, setObjectUrl] = useState<string | null>(null);
   const [pdf, setPdf] = useState<pdfjsLib.PDFDocumentProxy | null>(null);
+  const [pptx, setPptx] = useState<ArrayBuffer | null>(null);
+  const [slideCount, setSlideCount] = useState(0);
   const [page, setPage] = useState(1);
   const [zoom, setZoom] = useState(1);
 
@@ -86,13 +88,16 @@ export default function ResourceViewer() {
           return;
         }
         const { blob } = got;
-        const detected: Kind | null = blob.type === "application/pdf" || /\.pdf$/i.test(title) ? "pdf" : blob.type.startsWith("image/") ? "image" : blob.type.startsWith("video/") ? "video" : blob.type.startsWith("audio/") ? "audio" : kind;
+        const detected: Kind | null = blob.type === "application/pdf" || /\.pdf$/i.test(title) ? "pdf" : /\.pptx$/i.test(title) || kind === "pptx" ? "pptx" : blob.type.startsWith("image/") ? "image" : blob.type.startsWith("video/") ? "video" : blob.type.startsWith("audio/") ? "audio" : kind;
         if (!detected) throw new Error("This kind of file can't be shown in the viewer.");
         setKind(detected);
         if (detected === "pdf") {
           await ensurePdfWorker();
           const doc = await pdfjsLib.getDocument({ data: await blob.arrayBuffer() }).promise;
           if (!cancelled) setPdf(doc);
+        } else if (detected === "pptx") {
+          const data = await blob.arrayBuffer();
+          if (!cancelled) setPptx(data);
         } else {
           url = URL.createObjectURL(blob);
           setObjectUrl(url);
@@ -110,7 +115,7 @@ export default function ResourceViewer() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [id, role]);
 
-  const pageCount = pdf?.numPages ?? 1;
+  const pageCount = kind === "pptx" ? Math.max(1, slideCount) : pdf?.numPages ?? 1;
   const go = useCallback((n: number) => setPage((p) => Math.min(Math.max(1, n), pageCount) || p), [pageCount]);
 
   useEffect(() => {
@@ -142,7 +147,7 @@ export default function ResourceViewer() {
             <p className="text-[11px] leading-tight text-white/50">View only · to show the class: in the class tab choose Present now → this tab</p>
           </div>
 
-          {kind === "pdf" && pdf && (
+          {((kind === "pdf" && pdf) || (kind === "pptx" && slideCount > 0)) && (
             <div className="flex items-center gap-1">
               <Button size="sm" variant="ghost" className={chip} onClick={() => go(page - 1)} disabled={page <= 1} aria-label="Previous page"><ChevronLeft className="h-4 w-4" /></Button>
               <span className="min-w-[4.5rem] text-center text-xs tabular-nums">{page} / {pageCount}</span>
@@ -187,6 +192,8 @@ export default function ResourceViewer() {
           <Stage
             kind={kind}
             pdf={pdf}
+            pptx={pptx}
+            onSlideCount={setSlideCount}
             page={page}
             zoom={zoom}
             objectUrl={objectUrl}
@@ -210,8 +217,8 @@ export default function ResourceViewer() {
 }
 
 /** The file itself plus the transparent drawing canvas laid exactly over it. */
-function Stage({ kind, pdf, page, zoom, objectUrl, title, strokes, drawOn, tool, color, width, onStroke }: {
-  kind: Kind; pdf: pdfjsLib.PDFDocumentProxy | null; page: number; zoom: number; objectUrl: string | null; title: string;
+function Stage({ kind, pdf, pptx, onSlideCount, page, zoom, objectUrl, title, strokes, drawOn, tool, color, width, onStroke }: {
+  kind: Kind; pdf: pdfjsLib.PDFDocumentProxy | null; pptx: ArrayBuffer | null; onSlideCount: (n: number) => void; page: number; zoom: number; objectUrl: string | null; title: string;
   strokes: Stroke[]; drawOn: boolean; tool: Tool; color: string; width: number; onStroke: (s: Stroke) => void;
 }) {
   const hostRef = useRef<HTMLDivElement>(null);
@@ -262,6 +269,37 @@ function Stage({ kind, pdf, page, zoom, objectUrl, title, strokes, drawOn, tool,
       task?.cancel();
     };
   }, [kind, pdf, page, zoom, area.w, area.h]);
+
+  // PowerPoint: parsed in the browser (pptx-preview), one slide at a time at 16:9 fitted to the window.
+  const pptxHost = useRef<HTMLDivElement>(null);
+  const previewer = useRef<{ renderSingleSlide: (i: number) => void; slideCount: number } | null>(null);
+  const pptxW = Math.max(0, Math.floor(Math.min(area.w - 24, ((area.h - 24) * 16) / 9) * zoom));
+  const pptxH = Math.floor((pptxW * 9) / 16);
+  useEffect(() => {
+    if (kind !== "pptx" || !pptx || !pptxW || !pptxHost.current) return;
+    let cancelled = false;
+    const host = pptxHost.current;
+    host.innerHTML = "";
+    (async () => {
+      const { init } = await import("pptx-preview");
+      if (cancelled) return;
+      const p = init(host, { width: pptxW, height: pptxH, mode: "slide" });
+      await p.load(pptx.slice(0));
+      if (cancelled) return;
+      previewer.current = p;
+      onSlideCount(p.slideCount);
+      p.renderSingleSlide(Math.min(page, p.slideCount) - 1);
+      setBox({ w: pptxW, h: pptxH });
+    })().catch(() => undefined);
+    return () => {
+      cancelled = true;
+      previewer.current = null;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [kind, pptx, pptxW, pptxH]);
+  useEffect(() => {
+    if (kind === "pptx" && previewer.current && page <= previewer.current.slideCount) previewer.current.renderSingleSlide(page - 1);
+  }, [kind, page]);
 
   // Pictures / video: fit to window x zoom.
   useEffect(() => {
@@ -314,6 +352,7 @@ function Stage({ kind, pdf, page, zoom, objectUrl, title, strokes, drawOn, tool,
     <div className="flex min-h-full min-w-full items-center justify-center p-3">
       <div ref={hostRef} className="relative shrink-0" style={{ width: kind === "audio" ? undefined : box.w || undefined, height: kind === "audio" ? undefined : box.h || undefined }}>
         {kind === "pdf" && <canvas ref={pdfCanvas} className="block rounded bg-white shadow-xl" aria-label={`${title}, page ${page}`} />}
+        {kind === "pptx" && <div ref={pptxHost} className="overflow-hidden rounded bg-white shadow-xl" style={{ width: pptxW, height: pptxH }} aria-label={`${title}, slide ${page}`} role="img" />}
         {kind === "image" && objectUrl && <img src={objectUrl} alt={title} draggable={false} onLoad={(e) => setNatural({ w: e.currentTarget.naturalWidth, h: e.currentTarget.naturalHeight })} className={cn(mediaClass, "rounded object-contain")} />}
         {kind === "video" && objectUrl && <video src={objectUrl} controls controlsList="nodownload noplaybackrate" disablePictureInPicture onLoadedMetadata={(e) => setNatural({ w: e.currentTarget.videoWidth || 1280, h: e.currentTarget.videoHeight || 720 })} className={cn(mediaClass, "rounded bg-black")} />}
         {kind === "audio" && objectUrl && <audio src={objectUrl} controls controlsList="nodownload" className="w-[min(90vw,32rem)]" />}

@@ -93,6 +93,15 @@ async function classroomFixture(page: Page, role: "Teacher" | "Parent", options:
       }] : [];
       return route.fulfill({ json: { items, totalCount: items.length, page: 1, pageSize: 24 } });
     }
+    if (path.endsWith("/api/resources/mine/folders")) {
+      return route.fulfill({ json: [{ id: "f1", name: "Level A", parentFolderId: null }, { id: "f2", name: "Abacus", parentFolderId: "f1" }] });
+    }
+    if (path.endsWith("/api/resources/mine")) {
+      return route.fulfill({ json: [
+        { id: "r-pdf", title: "Phonics sheet.pdf", type: "Worksheet", mimeType: "application/pdf", folderId: null, batchName: "Browser test class", createdAtUtc: session.scheduledStartAtUtc },
+        { id: "r-pptx", title: "Abacus deck.pptx", type: "Other", mimeType: "application/vnd.openxmlformats-officedocument.presentationml.presentation", folderId: "f2", batchName: "Browser test class", createdAtUtc: session.scheduledStartAtUtc },
+      ] });
+    }
     if (path.endsWith("/api/sessions/mine")) return route.fulfill({ json: [session] });
     if (path.endsWith("/api/users/me/meeting-room")) return route.fulfill({ json: personalRoom });
     if (path.endsWith("/api/users/me/meeting-room/short-link")) {
@@ -520,3 +529,62 @@ for (const { label, options, room, path, joinButton, startsMuted } of [
     expect(calls.some((call) => call.path.endsWith("/api/auth/login"))).toBe(false);
   });
 }
+
+test("teacher browses Resources folders in Slides, opens a deck in a new view-only tab and annotates it", async ({ page }) => {
+  test.setTimeout(180_000);
+  await classroomFixture(page, "Teacher");
+  // The new tab is a separate page: serve it the same sign-in and the files.
+  await page.context().route(api, async (route) => {
+    const path = new URL(route.request().url()).pathname;
+    if (path.endsWith("/api/auth/me")) {
+      return route.fulfill({ json: {
+        tenantCode: "academy-one", accessToken: "classroom-test-token", expiresAtUtc: "2099-01-01T00:00:00Z",
+        user: { id: ownerId, firstName: "Test", lastName: "Teacher", fullName: "Test Teacher", email: "classroom@example.test", role: "Teacher", status: "Active", timeZoneId: "UTC" },
+        permissions: [], defaultRoute: "/teacher",
+      } });
+    }
+    if (path.endsWith("/r-pptx/mine/download")) return route.fulfill({ contentType: "application/vnd.openxmlformats-officedocument.presentationml.presentation", body: readFileSync(new URL("./fixtures/sample.pptx", import.meta.url)) });
+    if (path.endsWith("/r-pdf/mine/download")) return route.fulfill({ contentType: "application/pdf", body: readFileSync(new URL("./fixtures/sample.pdf", import.meta.url)) });
+    return route.fulfill({ json: [] });
+  });
+  await signIn(page, "teacher");
+  await page.goto(`${tenant}/teacher/classes`);
+  await button(page, "Start Class").click();
+  await button(page, "Join now").click();
+  await button(page, "Interactive").click();
+  await page.getByRole("tab", { name: "Slides", exact: true }).click();
+  await page.getByRole("button", { name: "Resources" }).click();
+
+  const dialog = page.getByRole("dialog", { name: /Content & Resources/ });
+  // Folders and files are browsable like Content & Resources; no "show in Slides" shortcut remains.
+  await expect(dialog.getByRole("button", { name: /Level A/ })).toBeVisible();
+  await expect(dialog.getByRole("button", { name: /Phonics sheet\.pdf/ })).toBeVisible();
+  await expect(dialog.getByRole("button", { name: "Show in Slides" })).toHaveCount(0);
+  await dialog.getByRole("button", { name: /Level A/ }).click();
+  await dialog.getByRole("button", { name: /Abacus/ }).click();
+  const [viewer] = await Promise.all([
+    page.waitForEvent("popup"),
+    dialog.getByRole("button", { name: /Abacus deck\.pptx/ }).click(),
+  ]);
+  await expect(dialog).toBeHidden();
+  await expect(page.getByRole("tab", { name: "Slides", exact: true })).toHaveAttribute("aria-selected", "true");
+
+  // The new tab shows the deck (rendered in the browser), with page controls and the pen.
+  await expect(viewer).toHaveURL(/\/resource-viewer\/r-pptx/);
+  await expect(viewer.getByRole("img", { name: /Abacus deck\.pptx, slide 1/ })).toBeVisible({ timeout: 20_000 });
+  await expect(viewer.getByText(/1\s*\/\s*3/)).toBeVisible();
+  await expect(viewer.getByText("Abacus slide 1")).toBeVisible();
+  await expect(viewer.getByRole("button", { name: /download|print/i })).toHaveCount(0);
+  await viewer.getByRole("button", { name: "Pen" }).click();
+  const ink = viewer.locator("canvas").last();
+  const box = (await ink.boundingBox())!;
+  await viewer.mouse.move(box.x + box.width * 0.2, box.y + box.height * 0.7);
+  await viewer.mouse.down();
+  await viewer.mouse.move(box.x + box.width * 0.6, box.y + box.height * 0.8, { steps: 8 });
+  await viewer.mouse.up();
+  const inkPixels = () => ink.evaluate((c: HTMLCanvasElement) => { const d = c.getContext("2d")!.getImageData(0, 0, c.width, c.height).data; let n = 0; for (let i = 3; i < d.length; i += 4) if (d[i] > 0) n++; return n; });
+  expect(await inkPixels()).toBeGreaterThan(100);
+  await viewer.getByRole("button", { name: "Next page" }).click();
+  await expect(viewer.getByText("Abacus slide 2")).toBeVisible();
+  expect(await inkPixels()).toBe(0);
+});

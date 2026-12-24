@@ -355,8 +355,9 @@ export async function fetchResourceAsFile(id: string, title: string, asTeacher: 
 }
 
 /** Kinds the in-platform viewer can draw itself (and so can be shown without offering a download). */
-export function viewerKind(resource: { mimeType?: string | null; title: string }): "pdf" | "image" | "video" | "audio" | null {
+export function viewerKind(resource: { mimeType?: string | null; title: string }): "pdf" | "image" | "video" | "audio" | "pptx" | null {
   const mime = resource.mimeType ?? "";
+  if (mime === "application/vnd.openxmlformats-officedocument.presentationml.presentation" || /\.pptx$/i.test(resource.title)) return "pptx";
   if (mime === "application/pdf" || /\.pdf$/i.test(resource.title)) return "pdf";
   if (mime.startsWith("image/") || /\.(png|jpe?g|gif|webp|bmp|svg)$/i.test(resource.title)) return "image";
   if (mime.startsWith("video/") || /\.(mp4|webm|mov|m4v)$/i.test(resource.title)) return "video";
@@ -383,3 +384,12 @@ export function openResourceInViewer(resource: { id: string; title: string; mime
   // Deliberately without "noopener": the new tab needs this tab's signed-in session (sessionStorage is copied on open).
   return !!window.open(`${prefix}/resource-viewer/${encodeURIComponent(resource.id)}?${q}`, "_blank");
 }
+
+export interface ApiTeacherResourceFolder {
+  id: string;
+  name: string;
+  parentFolderId: string | null;
+}
+
+/** Folders (with parents) holding files this teacher can open, so the class picker can browse like Content & Resources. */
+export const listMyResourceFolders = () => apiFetch<ApiTeacherResourceFolder[]>("/api/resources/mine/folders");
