@@ -50,6 +50,9 @@ function copyStyles(from: Document, to: Document) {
   }
 }
 
+/** A small corner window, like Google Meet's; Chrome keeps whatever size the person drags it to. */
+export const MINI_WINDOW = { width: 320, height: 400 };
+
 export function useDocumentPip(options: { enabled: boolean; autoOpen: boolean }) {
   const [pipRoot, setPipRoot] = useState<HTMLElement | null>(null);
   const pipWindowRef = useRef<Window | null>(null);
@@ -71,7 +74,7 @@ export function useDocumentPip(options: { enabled: boolean; autoOpen: boolean })
     if (!api || pipWindowRef.current || openingRef.current) return !!pipWindowRef.current;
     openingRef.current = true;
     try {
-      const w = await api.requestWindow({ width: 400, height: 630 });
+      const w = await api.requestWindow(MINI_WINDOW);
       copyStyles(document, w.document);
       // Same light/dark theme classes as the main page.
       w.document.documentElement.className = document.documentElement.className;

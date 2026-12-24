@@ -28,6 +28,7 @@ import { primeAudioUnlock } from "@/lib/sounds";
 import InteractivePanel from "./InteractivePanel";
 import { useMeetingPip } from "./useMeetingPip";
 import { useDocumentPip } from "./useDocumentPip";
+import { isVideoPipSupported, toggleVideoPip } from "./native/videoPip";
 import { createPortal } from "react-dom";
 import ClassroomBlocked from "./ClassroomBlocked";
 import { isPortraitPhone } from "./portraitPhone";
@@ -635,6 +636,13 @@ export default function JitsiLive({
   // Picture-in-Picture window that Chrome also opens by itself when the tab is left.
   const docPip = useDocumentPip({ enabled: engine === "native" && !isRecordingObserver, autoOpen: true });
   async function toggleMiniWindow() {
+    // Phones and tablets: the system's floating video window.
+    if (engine === "native" && !docPip.supported && isVideoPipSupported() && containerRef.current) {
+      const shown = await toggleVideoPip(containerRef.current);
+      if (shown === "no-video") toast({ title: "Nothing to show yet", description: "The mini window opens once a camera or the lesson is on screen." });
+      else if (shown === "failed") toast({ variant: "error", title: "Couldn't open the mini window", description: "Check that picture-in-picture is allowed for your browser in the device settings." });
+      return;
+    }
     if (engine === "native" && docPip.supported) {
       const opened = await docPip.toggle();
       if (opened) {
@@ -1193,7 +1201,41 @@ export default function JitsiLive({
     // plausibly transient as a rejected token, so leaving the person to manually notice,
     // navigate away and rejoin was an inconsistency, not a deliberate distinction.
     let connectionRetryCount = 0;
-    const MAX_CONNECTION_RETRIES = 4;
+    // Waits grow 1s, 2s, 4s, 8s then stay at 15s: about nine minutes of trying before giving up.
+    // The count starts again once a rejoin has held, so a long class isn't limited to a few drops.
+    const MAX_CONNECTION_RETRIES = 40;
+    let stableTimer: ReturnType<typeof setTimeout> | undefined;
+    let cancelRetry: (() => void) | undefined;
+    let joinedOnce = false;
+    /** Runs `retry` after the back-off, or as soon as the browser says the network is back. */
+    const retryWhenPossible = (retry: () => void) => {
+      cancelRetry?.();
+      const run = () => {
+        cancelRetry?.();
+        if (!cancelled) retry();
+      };
+      const delay = Math.min(15_000, 1000 * 2 ** (connectionRetryCount - 1));
+      const timer = setTimeout(run, delay);
+      window.addEventListener("online", run);
+      cancelRetry = () => {
+        clearTimeout(timer);
+        window.removeEventListener("online", run);
+        cancelRetry = undefined;
+      };
+    };
+    /** Counts a drop and shows the banner; false once the retries are used up. */
+    const countReconnect = () => {
+      clearTimeout(stableTimer);
+      if (cancelled || connectionRetryCount >= MAX_CONNECTION_RETRIES) return false;
+      connectionRetryCount++;
+      tele("reconnecting");
+      setReconnecting(
+        connectionRetryCount === 1
+          ? "Reconnecting to the video server…"
+          : `Reconnecting to the video server… (attempt ${connectionRetryCount})`
+      );
+      return true;
+    };
     // Budget for the unresponsive-call-area self-heal below (see the heartbeat in init()).
     let frozenRecoveryCount = 0;
     const MAX_FROZEN_RECOVERIES = 3;
@@ -1371,6 +1413,12 @@ export default function JitsiLive({
             setEffectiveSessionId(join.sessionId);
           }
         } catch (err) {
+          // Re-joining after a drop: a network or server hiccup here must not end the class or
+          // fall back to a token-less guest join (which the video server then rejects).
+          if (joinedOnce && (!(err instanceof ApiError) || err.status >= 500 || err.status === 408 || err.status === 429) && countReconnect()) {
+            retryWhenPossible(() => init().catch((e: Error) => setError(userMessage(e))));
+            return;
+          }
           // A real ApiError means the request reached the backend and was explicitly
           // rejected (not signed in, not a participant, join window not open yet, class
           // already ended, ...) -- silently falling back to a token-less guest join here
@@ -1712,7 +1760,16 @@ export default function JitsiLive({
       });
       api.addListener("videoConferenceLeft", () => setInConference(false));
       api.addListener("videoConferenceJoined", (payload) => {
+        joinedOnce = true;
+        cancelRetry?.();
+        clearTimeout(stableTimer);
+        stableTimer = setTimeout(() => {
+          connectionRetryCount = 0;
+          authRetryCount = 0;
+        }, 30_000);
         if (telemetryDropped) { telemetryDropped = false; tele("reconnected"); }
+        // The native engine sends a running share again when it rejoins, so no warning is due.
+        if (api instanceof NativeJitsiApi) setShareMayHaveDroppedSince(false);
         tele("device_info");
         setInConference(true);
         setReconnecting(null);
@@ -2053,6 +2110,7 @@ export default function JitsiLive({
       });
       api.addListener("connectionRestored", () => {
         if (jitsiApiRef.current !== sharingApi) return;
+        const wasRejoined = sharingApi instanceof NativeJitsiApi && sharingApi.rejoinedRecently();
         setCallDegraded(false);
         toast({
           variant: "success",
@@ -2067,7 +2125,7 @@ export default function JitsiLive({
         // The screen-share track doesn't always survive a reconnect the way the main
         // call does — see shareMayHaveDroppedSince above. media.screenShareSince is
         // truthy only while a share was active going into the interruption.
-        if (media.screenShareSince) setShareMayHaveDroppedSince(true);
+        if (media.screenShareSince && !wasRejoined) setShareMayHaveDroppedSince(true);
       });
       api.addListener("screenSharingStatusChanged", (payload) => {
         if (jitsiApiRef.current !== sharingApi) return;
@@ -2148,6 +2206,11 @@ export default function JitsiLive({
           }, 2000 * authRetryCount);
           return;
         }
+        // A lost media path or video bridge is a network problem, not a refusal: keep trying.
+        if (/ice|bridge|offerAnswer|focus|serverUnavailable|restart|connectionError$|otherError/i.test(String(payload?.error ?? "")) && countReconnect()) {
+          rejoin();
+          return;
+        }
         setReconnecting(null);
         if (payload?.error === "conference.connectionError.accessDenied") {
           // Not a fault: the host said no to this person's knock. Don't send them off to retry a "broken" server.
@@ -2162,25 +2225,27 @@ export default function JitsiLive({
       api.addListener("connectionFailed", () => {
         telemetryDropped = true;
         tele("connection_failed");
-        if (!cancelled && connectionRetryCount < MAX_CONNECTION_RETRIES) {
-          connectionRetryCount++;
-          tele("reconnecting");
-          setReconnecting(
-            connectionRetryCount === 1
-              ? "Reconnecting to the video server…"
-              : `Reconnecting to the video server… (attempt ${connectionRetryCount} of ${MAX_CONNECTION_RETRIES})`
-          );
-          api?.dispose();
-          jitsiApiRef.current = null;
-          setJitsiReady(false);
-          setTimeout(() => {
-            if (!cancelled) init().catch((err: Error) => setError(userMessage(err)));
-          }, 2000 * connectionRetryCount);
+        if (countReconnect()) {
+          rejoin();
           return;
         }
         setReconnecting(null);
         setError("Couldn't reach the video server. Check your connection and try rejoining.");
       });
+      /** The native engine reconnects in place; the embedded page has to be loaded again. */
+      function rejoin() {
+        const current = api;
+        if (current instanceof NativeJitsiApi) {
+          // Everyone is announced again after the rejoin, under new ids.
+          setParticipants([]);
+          retryWhenPossible(() => void current.reconnect());
+          return;
+        }
+        api?.dispose();
+        jitsiApiRef.current = null;
+        setJitsiReady(false);
+        retryWhenPossible(() => init().catch((err: Error) => setError(userMessage(err))));
+      }
       api.addListener("recordingStatusChanged", (payload) => {
         const isOn = !!payload?.on;
         const wasOn = recordingOnRef.current;
@@ -2281,6 +2346,8 @@ export default function JitsiLive({
     return () => {
       window.removeEventListener("pagehide", onPageHide);
       cancelled = true;
+      cancelRetry?.();
+      clearTimeout(stableTimer);
       if (waitTimer) clearTimeout(waitTimer);
       flushMedia();
       api?.dispose();
@@ -3202,6 +3269,7 @@ export default function JitsiLive({
                     onPanelChange={setNativePanelOpen}
                     onPhaseChange={setNativePhase}
                     mini={mini}
+                    onMiniWindow={!isRecordingObserver && (docPip.supported || isVideoPipSupported()) ? () => void toggleMiniWindow() : undefined}
                   />
                 );
                 // In the mini window the stage lives in the floating window instead of the page.

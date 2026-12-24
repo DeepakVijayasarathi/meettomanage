@@ -144,6 +144,26 @@ const MODERATOR_ONLY = new Set(["lowerHand", "lowerAllHands", "askUnmute", "spot
 
 type Listener = (payload: any) => void;
 
+/** Full HD at 15 frames a second: sharp slides without flooding a home connection. */
+export const SHARE_CAPTURE = { width: { max: 1920 }, height: { max: 1080 }, frameRate: { max: 15 } };
+
+/**
+ * lib-jitsi-meet asks the browser to capture a screen at 99999 x 99999. Chrome takes that at its
+ * word when a shared tab goes full screen (Google Slides "Present"): the slide reached students
+ * as a cut-off square in a black frame. Ask for a real size while the library makes its request.
+ */
+export async function withShareCaptureSize<T>(run: () => Promise<T>): Promise<T> {
+  const media = typeof navigator !== "undefined" ? navigator.mediaDevices : undefined;
+  const original = media?.getDisplayMedia;
+  if (!media || !original) return run();
+  media.getDisplayMedia = (options) => original.call(media, { ...options, video: SHARE_CAPTURE });
+  try {
+    return await run();
+  } finally {
+    media.getDisplayMedia = original;
+  }
+}
+
 export interface NativeJitsiOptions {
   roomName: string;
   jwt?: string;
@@ -212,6 +232,19 @@ const JITSI_LOWER_HAND = "lower-hand-message";
 /** Presence property marking participants on this app's own call screen. */
 const NATIVE_CLIENT_PROP = "m2mNative";
 const TEACHER_PROP = "m2mTeacher";
+/**
+ * "<tab>.<when it joined>". After a dropped connection the server keeps the old session in the room
+ * until it times out; this lets everyone drop that ghost (and its frozen share) the moment the
+ * same tab is back.
+ */
+const CLIENT_PROP = "m2mClient";
+const TAB_ID = Math.random().toString(36).slice(2, 10);
+/**
+ * "1" while presenting, "0" after. The video server doesn't always pass on that a share ended
+ * (seen when the browser's own "Stop sharing" ends it: students kept a black "is presenting"
+ * screen), so the presenter says so as well.
+ */
+const SHARE_PROP = "m2mShare";
 
 export class NativeJitsiApi {
   readonly engine = "native" as const;
@@ -252,10 +285,17 @@ export class NativeJitsiApi {
   private localDesktop: JitsiTrack | null = null;
   /** True while a share is being started (the browser's picker is open). */
   private shareStarting = false;
+  /** Weak-connection saver: true while we are sending and asking for small video only. */
+  private lowBandwidth = false;
+  private bandwidthTimer: ReturnType<typeof setTimeout> | null = null;
+  private bandwidthTimerWants: boolean | null = null;
   /** Older single-stream servers: the share took the camera's place instead of going beside it. */
   private shareReplacedCamera = false;
   private recordingSessionId: string | null = null;
   private sharingIds: string[] = [];
+  /** Old sessions of people who have since rejoined, and each remote's "<tab>.<when>" tag. */
+  private ghosts = new Set<string>();
+  private clientTags = new Map<string, string>();
   /** Tile key (participant id, or "<id>:screen") -> max height the UI is actually showing it at. */
   private qualityTargets: Record<string, number> | null = null;
   private disposed = false;
@@ -417,6 +457,7 @@ export class NativeJitsiApi {
   dispose() {
     if (this.disposed) return;
     this.disposed = true;
+    if (this.bandwidthTimer) clearTimeout(this.bandwidthTimer);
     for (const t of [this.localAudio, this.localVideo, this.localDesktop]) t?.dispose?.().catch(() => undefined);
     this.conference?.leave().catch(() => undefined);
     Promise.resolve(this.connection?.disconnect()).catch(() => undefined);
@@ -559,7 +600,41 @@ export class NativeJitsiApi {
     this.update({ participants: this.state.participants.map((p) => (p.id === id ? { ...p, ...patch } : p)) });
   }
 
+  /** Whether this id is (or turns out to be) a leftover session that a newer one has replaced. */
+  private isGhost(id: string, tag: unknown): boolean {
+    if (this.ghosts.has(id)) return true;
+    if (typeof tag !== "string" || !tag || id === this.state.localId) return false;
+    this.clientTags.set(id, tag);
+    const [tab, joined] = tag.split(".");
+    if (tab === TAB_ID) {
+      this.dropGhost(id);
+      return true;
+    }
+    for (const [other, otherTag] of this.clientTags) {
+      const [otherTab, otherJoined] = otherTag.split(".");
+      if (other === id || otherTab !== tab || this.ghosts.has(other)) continue;
+      const older = Number(joined) < Number(otherJoined) ? id : other;
+      this.dropGhost(older);
+      if (older === id) return true;
+    }
+    return false;
+  }
+
+  private dropGhost(id: string) {
+    this.ghosts.add(id);
+    if (!this.state.participants.some((p) => p.id === id)) return;
+    this.update({
+      participants: this.state.participants.filter((p) => p.id !== id),
+      dominantId: this.state.dominantId === id ? null : this.state.dominantId,
+    });
+    // "replaced": the same person is still here, so nobody should be told they left.
+    this.emit("participantLeft", { id, replaced: true });
+    if (this.state.pinnedId === id) this.setPinned(null);
+    this.recomputeSharing();
+  }
+
   private upsertParticipant(id: string, base: Partial<NativeParticipant>) {
+    if (this.ghosts.has(id)) return;
     const existing = this.state.participants.find((p) => p.id === id);
     if (existing) {
       this.patchParticipant(id, base);
@@ -636,6 +711,50 @@ export class NativeJitsiApi {
     return () => track.removeEventListener?.(ev, handler);
   }
 
+  /**
+   * Re-joins the room after the network dropped, without rebuilding the call: the same camera, mic
+   * and shared screen are sent again, mute choices and chat are kept, and nothing asks for
+   * permission again (a new screen share would need another click from the teacher).
+   */
+  async reconnect() {
+    if (this.disposed || !this.joined) return;
+    this.rejoinedAt = Date.now();
+    const conference = this.conference;
+    const connection = this.connection;
+    this.conference = null;
+    this.connection = null;
+    this.sharingIds = [];
+    this.ghosts.clear();
+    this.clientTags.clear();
+    this.recordingSessionId = null;
+    this.update({
+      reconnecting: true,
+      phase: this.state.phase === "joined" ? "joined" : "connecting",
+      participants: this.state.participants.filter((p) => p.isLocal),
+      dominantId: null,
+      knocking: [],
+      recording: false,
+    });
+    this.emit("contentSharingParticipantsChanged", { data: [] });
+    // Leaving a dead connection can hang for a long time; don't let it hold up the new one.
+    const leaving = Promise.resolve(conference?.leave())
+      .catch(() => undefined)
+      .then(() => connection?.disconnect())
+      .catch(() => undefined);
+    await Promise.race([leaving, new Promise((r) => setTimeout(r, 3000))]);
+    // A track keeps the name it had in the old room (which carries our old id), and others can't
+    // match that to the new us: their picture of our camera and screen stayed blank.
+    for (const t of [this.localAudio, this.localVideo, this.localDesktop]) t?.setSourceName?.(null);
+    if (!this.disposed && !this.connection) this.connect();
+  }
+
+  /** Just rebuilt by reconnect(), which re-sends a running share itself. */
+  rejoinedRecently() {
+    return Date.now() - this.rejoinedAt < 60_000;
+  }
+
+  private rejoinedAt = 0;
+
   private connect() {
     const lib = this.lib;
     const config = this.deploymentConfig;
@@ -650,11 +769,16 @@ export class NativeJitsiApi {
     const ev = lib.events.connection;
 
     connection.addEventListener(ev.CONNECTION_ESTABLISHED, () => {
-      void tracksReady.then(() => this.joinConference());
+      if (this.connection !== connection) return;
+      void tracksReady.then(() => {
+        if (this.connection === connection) this.joinConference();
+      });
     });
     connection.addEventListener(ev.CONNECTION_FAILED, (error: string) => {
-      if (this.disposed) return;
-      this.update({ phase: "failed" });
+      // A connection we've already replaced has nothing more to tell us.
+      if (this.disposed || this.connection !== connection) return;
+      // In a call that was already running, keep the screen up under "Trying to reconnect".
+      this.update(this.state.phase === "joined" ? { reconnecting: true } : { phase: "failed" });
       // Token rejections go through the same bounded retry as the iframe's
       // conference.authenticationRequired; anything else is a dropped connection.
       if (error === lib.errors.connection.PASSWORD_REQUIRED || error === "connection.passwordRequired") {
@@ -698,20 +822,47 @@ export class NativeJitsiApi {
     });
     this.conference = conf;
     this.wireConference(conf);
-    for (const t of [this.localAudio, this.localVideo]) if (t) void conf.addTrack(t).catch(() => undefined);
+    void this.publishLocalTracks(conf);
     conf.setDisplayName(this.displayName);
     conf.setLocalParticipantProperty(NATIVE_CLIENT_PROP, "1");
+    conf.setLocalParticipantProperty(CLIENT_PROP, `${TAB_ID}.${Date.now()}`);
     if (this.options.teacher) conf.setLocalParticipantProperty(TEACHER_PROP, "1");
     if (this.state.localRecording) conf.setLocalParticipantProperty("localRecording", "true");
     conf.join();
   }
 
-  private wireConference(conf: JitsiConference) {
+  private async publishLocalTracks(conf: JitsiConference) {
+    const report = (what: string) => (err: unknown) => console.warn(`[classroom] couldn't send the ${what}`, err);
+    const audio = this.localAudio && conf.addTrack(this.localAudio).catch(report("microphone"));
+    // One video at a time: the library names the second from what the room already holds.
+    const video = this.localVideo && conf.addTrack(this.localVideo).catch(report("camera"));
+    // Still presenting from before a reconnect: send the screen again. (Read now, before any wait.)
+    const share = this.localDesktop;
+    if (!share) return;
+    conf.setLocalParticipantProperty(SHARE_PROP, "1");
+    await Promise.all([audio, video]);
+    if (this.conference !== conf || this.localDesktop !== share) return;
+    await conf.addTrack(share).catch(async (err: unknown) => {
+      report("shared screen")(err);
+      await conf.replaceTrack(this.localVideo, share).catch(() => undefined);
+      this.shareReplacedCamera = true;
+    });
+  }
+
+  private wireConference(conference: JitsiConference) {
+    // After a reconnect, late events from the old room (it "leaving", people "going") are ignored.
+    const conf = conference;
+    const listen = (event: string, handler: (...args: any[]) => void) =>
+      conference.on(event, (...args: any[]) => {
+        if (this.conference === conference) handler(...args);
+      });
     const E = this.lib.events.conference;
     const Err = this.lib.errors.conference;
 
-    conf.on(E.CONFERENCE_JOINED, () => {
+    listen(E.CONFERENCE_JOINED, () => {
       const id = conf.myUserId();
+      // After a reconnect we come back under a new id: drop the old "You".
+      this.update({ participants: this.state.participants.filter((p) => !p.isLocal || p.id === id), reconnecting: false });
       this.upsertParticipant(id, {
         isLocal: true,
         name: this.displayName,
@@ -720,6 +871,7 @@ export class NativeJitsiApi {
         videoTrack: this.localVideo ?? undefined,
         audioMuted: !this.localAudio || this.localAudio.isMuted(),
         videoMuted: !this.localVideo || this.localVideo.isMuted(),
+        desktopTrack: this.localDesktop ?? undefined,
       });
       // Anyone already in the room before we joined.
       for (const p of conf.getParticipants()) this.addRemote(p);
@@ -728,10 +880,12 @@ export class NativeJitsiApi {
       this.emit("audioMuteStatusChanged", { muted: !this.localAudio || this.localAudio.isMuted() });
       this.emit("videoMuteStatusChanged", { muted: !this.localVideo || this.localVideo.isMuted() });
       if (conf.isModerator()) this.emit("participantRoleChanged", { id, role: "moderator" });
+      this.recomputeSharing();
       this.updateReceiverConstraints();
+      if (this.lowBandwidth) void conf.setSenderVideoConstraint?.(180)?.catch(() => undefined);
     });
 
-    conf.on(E.CONFERENCE_FAILED, (code: string) => {
+    listen(E.CONFERENCE_FAILED, (code: string) => {
       if (this.disposed) return;
       if (code === Err.MEMBERS_ONLY_ERROR || code === "conference.connectionError.membersOnly") {
         // Waiting room: knock automatically (lobby.autoKnock) and wait to be admitted.
@@ -749,11 +903,14 @@ export class NativeJitsiApi {
       this.emit("conferenceFailed", { error: authLike ? "conference.authenticationRequired" : code });
     });
 
-    conf.on(E.CONFERENCE_LEFT, () => this.emit("videoConferenceLeft", {}));
+    listen(E.CONFERENCE_LEFT, () => this.emit("videoConferenceLeft", {}));
 
-    conf.on(E.USER_JOINED, (id: string, user: JitsiParticipant) => this.addRemote(user, id));
+    listen(E.USER_JOINED, (id: string, user: JitsiParticipant) => this.addRemote(user, id));
 
-    conf.on(E.USER_LEFT, (id: string) => {
+    listen(E.USER_LEFT, (id: string) => {
+      this.clientTags.delete(id);
+      // A ghost timing out: it was already taken off the screen.
+      if (this.ghosts.delete(id)) return;
       const leaver = this.state.participants.find((p) => p.id === id);
       this.update({
         participants: this.state.participants.filter((p) => p.id !== id),
@@ -769,9 +926,9 @@ export class NativeJitsiApi {
       this.recomputeSharing();
     });
 
-    conf.on(E.DISPLAY_NAME_CHANGED, (id: string, name: string) => this.patchParticipant(id, { name: name?.trim() || "Student" }));
+    listen(E.DISPLAY_NAME_CHANGED, (id: string, name: string) => this.patchParticipant(id, { name: name?.trim() || "Student" }));
 
-    conf.on(E.TRACK_ADDED, (track: JitsiTrack) => {
+    listen(E.TRACK_ADDED, (track: JitsiTrack) => {
       if (track.isLocal()) return;
       const id = track.getParticipantId();
       // A track can arrive after its owner has left (seen live when a class was ended): don't
@@ -783,13 +940,13 @@ export class NativeJitsiApi {
       this.updateReceiverConstraints();
     });
 
-    conf.on(E.TRACK_REMOVED, (track: JitsiTrack) => {
+    listen(E.TRACK_REMOVED, (track: JitsiTrack) => {
       if (track.isLocal()) return;
       this.patchParticipant(track.getParticipantId(), this.trackPatch(track, true));
       this.recomputeSharing();
     });
 
-    conf.on(E.TRACK_MUTE_CHANGED, (track: JitsiTrack) => {
+    listen(E.TRACK_MUTE_CHANGED, (track: JitsiTrack) => {
       const muted = track.isMuted();
       if (track.isLocal()) {
         if (track.getType() === "audio") {
@@ -812,26 +969,39 @@ export class NativeJitsiApi {
       }
     });
 
-    conf.on(E.DOMINANT_SPEAKER_CHANGED, (id: string) => {
+    listen(E.DOMINANT_SPEAKER_CHANGED, (id: string) => {
       this.update({ dominantId: id });
       this.patchParticipant(id, { lastSpokeAt: Date.now() });
       this.emit("dominantSpeakerChanged", { id });
     });
 
-    conf.on(E.USER_ROLE_CHANGED, (id: string, role: string) => {
+    listen(E.USER_ROLE_CHANGED, (id: string, role: string) => {
       this.patchParticipant(id, { role });
       if (id === this.state.localId) this.update({ isModerator: role === "moderator" });
       this.emit("participantRoleChanged", { id, role });
     });
 
-    conf.on(E.PARTICIPANT_PROPERTY_CHANGED, (participant: JitsiParticipant, name: string, _old: unknown, value: unknown) => {
+    listen(E.PARTICIPANT_PROPERTY_CHANGED, (participant: JitsiParticipant, name: string, _old: unknown, value: unknown) => {
       const id = participant.getId();
+      if (name === CLIENT_PROP) {
+        this.isGhost(id, value);
+        return;
+      }
       if (name === NATIVE_CLIENT_PROP) {
         this.patchParticipant(id, { nativeClient: value === "1" });
         return;
       }
       if (name === TEACHER_PROP) {
         this.patchParticipant(id, { isTeacher: value === "1" });
+        return;
+      }
+      if (name === SHARE_PROP) {
+        if (value === "0") this.patchParticipant(id, { desktopTrack: undefined });
+        else if (!this.state.participants.find((p) => p.id === id)?.desktopTrack) {
+          const track = participant.getTracks?.().filter((t) => t.getVideoType?.() === "desktop" && !t.isMuted()).pop();
+          if (track) this.patchParticipant(id, { desktopTrack: track });
+        }
+        this.recomputeSharing();
         return;
       }
       if (name === "localRecording") {
@@ -852,7 +1022,7 @@ export class NativeJitsiApi {
     });
 
     if (E.LOBBY_USER_JOINED) {
-      conf.on(E.LOBBY_USER_JOINED, (id: string, name: string) => {
+      listen(E.LOBBY_USER_JOINED, (id: string, name: string) => {
         if (this.state.knocking.some((k) => k.id === id)) return;
         const knock = { id, name: name || "Guest" };
         this.update({ knocking: [...this.state.knocking, knock] });
@@ -860,16 +1030,16 @@ export class NativeJitsiApi {
       });
     }
     if (E.LOBBY_USER_LEFT) {
-      conf.on(E.LOBBY_USER_LEFT, (id: string) => {
+      listen(E.LOBBY_USER_LEFT, (id: string) => {
         this.update({ knocking: this.state.knocking.filter((k) => k.id !== id) });
         this.emit("knockAnswered", { id });
       });
     }
     if (E.MEMBERS_ONLY_CHANGED) {
-      conf.on(E.MEMBERS_ONLY_CHANGED, (enabled: boolean) => this.update({ membersOnly: Boolean(enabled) }));
+      listen(E.MEMBERS_ONLY_CHANGED, (enabled: boolean) => this.update({ membersOnly: Boolean(enabled) }));
     }
 
-    conf.on(E.RECORDER_STATE_CHANGED, (session: JitsiRecordingSession) => {
+    listen(E.RECORDER_STATE_CHANGED, (session: JitsiRecordingSession) => {
       if (session.getMode?.() === "stream") return;
       const status = session.getStatus();
       if (status === "pending") return;
@@ -879,11 +1049,11 @@ export class NativeJitsiApi {
       this.emit("recordingStatusChanged", { on, error: session.getError() });
     });
 
-    conf.on(E.CONNECTION_INTERRUPTED, () => {
+    listen(E.CONNECTION_INTERRUPTED, () => {
       this.update({ reconnecting: true });
       this.emit("connectionInterrupted", {});
     });
-    conf.on(E.CONNECTION_RESTORED, () => {
+    listen(E.CONNECTION_RESTORED, () => {
       this.update({ reconnecting: false });
       this.emit("connectionRestored", {});
     });
@@ -891,24 +1061,24 @@ export class NativeJitsiApi {
     // Connection quality: only bucket changes reach the UI, so stats every few seconds don't re-render.
     const Q = this.lib.events.connectionQuality;
     if (Q?.LOCAL_STATS_UPDATED) {
-      conf.on(Q.LOCAL_STATS_UPDATED, (stats: { connectionQuality?: number }) => this.setQuality(this.state.localId, stats?.connectionQuality));
+      listen(Q.LOCAL_STATS_UPDATED, (stats: { connectionQuality?: number }) => this.setQuality(this.state.localId, stats?.connectionQuality));
     }
     if (Q?.REMOTE_STATS_UPDATED) {
-      conf.on(Q.REMOTE_STATS_UPDATED, (id: string, stats: { connectionQuality?: number }) => this.setQuality(id, stats?.connectionQuality));
+      listen(Q.REMOTE_STATS_UPDATED, (id: string, stats: { connectionQuality?: number }) => this.setQuality(id, stats?.connectionQuality));
     }
 
-    conf.on(E.KICKED, () => {
+    listen(E.KICKED, () => {
       // The teacher's "End the class" removes everyone (see completeAndLeave).
       this.update({ phase: "ended" });
       this.emit("readyToClose", {});
     });
 
     if (E.ENDPOINT_MESSAGE_RECEIVED) {
-      conf.on(E.ENDPOINT_MESSAGE_RECEIVED, (participant: JitsiParticipant, payload: unknown) => this.handleSignal(participant?.getId?.(), payload));
+      listen(E.ENDPOINT_MESSAGE_RECEIVED, (participant: JitsiParticipant, payload: unknown) => this.handleSignal(participant?.getId?.(), payload));
     }
 
     // (id, text, ts, displayName): ts is set only for history the room replays to a late joiner.
-    conf.on(E.MESSAGE_RECEIVED, (id: string, text: string, ts?: number | string, displayName?: string) => {
+    listen(E.MESSAGE_RECEIVED, (id: string, text: string, ts?: number | string, displayName?: string) => {
       if (id === this.state.localId) return;
       const name = this.state.participants.find((p) => p.id === id)?.name ?? (displayName?.trim() || "Someone");
       const at = messageTime(ts);
@@ -920,7 +1090,7 @@ export class NativeJitsiApi {
 
   private addRemote(user: JitsiParticipant, idArg?: string) {
     const id = idArg ?? user.getId();
-    if (id === this.state.localId) return;
+    if (id === this.state.localId || this.isGhost(id, user.getProperty?.(CLIENT_PROP))) return;
     const known = this.state.participants.some((p) => p.id === id);
     const patch: Partial<NativeParticipant> = {
       name: user.getDisplayName()?.trim() || "Student",
@@ -932,6 +1102,7 @@ export class NativeJitsiApi {
       recordingLocally: isFlagOn(user.getProperty?.("localRecording")),
     };
     for (const t of user.getTracks?.() ?? []) Object.assign(patch, this.trackPatch(t, false));
+    if (user.getProperty?.(SHARE_PROP) === "0") patch.desktopTrack = undefined;
     this.upsertParticipant(id, patch);
     if (!known) {
       this.emit("participantJoined", { id, displayName: patch.name });
@@ -992,8 +1163,10 @@ export class NativeJitsiApi {
     const fps = this.options.configOverwrite?.desktopSharingFrameRate;
     let desktop: JitsiTrack;
     try {
-      const tracks = await this.lib.createLocalTracks({ devices: ["desktop"], desktopSharingFrameRate: fps });
+      const tracks = await withShareCaptureSize(() => this.lib.createLocalTracks({ devices: ["desktop"], desktopSharingFrameRate: fps }));
       desktop = tracks.find((t) => t.getType() === "video") ?? tracks[0];
+      // The library then sets its own frame-rate rule, which replaces ours: put the size back.
+      await (desktop as any)?.getTrack?.()?.applyConstraints?.(SHARE_CAPTURE)?.catch?.(() => undefined);
     } catch {
       // Cancelled picker or OS permission off — JitsiLive's share hint covers the latter.
       return;
@@ -1015,6 +1188,7 @@ export class NativeJitsiApi {
       await this.conference?.replaceTrack(this.localVideo, desktop).catch(() => undefined);
       this.shareReplacedCamera = true;
     }
+    this.conference?.setLocalParticipantProperty(SHARE_PROP, "1");
     this.patchParticipant(this.state.localId, { desktopTrack: desktop });
     this.recomputeSharing();
     this.emit("screenSharingStatusChanged", { on: true });
@@ -1024,6 +1198,7 @@ export class NativeJitsiApi {
     const desktop = this.localDesktop;
     if (!desktop) return;
     this.localDesktop = null;
+    this.conference?.setLocalParticipantProperty(SHARE_PROP, "0");
     if (this.shareReplacedCamera) {
       // Put the (possibly newly chosen) camera back where the share was.
       await this.conference?.replaceTrack(desktop, this.localVideo).catch(() => undefined);
@@ -1083,8 +1258,35 @@ export class NativeJitsiApi {
   private setQuality(id: string | null | undefined, percent: unknown) {
     const quality = qualityBucket(percent);
     const p = id ? this.state.participants.find((x) => x.id === id) : undefined;
-    if (!quality || !p || p.quality === quality) return;
+    if (!quality || !p) return;
+    if (p.isLocal) this.adaptBandwidth(quality);
+    if (p.quality === quality) return;
     this.patchParticipant(id, { quality });
+  }
+
+  /**
+   * On a weak link, picture gives way so voice and the lesson survive (what Meet and Zoom do):
+   * after 8 seconds of "poor" our camera is sent small and others' cameras are asked for small.
+   * It comes back after 20 good seconds, so a flapping link doesn't flip back and forth.
+   */
+  private adaptBandwidth(quality: ConnectionQuality) {
+    const want = quality === "poor" ? true : quality === "good" ? false : null;
+    if (want === null || want === this.lowBandwidth) {
+      if (this.bandwidthTimer) clearTimeout(this.bandwidthTimer);
+      this.bandwidthTimer = null;
+      return;
+    }
+    if (this.bandwidthTimer && this.bandwidthTimerWants === want) return;
+    if (this.bandwidthTimer) clearTimeout(this.bandwidthTimer);
+    this.bandwidthTimerWants = want;
+    this.bandwidthTimer = setTimeout(() => {
+      this.bandwidthTimer = null;
+      if (this.disposed) return;
+      this.lowBandwidth = want;
+      // 2160 is lib-jitsi-meet's "no limit of my own".
+      void this.conference?.setSenderVideoConstraint?.(want ? 180 : 2160)?.catch(() => undefined);
+      this.updateReceiverConstraints();
+    }, want ? 8000 : 20000);
   }
 
   /** Swaps the camera or microphone for another device without leaving the call. */
@@ -1226,6 +1428,8 @@ export class NativeJitsiApi {
           const onStage = stageIds.has(p.id) && (t === p.desktopTrack || !p.desktopTrack);
           maxHeight = onStage ? 720 : 360;
         }
+        // Weak link: small cameras. The shared screen is the lesson, so it keeps its size.
+        if (this.lowBandwidth && t !== p.desktopTrack) maxHeight = Math.min(maxHeight, 180);
         constraints[source] = { maxHeight };
         if (maxHeight >= 720) onStageSources.push(source);
       }

@@ -14,6 +14,7 @@ export interface JitsiTrack {
   getVideoType?(): "camera" | "desktop" | undefined;
   getParticipantId(): string;
   getSourceName?(): string;
+  setSourceName?(name: string | null): void;
   /** Local tracks: the input device in use. */
   getDeviceId?(): string;
   isLocal(): boolean;

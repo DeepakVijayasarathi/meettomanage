@@ -1,0 +1,46 @@
+# Throwaway video server for e2e/classroom-realtime.spec.ts. No sign-in: run it only while testing, then "docker compose down".
+#   PowerShell:  $env:JITSI_HOST_IP="<this PC IPv4>"; docker compose -f e2e/jitsi-local/docker-compose.yml up -d
+name: qa-jitsi
+x-common: &common
+  XMPP_DOMAIN: meet.jitsi
+  XMPP_AUTH_DOMAIN: auth.meet.jitsi
+  XMPP_MUC_DOMAIN: muc.meet.jitsi
+  XMPP_INTERNAL_MUC_DOMAIN: internal-muc.meet.jitsi
+  XMPP_SERVER: xmpp.meet.jitsi
+  XMPP_BOSH_URL_BASE: http://xmpp.meet.jitsi:5280
+  JICOFO_AUTH_PASSWORD: qa-local-jicofo
+  JVB_AUTH_PASSWORD: qa-local-jvb
+  ENABLE_LOBBY: "1"
+  TZ: UTC
+services:
+  web:
+    image: jitsi/web:stable
+    ports: ["127.0.0.1:8443:443"]
+    environment:
+      <<: *common
+      PUBLIC_URL: https://localhost:8443
+      ENABLE_XMPP_WEBSOCKET: "1"
+    networks: { meet.jitsi: {} }
+    depends_on: [prosody]
+  prosody:
+    image: jitsi/prosody:stable
+    environment:
+      <<: *common
+      PUBLIC_URL: https://localhost:8443
+    networks: { meet.jitsi: { aliases: [xmpp.meet.jitsi] } }
+  jicofo:
+    image: jitsi/jicofo:stable
+    environment: *common
+    networks: { meet.jitsi: {} }
+    depends_on: [prosody]
+  jvb:
+    image: jitsi/jvb:stable
+    ports: ["${JITSI_HOST_IP:?set to this PC's network IP}:10000:10000/udp"]
+    environment:
+      <<: *common
+      JVB_ADVERTISE_IPS: ${JITSI_HOST_IP}
+      JVB_PORT: "10000"
+    networks: { meet.jitsi: {} }
+    depends_on: [prosody]
+networks:
+  meet.jitsi:

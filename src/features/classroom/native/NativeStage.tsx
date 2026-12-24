@@ -14,6 +14,7 @@ import {
   LayoutGrid,
   Maximize,
   Minimize,
+  PictureInPicture2,
   Loader2,
   MessageSquare,
   Mic,
@@ -48,6 +49,7 @@ import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover
 import type { JitsiTrack } from "./libJitsi";
 import { REACTIONS, isTeacherLike, type ConnectionQuality, type NativeJitsiApi, type NativeParticipant, type NativeState } from "./NativeJitsiApi";
 import { bestGrid, galleryPage, prioritiseSpeakers, type CallLayout } from "./stageLayout";
+import { findContentBox, sameBox, zoomStyle, type ContentBox } from "./shareFit";
 
 const AVATAR_COLORS = ["#F26B1D", "#2F80ED", "#27AE60", "#9B51E0", "#EB5757", "#00A3A3", "#D97706", "#DB2777"];
 function colorFor(seed: string) {
@@ -225,6 +227,76 @@ function TrackVideo({ track, mirror, contain, fallback }: { track: JitsiTrack; m
   );
 }
 
+/** Looks at the shared picture about once a second for a black frame around the slide (see shareFit). */
+function useContentBox(video: HTMLVideoElement | null) {
+  const [box, setBox] = useState<ContentBox | null>(null);
+  useEffect(() => {
+    if (!video) return;
+    const canvas = document.createElement("canvas");
+    canvas.width = 160;
+    let last: ContentBox | null = null;
+    const look = () => {
+      if (!video.videoWidth) return;
+      canvas.height = Math.max(1, Math.round((160 * video.videoHeight) / video.videoWidth));
+      const ctx = canvas.getContext("2d", { willReadFrequently: true });
+      if (!ctx) return;
+      ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
+      const found = findContentBox(ctx.getImageData(0, 0, canvas.width, canvas.height).data, canvas.width, canvas.height);
+      // Two matching looks in a row before moving, so a slide transition doesn't make it jump.
+      if (sameBox(found, last)) setBox((prev) => (sameBox(prev, found) ? prev : found));
+      last = found;
+    };
+    const timer = window.setInterval(look, 700);
+    return () => window.clearInterval(timer);
+  }, [video]);
+  return box;
+}
+
+/** The shared screen: fills its tile, zoomed to the slide when the slide sits in a black frame. */
+function ShareVideo({ track }: { track: JitsiTrack }) {
+  const [frameRef, frame] = useSize<HTMLDivElement>();
+  const [video, setVideo] = useState<HTMLVideoElement | null>(null);
+  const [whole, setWhole] = useState(false);
+  const box = useContentBox(video);
+  useEffect(() => {
+    if (!video) return;
+    track.attach(video);
+    video.play().catch(() => undefined);
+    return () => track.detach(video);
+  }, [track, video]);
+  const zoom = box && !whole && video?.videoWidth && frame.width ? zoomStyle(box, video.videoWidth, video.videoHeight, frame.width, frame.height) : null;
+  const fullscreen = () => {
+    const el = video?.parentElement;
+    if (!el) return;
+    if (el.ownerDocument.fullscreenElement) void el.ownerDocument.exitFullscreen();
+    else void el.requestFullscreen?.().catch(() => undefined);
+  };
+  const chip = "flex h-8 items-center justify-center rounded-full bg-black/55 px-2 text-xs font-medium text-white hover:bg-black/75 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-orange";
+  return (
+    <div ref={frameRef} className="absolute inset-0 overflow-hidden bg-black" onDoubleClick={fullscreen}>
+      <video ref={setVideo} autoPlay playsInline muted data-share="" className={cn("absolute max-w-none object-contain", !zoom && "inset-0 h-full w-full")} style={zoom ?? undefined} />
+      <div className="absolute right-12 top-2 z-10 flex gap-1.5">
+        {box && (
+          <button type="button" onClick={() => setWhole((w) => !w)} className={cn(chip, "gap-1.5 px-3")}>
+            {whole ? "Zoom to slide" : "Show whole screen"}
+          </button>
+        )}
+        {document.fullscreenEnabled && (
+          <button type="button" onClick={fullscreen} aria-label="Presentation full screen" title="Full screen (or double-click)" className={cn(chip, "w-8 px-0")}>
+            <Maximize className="h-4 w-4" />
+          </button>
+        )}
+      </div>
+    </div>
+  );
+}
+
+/** A shared browser tab can be previewed safely; a whole screen or window could show itself forever. */
+function isTabShare(track?: JitsiTrack): boolean {
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  return (track as any)?.getTrack?.()?.getSettings?.().displaySurface === "browser";
+}
+
 /**
  * Remote audio plays through hidden <audio> elements. Browsers (iOS Safari most of all) may refuse
  * to start them before the viewer touches the page, so every element is retried on the first gesture.
@@ -360,17 +432,18 @@ function Tile({ participant: p, screen, speaking, pinned, compact, handOrder, is
   const onTogglePin = actions.onPin;
   const label = screen ? `${p.isLocal ? "You are" : `${p.name} is`} presenting` : p.isLocal ? "You" : p.name;
   const track = screen ? p.desktopTrack : !p.videoMuted && !(videoOff && !p.isLocal) ? p.videoTrack : undefined;
-  // Showing your own share back to you makes a "hall of mirrors" and costs CPU: Meet shows a note.
-  const ownShare = screen && p.isLocal;
+  // Showing your own screen or window back to you makes a "hall of mirrors": show a note instead.
+  // A shared tab (never this one) can't, so the teacher sees what the class sees, full size.
+  const ownShare = screen && p.isLocal && (compact || !isTabShare(p.desktopTrack));
   return (
-    <div className={cn("group relative flex h-full w-full items-center justify-center overflow-hidden rounded-xl bg-call-raised", screen && !ownShare && "bg-black")}>
+    <div data-teacher={!screen && !p.isLocal && isTeacherLike(p) ? "" : undefined} className={cn("group relative flex h-full w-full items-center justify-center overflow-hidden rounded-xl bg-call-raised", screen && !ownShare && "bg-black")}>
       {ownShare ? (
         <div className="flex flex-col items-center gap-2 px-4 text-center">
           <MonitorUp className={cn("text-brand-orange-ink", compact ? "h-6 w-6" : "h-10 w-10")} aria-hidden />
           <p className={cn("font-medium", compact ? "text-xs" : "text-base")}>You're presenting to everyone</p>
           {!compact && <p className="text-sm text-call-ink/60">Use the Present button below to stop.</p>}
         </div>
-      ) : track ? <TrackVideo track={track} mirror={p.isLocal && !screen && !isRearCamera(track)} contain={screen} fallback={screen ? undefined : <Avatar p={p} size={compact ? "md" : "lg"} />} /> : <Avatar p={p} size={compact ? "md" : "lg"} />}
+      ) : track && screen ? <ShareVideo key={p.id} track={track} /> : track ? <TrackVideo track={track} mirror={p.isLocal && !isRearCamera(track)} fallback={<Avatar p={p} size={compact ? "md" : "lg"} />} /> : <Avatar p={p} size={compact ? "md" : "lg"} />}
 
       <span className={cn("pointer-events-none absolute inset-0 rounded-xl border-[3px] transition-colors", speaking && !screen ? "border-brand-orange" : "border-transparent")} />
 
@@ -408,7 +481,7 @@ function Tile({ participant: p, screen, speaking, pinned, compact, handOrder, is
         />
       )}
       {screen && (
-        <button onClick={onTogglePin} aria-label={pinned ? `Unpin ${label}` : `Pin ${label}`} className="absolute bottom-2 right-2 flex h-8 w-8 items-center justify-center rounded-full bg-black/55 text-white opacity-0 transition-opacity hover:bg-black/75 focus-visible:opacity-100 group-hover:opacity-100 [@media(hover:none)]:opacity-100">
+        <button onClick={onTogglePin} aria-label={pinned ? `Unpin ${label}` : `Pin ${label}`} className="absolute right-2 top-2 z-10 flex h-8 w-8 items-center justify-center rounded-full bg-black/55 text-white hover:bg-black/75">
           {pinned ? <PinOff className="h-4 w-4" /> : <Pin className="h-4 w-4" />}
         </button>
       )}
@@ -509,10 +582,12 @@ export interface NativeStageProps {
   onPhaseChange?: (phase: string) => void;
   /** The small always-on-top window: people only (no shared-screen tiles), one gallery, no pinned stage. */
   mini?: boolean;
+  /** Shows "Mini window" in the menu; the page decides how to float the class on this device. */
+  onMiniWindow?: () => void;
 }
 
 /** Meet-style call view for the native engine: layouts, people, chat, waiting room and controls. */
-export default function NativeStage({ api, mode, canShareScreen, onLeave, hideLeave, title, onPanelChange, onPhaseChange, mini }: NativeStageProps) {
+export default function NativeStage({ api, mode, canShareScreen, onLeave, hideLeave, title, onPanelChange, onPhaseChange, mini, onMiniWindow }: NativeStageProps) {
   const s = useNativeState(api);
   const clock = useClock();
   const [panel, setPanel] = useState<"chat" | "people" | null>(null);
@@ -587,7 +662,8 @@ export default function NativeStage({ api, mode, canShareScreen, onLeave, hideLe
       if (e.id) names.set(e.id, e.displayName ?? "Someone");
       if (api.getSnapshot().phase === "joined") toast(`${e.displayName ?? "Someone"} joined`, "join");
     };
-    const onLeft = (e: { id?: string }) => {
+    const onLeft = (e: { id?: string; replaced?: boolean }) => {
+      if (e.replaced) return;
       const name = e.id ? names.get(e.id) : undefined;
       if (name) toast(`${name} left`, "leave");
     };
@@ -1098,6 +1174,7 @@ export default function NativeStage({ api, mode, canShareScreen, onLeave, hideLe
                 </DropdownMenuItem>
                 <DropdownMenuSeparator className="native-call-compact-menu-item" />
                 <DropdownMenuItem onClick={() => setLayoutOpen(true)}><LayoutGrid /> Change layout</DropdownMenuItem>
+                {onMiniWindow && <DropdownMenuItem onClick={onMiniWindow}><PictureInPicture2 /> Mini window</DropdownMenuItem>}
                 {/* Browsers without the Fullscreen API (iPhone Safari) simply don't get this entry. */}
                 {document.fullscreenEnabled && (
                   <DropdownMenuItem onClick={() => (document.fullscreenElement ? void document.exitFullscreen() : void document.documentElement.requestFullscreen().catch(() => undefined))}>
