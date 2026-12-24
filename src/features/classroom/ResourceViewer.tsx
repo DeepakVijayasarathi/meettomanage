@@ -363,7 +363,7 @@ function Stage({ kind, pdf, pptx, onSlideCount, page, zoom, objectUrl, title, st
             onPointerMove={move}
             onPointerUp={up}
             onPointerCancel={up}
-            className={cn("absolute inset-0 h-full w-full", drawOn ? "cursor-crosshair touch-none" : "pointer-events-none")}
+            className={cn("absolute inset-0 h-full w-full", drawOn ? cn("touch-none", tool === "pen" || tool === "highlighter" ? "cursor-pen" : "cursor-crosshair") : "pointer-events-none")}
             style={{ width: box.w, height: box.h }}
           />
         )}

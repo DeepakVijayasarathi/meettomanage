@@ -260,7 +260,7 @@ const AnnotationOverlay = forwardRef<AnnotationOverlayHandle, AnnotationOverlayP
   return (
     <canvas
       ref={canvasRef}
-      className={cn("absolute inset-0 z-30 h-full w-full touch-none", canDraw && active ? "cursor-crosshair" : "pointer-events-none")}
+      className={cn("absolute inset-0 z-30 h-full w-full touch-none", canDraw && active ? "cursor-pen" : "pointer-events-none")}
       onPointerDown={handlePointerDown}
       onPointerMove={handlePointerMove}
       onPointerUp={commitDraft}

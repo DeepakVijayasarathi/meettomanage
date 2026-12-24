@@ -811,7 +811,8 @@ export default function Whiteboard({ canDraw, mode, activities, onActivityComple
             !canDraw && "cursor-default",
             canDraw && (tool === "text" || tool === "sticky") && "cursor-text",
             canDraw && tool === "pan" && "cursor-grab active:cursor-grabbing",
-            canDraw && tool !== "text" && tool !== "sticky" && tool !== "pan" && "cursor-crosshair"
+            canDraw && (tool === "pen" || tool === "highlighter") && "cursor-pen",
+            canDraw && tool !== "pen" && tool !== "highlighter" && tool !== "text" && tool !== "sticky" && tool !== "pan" && "cursor-crosshair"
           )}
           onPointerDown={handlePointerDown}
           onPointerMove={handlePointerMove}

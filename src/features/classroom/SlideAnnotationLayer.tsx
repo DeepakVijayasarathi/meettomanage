@@ -172,7 +172,7 @@ export default function SlideAnnotationLayer({ slide, store, active, tool, color
     <>
       <canvas
         ref={canvasRef}
-        className={cn("absolute inset-0 h-full w-full touch-none", active ? "cursor-crosshair" : "pointer-events-none")}
+        className={cn("absolute inset-0 h-full w-full touch-none", active ? (tool === "pen" || tool === "highlighter" ? "cursor-pen" : "cursor-crosshair") : "pointer-events-none")}
         onPointerDown={handlePointerDown}
         onPointerMove={handlePointerMove}
         onPointerUp={handlePointerUp}
