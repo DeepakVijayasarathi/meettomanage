@@ -231,6 +231,19 @@ export default function MarketingHome() {
           </div>
         </section>
 
+        {/* FEATURED CLIENT: highlighted directly under the hero. State only the name until the client approves a story. */}
+        {lang === "en" && <section aria-labelledby="featured-client-heading" className="bg-white px-5 py-[clamp(24px,3vw,40px)]">
+          <Reveal className="mx-auto flex max-w-[1200px] flex-col items-center gap-6 rounded-3xl border-2 border-[#F4B98C] bg-gradient-to-br from-[#FFF3EA] via-[#FFF8F3] to-white p-7 text-center shadow-[0_28px_70px_-42px_rgba(194,65,12,.55)] sm:flex-row sm:gap-9 sm:p-9 sm:text-start">
+            <img src="/clients/ace-education.webp" alt="ACE Education (I) logo" width={176} height={176} decoding="async" className="h-36 w-36 shrink-0 drop-shadow-[0_14px_24px_rgba(154,52,18,.22)] sm:h-44 sm:w-44" />
+            <div className="min-w-0 flex-1">
+              <p className="inline-flex items-center gap-2 rounded-full bg-[#C2410C] px-3.5 py-1.5 text-xs font-bold uppercase tracking-[0.12em] text-white"><Sparkles aria-hidden="true" className="h-3.5 w-3.5" />Featured client</p>
+              <h2 id="featured-client-heading" className={cn(H2, "mt-4")}>ACE Education (I)</h2>
+              <p className="mt-3 text-lg leading-relaxed text-[#57534E]">Proud to have ACE Education (I) on Meet to Manage.</p>
+            </div>
+            <Link to="/get-started?from=featured-client" className={cn(BTN_PRIMARY, "shrink-0 justify-center")} onClick={() => trackMarketingEvent("sales_cta_clicked", "/", "featured-client:demo")}>Book a free demo <ArrowRight aria-hidden="true" className="h-4 w-4" /></Link>
+          </Reveal>
+        </section>}
+
         {/* SEARCH-INTENT LANDING BLOCK: crawlable, useful answers and direct paths to conversion. */}
         {lang === "en" && <section aria-labelledby="academy-software-heading" className="border-y border-[#F2DFCE] bg-[#FFF8F3] py-[clamp(56px,6vw,88px)] text-[#1C1917]">
           <div className="mx-auto max-w-[1200px] px-5">
