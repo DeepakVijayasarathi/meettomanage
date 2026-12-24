@@ -86,6 +86,8 @@ export class VirtualBackgroundEffect {
   private sourceStream: MediaStream | null = null;
   private outStream: MediaStream | null = null;
   private maskImage: ImageData | null = null;
+  private personMask = new Float32Array(0);
+  private smoothed: Float32Array | null = null;
 
   /** Called once if the segmentation engine can't start (blocked WebAssembly, offline, old browser). */
   onError?: (err: unknown) => void;
@@ -142,6 +144,7 @@ export class VirtualBackgroundEffect {
     this.outStream?.getTracks().forEach((t) => t.stop());
     this.outStream = null;
     this.sourceStream = null;
+    this.smoothed = null;
     // The segmenter is shared and kept loaded for the next time the effect is switched on.
   }
 
@@ -160,9 +163,20 @@ export class VirtualBackgroundEffect {
     this.lastTs = ts;
     try {
       this.seg.segmentForVideo(this.video, ts, (result) => {
-        const m = result.confidenceMasks?.[result.confidenceMasks.length - 1];
-        if (m) this.composite(ctx, W, H, m.getAsFloat32Array(), m.width, m.height);
-        else ctx.drawImage(this.video, 0, 0, W, H);
+        const masks = result.confidenceMasks;
+        const m = masks?.[0];
+        if (m && masks) {
+          // selfie_segmenter gives one mask: the person's probability.
+          const raw = m.getAsFloat32Array();
+          const person = this.personMask.length === raw.length ? this.personMask : (this.personMask = new Float32Array(raw.length));
+          const first = this.smoothed !== person;
+          for (let i = 0; i < raw.length; i++) {
+            const v = masks.length > 1 ? 1 - raw[i] : raw[i];
+            person[i] = first ? v : person[i] * 0.4 + v * 0.6; // light smoothing over time so edges don't shimmer
+          }
+          this.smoothed = person;
+          this.composite(ctx, W, H, person, m.width, m.height);
+        } else ctx.drawImage(this.video, 0, 0, W, H);
         result.confidenceMasks?.forEach((x) => x.close());
       });
     } catch {
@@ -173,7 +187,6 @@ export class VirtualBackgroundEffect {
   }
 
   private composite(ctx: CanvasRenderingContext2D, W: number, H: number, data: Float32Array, mw: number, mh: number) {
-    // selfie_segmenter's mask is the PERSON probability (measured: ~0.8 on the face, 0 on the room).
     if (this.mask.width !== mw || this.mask.height !== mh) {
       this.mask.width = mw;
       this.mask.height = mh;
@@ -183,7 +196,7 @@ export class VirtualBackgroundEffect {
     if (!this.maskImage) this.maskImage = mctx.createImageData(mw, mh);
     const px = this.maskImage.data;
     for (let i = 0; i < data.length; i++) {
-      px[i * 4 + 3] = Math.max(0, Math.min(255, (data[i] - 0.1) * (255 / 0.3)));
+      px[i * 4 + 3] = Math.max(0, Math.min(255, (data[i] - 0.2) * (255 / 0.4)));
     }
     mctx.putImageData(this.maskImage, 0, 0);
 
