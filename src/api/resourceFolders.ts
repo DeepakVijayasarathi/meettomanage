@@ -13,6 +13,8 @@ export interface ApiResourceFolder {
   sharedParentCount: number;
   /** Batches this folder is shared with directly (every enrolled parent in them sees it). */
   sharedBatchCount: number;
+  /** Teachers this folder is shared with directly. */
+  sharedTeacherCount: number;
   createdAtUtc: string;
 }
 
@@ -76,6 +78,21 @@ export const setFolderBatchAccess = (
     method: "PUT",
     // `audience` applies to every id in addBatchIds; a batch already shared just has its audience changed.
     body: JSON.stringify({ addBatchIds, removeBatchIds, audience }),
+  });
+
+export interface ApiFolderTeacherAccess {
+  teacherProfileId: string;
+  teacherName: string;
+  sharedAtUtc: string;
+}
+
+export const listFolderTeacherAccess = (id: string) => apiFetch<ApiFolderTeacherAccess[]>(`/api/resource-folders/${id}/teacher-access`);
+
+/** Shares with / unshares from any number of teachers in one call; returns who has access afterwards. */
+export const setFolderTeacherAccess = (id: string, addTeacherProfileIds: string[], removeTeacherProfileIds: string[]) =>
+  apiFetch<ApiFolderTeacherAccess[]>(`/api/resource-folders/${id}/teacher-access`, {
+    method: "PUT",
+    body: JSON.stringify({ addTeacherProfileIds, removeTeacherProfileIds }),
   });
 
 /** Moves a file into a folder (null = top level). */

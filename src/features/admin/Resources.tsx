@@ -107,11 +107,12 @@ function FolderCard({
         <span className="min-w-0">
           <span className="block truncate font-semibold text-foreground">{folder.name}</span>
           <span className="block text-xs text-muted-foreground">{detail}</span>
-          {(folder.sharedBatchCount > 0 || folder.sharedParentCount > 0) && (
+          {(folder.sharedBatchCount > 0 || folder.sharedTeacherCount > 0 || folder.sharedParentCount > 0) && (
             <span className="mt-0.5 block text-xs font-medium text-primary">
               Shared with{" "}
               {[
                 folder.sharedBatchCount > 0 ? `${folder.sharedBatchCount} batch${folder.sharedBatchCount === 1 ? "" : "es"}` : null,
+                folder.sharedTeacherCount > 0 ? `${folder.sharedTeacherCount} teacher${folder.sharedTeacherCount === 1 ? "" : "s"}` : null,
                 folder.sharedParentCount > 0 ? `${folder.sharedParentCount} parent${folder.sharedParentCount === 1 ? "" : "s"}` : null,
               ]
                 .filter(Boolean)
@@ -122,7 +123,7 @@ function FolderCard({
       </button>
       <div className="absolute right-1.5 top-1.5 flex opacity-70 transition-opacity group-hover:opacity-100 focus-within:opacity-100">
         {onShare && (
-          <Button size="icon" variant="ghost" className={icon} onClick={onShare} aria-label={`Share ${folder.name}`} title="Share with parents">
+          <Button size="icon" variant="ghost" className={icon} onClick={onShare} aria-label={`Share ${folder.name}`} title="Share with batches, teachers or parents">
             <Share2 className="h-4 w-4" />
           </Button>
         )}
@@ -233,7 +234,7 @@ export default function AdminResources() {
       if (!apiEnabled()) {
         setDemoFolders((prev) =>
           nameDialog.mode === "create"
-            ? [...prev, { id: `demo-${Date.now()}`, name, description: null, parentFolderId: currentId, fileCount: 0, subfolderCount: 0, sharedParentCount: 0, sharedBatchCount: 0, createdAtUtc: new Date().toISOString() }]
+            ? [...prev, { id: `demo-${Date.now()}`, name, description: null, parentFolderId: currentId, fileCount: 0, subfolderCount: 0, sharedParentCount: 0, sharedBatchCount: 0, sharedTeacherCount: 0, createdAtUtc: new Date().toISOString() }]
             : prev.map((f) => (f.id === nameDialog.folder!.id ? { ...f, name } : f))
         );
       } else if (nameDialog.mode === "create") {
@@ -486,7 +487,7 @@ export default function AdminResources() {
               </TooltipTrigger>
               <TooltipContent>
                 {row.folderId
-                  ? "Parents see this file through the folder it sits in — use Share on the folder to choose which batches or parents."
+                  ? "Parents see this file through the folder it sits in — use Share on the folder to choose which batches, teachers or parents."
                   : "Put this file in a folder and share the folder to give many parents access at once."}
               </TooltipContent>
             </Tooltip>
@@ -726,8 +727,8 @@ export default function AdminResources() {
         title={`Delete “${deleting?.name}”?`}
         description={
           deletingHasContents
-            ? "This folder still has files or subfolders. Deleting it permanently deletes everything inside it, and parents or batches it was shared with lose that access. This can't be undone."
-            : "Parents it was shared with lose that access."
+            ? "This folder still has files or subfolders. Deleting it permanently deletes everything inside it, and the batches, teachers and parents it was shared with lose that access. This can't be undone."
+            : "Anyone it was shared with loses that access."
         }
         confirmLabel={deletingHasContents ? "Delete folder and everything inside" : "Delete folder"}
         destructive

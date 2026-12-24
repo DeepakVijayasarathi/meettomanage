@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import { Layers, Loader2, Search, Users } from "lucide-react";
+import { GraduationCap, Layers, Loader2, Search, Users } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
@@ -8,12 +8,14 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import { useToast } from "@/hooks/use-toast";
 import { userMessage } from "@/lib/api";
 import { listStudents } from "@/api/users";
-import { listBatches, type ApiBatch } from "@/api/batches";
+import { listBatches, listTeacherOptions, type ApiBatch } from "@/api/batches";
 import {
   listFolderAccess,
   listFolderBatchAccess,
+  listFolderTeacherAccess,
   setFolderAccess,
   setFolderBatchAccess,
+  setFolderTeacherAccess,
   type ApiResourceAudience,
 } from "@/api/resourceFolders";
 
@@ -31,7 +33,7 @@ interface ParentOption {
 
 /**
  * Chooses who a folder is shared with: any number of batches (every parent with a child enrolled in
- * one sees the folder, including parents who enrol later) and/or individual parents. Whoever is added
+ * one sees the folder, including parents who enrol later), teachers and/or parents. Whoever is added
  * can view and download everything in the folder and its subfolders; the files are never uploaded
  * again. Only opened for staff who can edit Content Access.
  */
@@ -60,6 +62,12 @@ export function ShareFolderDialog({
   const [audience, setAudience] = useState<Record<string, ApiResourceAudience>>({});
   const [initialAudience, setInitialAudience] = useState<Record<string, ApiResourceAudience>>({});
   const [batchQuery, setBatchQuery] = useState("");
+  const [teachers, setTeachers] = useState<{ id: string; name: string; department: string | null }[]>([]);
+  const [initialTeachers, setInitialTeachers] = useState<Set<string>>(new Set());
+  const [selectedTeachers, setSelectedTeachers] = useState<Set<string>>(new Set());
+  const [teacherQuery, setTeacherQuery] = useState("");
+  // Loaded on its own so that a failure here never blocks sharing with batches and parents.
+  const [teacherError, setTeacherError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -70,6 +78,25 @@ export function ShareFolderDialog({
     setLoading(true);
     setError(null);
     setQuery("");
+    setTeacherQuery("");
+    setTeacherError(null);
+    setTeachers([]);
+    setInitialTeachers(new Set());
+    setSelectedTeachers(new Set());
+    Promise.all([listTeacherOptions(), listFolderTeacherAccess(folderId)])
+      .then(([options, access]) => {
+        if (cancelled) return;
+        const byId = new Map(options.map((t) => [t.teacherProfileId, { id: t.teacherProfileId, name: t.fullName, department: t.departmentName }]));
+        // A teacher already shared with but no longer listed (e.g. deactivated) must still show, so they can be removed.
+        for (const a of access) {
+          if (!byId.has(a.teacherProfileId)) byId.set(a.teacherProfileId, { id: a.teacherProfileId, name: a.teacherName, department: null });
+        }
+        setTeachers([...byId.values()].sort((a, b) => a.name.localeCompare(b.name)));
+        const current = new Set(access.map((a) => a.teacherProfileId));
+        setInitialTeachers(current);
+        setSelectedTeachers(new Set(current));
+      })
+      .catch((err) => !cancelled && setTeacherError(userMessage(err, "Could not load teachers.")));
     Promise.all([listStudents(), listFolderAccess(folderId), listBatches(), listFolderBatchAccess(folderId)])
       .then(([students, access, allBatches, batchAccess]) => {
         if (cancelled) return;
@@ -120,6 +147,35 @@ export function ShareFolderDialog({
     const q = batchQuery.trim().toLowerCase();
     return q ? batches.filter((b) => b.name.toLowerCase().includes(q) || (b.courseName ?? "").toLowerCase().includes(q)) : batches;
   }, [batches, batchQuery]);
+
+  const filteredTeachers = useMemo(() => {
+    const q = teacherQuery.trim().toLowerCase();
+    return q ? teachers.filter((t) => t.name.toLowerCase().includes(q) || (t.department ?? "").toLowerCase().includes(q)) : teachers;
+  }, [teachers, teacherQuery]);
+
+  const teachersToAdd = [...selectedTeachers].filter((id) => !initialTeachers.has(id));
+  const teachersToRemove = [...initialTeachers].filter((id) => !selectedTeachers.has(id));
+  const allTeachersShownSelected = filteredTeachers.length > 0 && filteredTeachers.every((t) => selectedTeachers.has(t.id));
+
+  function toggleTeacher(id: string) {
+    setSelectedTeachers((prev) => {
+      const next = new Set(prev);
+      if (next.has(id)) next.delete(id);
+      else next.add(id);
+      return next;
+    });
+  }
+
+  function toggleAllTeachersShown() {
+    setSelectedTeachers((prev) => {
+      const next = new Set(prev);
+      for (const t of filteredTeachers) {
+        if (allTeachersShownSelected) next.delete(t.id);
+        else next.add(t.id);
+      }
+      return next;
+    });
+  }
 
   const audienceOf = (id: string): ApiResourceAudience => audience[id] ?? "Both";
   // New batches, plus already-shared ones whose audience was changed.
@@ -187,8 +243,10 @@ export function ShareFolderDialog({
           first = false;
         }
       }
+      if (teachersToAdd.length > 0 || teachersToRemove.length > 0) await setFolderTeacherAccess(folderId, teachersToAdd, teachersToRemove);
       const parts = [
         selectedBatches.size > 0 ? `${selectedBatches.size} batch${selectedBatches.size === 1 ? "" : "es"}` : null,
+        selectedTeachers.size > 0 ? `${selectedTeachers.size} teacher${selectedTeachers.size === 1 ? "" : "s"}` : null,
         selected.size > 0 ? `${selected.size} parent${selected.size === 1 ? "" : "s"}` : null,
       ].filter(Boolean);
       toast({
@@ -211,14 +269,17 @@ export function ShareFolderDialog({
         <DialogHeader>
           <DialogTitle>Share “{folderName}”</DialogTitle>
           <DialogDescription>
-            Everyone you choose can view and download everything in this folder, including subfolders. Share with as many batches or parents as you like — the files are only uploaded once.
+            Everyone you choose can view and download everything in this folder, including subfolders. Share with as many batches, teachers or parents as you like — the files are only uploaded once.
           </DialogDescription>
         </DialogHeader>
 
         <Tabs defaultValue="batches">
-          <TabsList className="grid w-full grid-cols-2">
+          <TabsList className="grid w-full grid-cols-3">
             <TabsTrigger value="batches" className="gap-1.5">
               <Layers className="h-3.5 w-3.5" /> Batches{selectedBatches.size > 0 ? ` (${selectedBatches.size})` : ""}
+            </TabsTrigger>
+            <TabsTrigger value="teachers" className="gap-1.5">
+              <GraduationCap className="h-3.5 w-3.5" /> Teachers{selectedTeachers.size > 0 ? ` (${selectedTeachers.size})` : ""}
             </TabsTrigger>
             <TabsTrigger value="parents" className="gap-1.5">
               <Users className="h-3.5 w-3.5" /> Parents{selected.size > 0 ? ` (${selected.size})` : ""}
@@ -284,6 +345,45 @@ export function ShareFolderDialog({
             </div>
           </TabsContent>
 
+          <TabsContent value="teachers" className="mt-3 grid gap-3">
+            <p className="text-xs text-muted-foreground">
+              A ticked teacher gets the folder whether or not it is shared with one of their batches.
+            </p>
+            <div className="relative">
+              <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+              <Input className="pl-9" placeholder="Search teacher or department…" value={teacherQuery} onChange={(e) => setTeacherQuery(e.target.value)} />
+            </div>
+            <div className="flex items-center justify-between text-xs text-muted-foreground">
+              <button type="button" className="font-semibold text-primary hover:underline disabled:opacity-50" onClick={toggleAllTeachersShown} disabled={filteredTeachers.length === 0}>
+                {allTeachersShownSelected ? "Unselect" : "Select"} all {teacherQuery ? "shown" : ""} ({filteredTeachers.length})
+              </button>
+              <span className="flex items-center gap-1">
+                <GraduationCap className="h-3.5 w-3.5" /> {selectedTeachers.size} selected
+              </span>
+            </div>
+            <div className="max-h-64 overflow-y-auto rounded-lg border">
+              {teacherError ? (
+                <p className="p-4 text-sm font-medium text-destructive">{teacherError}</p>
+              ) : filteredTeachers.length === 0 ? (
+                <p className="p-4 text-sm text-muted-foreground">No teachers match.</p>
+              ) : (
+                <ul className="divide-y">
+                  {filteredTeachers.map((t) => (
+                    <li key={t.id}>
+                      <label className="flex cursor-pointer items-center gap-3 px-3 py-2.5 hover:bg-muted/50">
+                        <Checkbox checked={selectedTeachers.has(t.id)} onCheckedChange={() => toggleTeacher(t.id)} aria-label={`Share with ${t.name}`} />
+                        <span className="min-w-0">
+                          <span className="block truncate text-sm font-medium text-foreground">{t.name}</span>
+                          {t.department && <span className="block truncate text-xs text-muted-foreground">{t.department}</span>}
+                        </span>
+                      </label>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </div>
+          </TabsContent>
+
           <TabsContent value="parents" className="mt-3 grid gap-3">
             <div className="relative">
               <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
@@ -329,13 +429,13 @@ export function ShareFolderDialog({
 
         <DialogFooter className="flex-wrap items-center">
           <span className="mr-auto text-xs text-muted-foreground">
-            {toAdd.length + batchesToAdd.length > 0 && `+${toAdd.length + batchesToAdd.length} to share`}{" "}
-            {toRemove.length + batchesToRemove.length > 0 && `−${toRemove.length + batchesToRemove.length} to remove`}
+            {toAdd.length + batchesToAdd.length + teachersToAdd.length > 0 && `+${toAdd.length + batchesToAdd.length + teachersToAdd.length} to share`}{" "}
+            {toRemove.length + batchesToRemove.length + teachersToRemove.length > 0 && `−${toRemove.length + batchesToRemove.length + teachersToRemove.length} to remove`}
           </span>
           <Button variant="outline" onClick={() => onOpenChange(false)} disabled={saving}>
             Cancel
           </Button>
-          <Button onClick={save} disabled={saving || loading || (toAdd.length === 0 && toRemove.length === 0 && batchesToAdd.length === 0 && batchesToRemove.length === 0)}>
+          <Button onClick={save} disabled={saving || loading || (toAdd.length === 0 && toRemove.length === 0 && batchesToAdd.length === 0 && batchesToRemove.length === 0 && teachersToAdd.length === 0 && teachersToRemove.length === 0)}>
             {saving && <Loader2 className="h-3.5 w-3.5 animate-spin" />} Save
           </Button>
         </DialogFooter>
