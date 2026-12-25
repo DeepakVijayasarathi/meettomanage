@@ -2,7 +2,6 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import {
   ArrowUpRight,
   Circle as CircleIcon,
-  Eraser,
   Hand,
   Highlighter,
   Maximize2,
@@ -27,6 +26,7 @@ import { ConfirmDialog } from "@/components/ConfirmDialog";
 import WhiteboardActivity, { type WhiteboardActivitySelection } from "./WhiteboardActivity";
 import type { ApiWhiteboardActivity } from "@/api/whiteboardActivities";
 import { drawCursor, drawStroke, isFreehand, type Point, type Stroke, type ToolId } from "./drawing";
+import { EraserIcon } from "./EraserIcon";
 import { useRecordingSurface } from "./recording/surfaces";
 
 export type { Stroke } from "./drawing";
@@ -88,10 +88,10 @@ const nextId = () => `stroke-${Date.now()}-${uidCounter++}`;
 const SWATCHES = ["#0F172A", "#FFFFFF", ...CHART_PALETTE];
 const WIDTHS = [2, 4, 8];
 
-const TOOLS: { id: ToolId; label: string; icon: typeof PenTool }[] = [
+const TOOLS: { id: ToolId; label: string; icon: typeof PenTool | typeof EraserIcon }[] = [
   { id: "pen", label: "Pen", icon: PenTool },
   { id: "highlighter", label: "Highlighter", icon: Highlighter },
-  { id: "eraser", label: "Eraser", icon: Eraser },
+  { id: "eraser", label: "Eraser", icon: EraserIcon },
   { id: "rectangle", label: "Rectangle", icon: Square },
   { id: "circle", label: "Circle", icon: CircleIcon },
   { id: "line", label: "Line", icon: Minus },

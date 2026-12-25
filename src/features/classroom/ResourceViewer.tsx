@@ -2,13 +2,14 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { useParams, useSearchParams } from "react-router-dom";
 import * as pdfjsLib from "pdfjs-dist";
 import pdfjsWorker from "pdfjs-dist/build/pdf.worker.min.mjs?url";
-import { ArrowUpRight, ChevronLeft, ChevronRight, Circle as CircleIcon, Eye, EyeOff, Highlighter, Loader2, Minus, MousePointer2, Pencil, Square, Trash2, Undo2, ZoomIn, ZoomOut } from "lucide-react";
+import { ArrowUpRight, ChevronLeft, ChevronRight, Circle as CircleIcon, Eye, EyeOff, Highlighter, Loader2, Maximize, Minimize, Minus, MousePointer2, Pencil, Square, Trash2, Undo2, ZoomIn, ZoomOut } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { fetchResourceForViewer } from "@/api/resources";
 import { userMessage } from "@/lib/api";
 import { cn } from "@/lib/utils";
 import { useSession } from "@/state/session";
-import { drawCursor, drawStroke, type Stroke, type ToolId } from "./drawing";
+import { drawCursor, drawStroke, isFreehand, type Stroke, type ToolId } from "./drawing";
+import { EraserIcon } from "./EraserIcon";
 
 /**
  * In-platform viewer for a file picked from Content & Resources during a class: it opens in its own
@@ -35,10 +36,12 @@ function ensurePdfWorker(): Promise<void> {
 }
 
 const COLORS = ["#ef4444", "#2563eb", "#16a34a", "#f59e0b", "#111827", "#ffffff"];
-type Tool = Extract<ToolId, "pen" | "highlighter" | "line" | "arrow" | "rectangle" | "circle">;
-const TOOLS: { id: Tool; label: string; icon: typeof Pencil }[] = [
+type Tool = Extract<ToolId, "pen" | "highlighter" | "eraser" | "line" | "arrow" | "rectangle" | "circle">;
+const TOOLS: { id: Tool; label: string; icon: typeof Pencil | typeof EraserIcon }[] = [
   { id: "pen", label: "Pen", icon: Pencil },
   { id: "highlighter", label: "Highlighter", icon: Highlighter },
+  // Rubs out marks only: they are on their own layer, so the file underneath is never touched.
+  { id: "eraser", label: "Eraser", icon: EraserIcon },
   { id: "line", label: "Line", icon: Minus },
   { id: "arrow", label: "Arrow", icon: ArrowUpRight },
   { id: "rectangle", label: "Box", icon: Square },
@@ -68,8 +71,27 @@ export default function ResourceViewer() {
   const [tool, setTool] = useState<Tool>("pen");
   const [color, setColor] = useState(COLORS[0]);
   const [width, setWidth] = useState(4);
+  const [eraserSize, setEraserSize] = useState(30);
   const [strokes, setStrokes] = useState<Record<number, Stroke[]>>({});
   const [toolsHidden, setToolsHidden] = useState(false);
+  // Shown briefly, then gone, so nothing sits over the file while it is being presented.
+  const [hint, setHint] = useState(true);
+  useEffect(() => {
+    const t = window.setTimeout(() => setHint(false), 8000);
+    return () => window.clearTimeout(t);
+  }, []);
+
+  // Full screen gives the file the whole display: no browser bars around it.
+  const [fullScreen, setFullScreen] = useState(false);
+  useEffect(() => {
+    const onChange = () => setFullScreen(!!document.fullscreenElement);
+    document.addEventListener("fullscreenchange", onChange);
+    return () => document.removeEventListener("fullscreenchange", onChange);
+  }, []);
+  const toggleFullScreen = () => {
+    const done = document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen?.();
+    void done?.catch(() => undefined);
+  };
 
   useEffect(() => {
     document.title = `${title} · Meet to Manage`;
@@ -139,17 +161,11 @@ export default function ResourceViewer() {
   const showTools = !toolsHidden;
 
   return (
-    <div className="flex h-screen w-screen select-none flex-col bg-neutral-900 text-white" onContextMenu={(e) => e.preventDefault()}>
-      {showTools && (
-        <header className="border-b border-white/10 bg-neutral-950 px-3 py-2">
-          <p className="truncate text-sm font-semibold">{title}</p>
-          <p className="text-[11px] leading-tight text-white/50">View only · to show the class: in the class tab choose Present now → this tab</p>
-        </header>
-      )}
-
+    <div className="flex h-screen w-screen select-none flex-col bg-black text-white" onContextMenu={(e) => e.preventDefault()}>
+      {/* The file gets the whole tab, on pure black: students' screens trim a black surround and
+          enlarge what is left (native/shareFit), which a title bar or a grey surround prevented. */}
       <div className="relative flex min-h-0 flex-1 flex-col">
-      {/* The margin keeps the file clear of the floating panel on anything wider than a phone. */}
-      <main className={cn("relative min-h-0 flex-1 overflow-auto", showTools && "sm:mr-28")}>
+      <main className="relative min-h-0 flex-1 overflow-auto">
         {loading && <div className="flex h-full items-center justify-center"><Loader2 className="h-6 w-6 animate-spin text-white/60" aria-label="Loading" /></div>}
         {error && <p role="alert" className="mx-auto mt-16 max-w-md px-4 text-center text-sm text-red-300">{error}</p>}
         {!loading && !error && kind && (
@@ -166,18 +182,28 @@ export default function ResourceViewer() {
             drawOn={drawOn && kind !== "audio"}
             tool={tool}
             color={color}
-            width={width}
+            width={tool === "eraser" ? eraserSize : width}
             onStroke={addStroke}
           />
         )}
       </main>
+      {hint && (
+        <p className="pointer-events-none absolute bottom-2 left-1/2 z-10 -translate-x-1/2 rounded-full bg-neutral-950/85 px-3 py-1 text-[11px] text-white/80">
+          View only · to show the class: in the class tab choose Present now → this tab
+        </p>
+      )}
 
       {showTools ? (
         <aside
           className="absolute right-3 top-1/2 z-10 flex max-h-[calc(100%-1.5rem)] w-[5.5rem] -translate-y-1/2 flex-col items-center gap-2 overflow-y-auto rounded-2xl bg-neutral-950/95 p-2 shadow-2xl ring-1 ring-white/15"
           aria-label="Tools"
         >
-          <Button size="sm" variant="ghost" className="h-8 w-full shrink-0 gap-1.5 px-1 text-xs" onClick={() => setToolsHidden(true)} title="Hide the tools for a clean shared view"><EyeOff className="h-4 w-4" /> Hide</Button>
+          <div className="grid w-full grid-cols-2 justify-items-center gap-1">
+            <Button size="sm" variant="ghost" className={chip} onClick={() => setToolsHidden(true)} aria-label="Hide tools" title="Hide the tools for a clean shared view"><EyeOff className="h-4 w-4" /></Button>
+            <Button size="sm" variant="ghost" className={chip} onClick={toggleFullScreen} aria-label={fullScreen ? "Exit full screen" : "Full screen"} title={fullScreen ? "Leave full screen (Esc)" : "Fill the whole screen"}>
+              {fullScreen ? <Minimize className="h-4 w-4" /> : <Maximize className="h-4 w-4" />}
+            </Button>
+          </div>
 
           {((kind === "pdf" && pdf) || (kind === "pptx" && slideCount > 0)) && (
             <div className="grid w-full grid-cols-2 justify-items-center gap-1 border-t border-white/10 pt-2">
@@ -212,8 +238,12 @@ export default function ResourceViewer() {
           </div>
 
           <label className="flex w-full flex-col items-center gap-1 border-t border-white/10 pt-2 text-[11px] text-white/60">
-            Size
-            <input type="range" min={2} max={14} value={width} onChange={(e) => setWidth(Number(e.target.value))} className="w-full accent-orange-500" aria-label="Pen size" />
+            {tool === "eraser" ? `Eraser ${eraserSize}` : "Size"}
+            {tool === "eraser" ? (
+              <input type="range" min={10} max={100} step={5} value={eraserSize} onChange={(e) => setEraserSize(Number(e.target.value))} className="w-full accent-orange-500" aria-label="Eraser size" />
+            ) : (
+              <input type="range" min={2} max={14} value={width} onChange={(e) => setWidth(Number(e.target.value))} className="w-full accent-orange-500" aria-label="Pen size" />
+            )}
           </label>
         </aside>
       ) : (
@@ -257,7 +287,7 @@ function Stage({ kind, pdf, pptx, onSlideCount, page, zoom, objectUrl, title, st
     (async () => {
       const pg = await pdf.getPage(page);
       const base = pg.getViewport({ scale: 1 });
-      const fit = Math.min((area.w - 24) / base.width, (area.h - 24) / base.height);
+      const fit = Math.min(area.w / base.width, area.h / base.height);
       const cssScale = Math.max(0.1, fit) * zoom;
       const dpr = Math.min(2, window.devicePixelRatio || 1);
       const vp = pg.getViewport({ scale: cssScale * dpr });
@@ -283,7 +313,7 @@ function Stage({ kind, pdf, pptx, onSlideCount, page, zoom, objectUrl, title, st
   // PowerPoint: parsed in the browser (pptx-preview), one slide at a time at 16:9 fitted to the window.
   const pptxHost = useRef<HTMLDivElement>(null);
   const previewer = useRef<{ renderSingleSlide: (i: number) => void; slideCount: number } | null>(null);
-  const pptxW = Math.max(0, Math.floor(Math.min(area.w - 24, ((area.h - 24) * 16) / 9) * zoom));
+  const pptxW = Math.max(0, Math.floor(Math.min(area.w, (area.h * 16) / 9) * zoom));
   const pptxH = Math.floor((pptxW * 9) / 16);
   useEffect(() => {
     if (kind !== "pptx" || !pptx || !pptxW || !pptxHost.current) return;
@@ -314,7 +344,7 @@ function Stage({ kind, pdf, pptx, onSlideCount, page, zoom, objectUrl, title, st
   // Pictures / video: fit to window x zoom.
   useEffect(() => {
     if ((kind === "image" || kind === "video") && natural && area.w) {
-      const fit = Math.min((area.w - 24) / natural.w, (area.h - 24) / natural.h, kind === "image" ? 4 : 10);
+      const fit = Math.min(area.w / natural.w, area.h / natural.h, kind === "image" ? 4 : 10);
       setBox({ w: natural.w * fit * zoom, h: natural.h * fit * zoom });
     }
   }, [kind, natural, area.w, area.h, zoom]);
@@ -347,22 +377,22 @@ function Stage({ kind, pdf, pptx, onSlideCount, page, zoom, objectUrl, title, st
     const d = draft.current;
     if (!d) return;
     const p = pos(e);
-    d.points = tool === "pen" || tool === "highlighter" ? [...d.points, p] : [d.points[0], p];
+    d.points = isFreehand(tool) ? [...d.points, p] : [d.points[0], p];
     repaint();
   };
   const up = () => {
     const d = draft.current;
     draft.current = null;
-    if (d && (d.points.length > 1 || d.tool === "pen" || d.tool === "highlighter")) onStroke(d);
+    if (d && (d.points.length > 1 || isFreehand(d.tool))) onStroke(d);
     else repaint();
   };
 
   const mediaClass = "absolute inset-0 h-full w-full";
   return (
-    <div className="flex min-h-full min-w-full items-center justify-center p-3">
+    <div className="flex min-h-full min-w-full items-center justify-center">
       <div ref={hostRef} className="relative shrink-0" style={{ width: kind === "audio" ? undefined : box.w || undefined, height: kind === "audio" ? undefined : box.h || undefined }}>
-        {kind === "pdf" && <canvas ref={pdfCanvas} className="block rounded bg-white shadow-xl" aria-label={`${title}, page ${page}`} />}
-        {kind === "pptx" && <div ref={pptxHost} className="overflow-hidden rounded bg-white shadow-xl" style={{ width: pptxW, height: pptxH }} aria-label={`${title}, slide ${page}`} role="img" />}
+        {kind === "pdf" && <canvas ref={pdfCanvas} className="block bg-white" aria-label={`${title}, page ${page}`} />}
+        {kind === "pptx" && <div ref={pptxHost} className="overflow-hidden bg-white" style={{ width: pptxW, height: pptxH }} aria-label={`${title}, slide ${page}`} role="img" />}
         {kind === "image" && objectUrl && <img src={objectUrl} alt={title} draggable={false} onLoad={(e) => setNatural({ w: e.currentTarget.naturalWidth, h: e.currentTarget.naturalHeight })} className={cn(mediaClass, "rounded object-contain")} />}
         {kind === "video" && objectUrl && <video src={objectUrl} controls controlsList="nodownload noplaybackrate" disablePictureInPicture onLoadedMetadata={(e) => setNatural({ w: e.currentTarget.videoWidth || 1280, h: e.currentTarget.videoHeight || 720 })} className={cn(mediaClass, "rounded bg-black")} />}
         {kind === "audio" && objectUrl && <audio src={objectUrl} controls controlsList="nodownload" className="w-[min(90vw,32rem)]" />}
@@ -374,7 +404,7 @@ function Stage({ kind, pdf, pptx, onSlideCount, page, zoom, objectUrl, title, st
             onPointerUp={up}
             onPointerCancel={up}
             className={cn("absolute inset-0 h-full w-full", drawOn ? "touch-none" : "pointer-events-none")}
-            style={{ width: box.w, height: box.h, cursor: drawOn ? drawCursor(tool, color) : undefined }}
+            style={{ width: box.w, height: box.h, cursor: drawOn ? drawCursor(tool, color, width) : undefined }}
           />
         )}
       </div>

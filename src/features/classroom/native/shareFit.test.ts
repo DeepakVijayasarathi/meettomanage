@@ -36,6 +36,11 @@ describe("findContentBox", () => {
     expect(findContentBox(picture([0, 0, 80, 60]), W, H)).toBeNull();
   });
 
+  it("ignores a thin tool panel floating at the side of a slide", () => {
+    const box = findContentBox(picture([20, 0, 120, 90], [150, 10, 6, 70]), W, H);
+    expect(box).toEqual({ x: 0.125, y: 0, w: 0.75, h: 1 });
+  });
+
   it("does nothing with an all-black picture", () => {
     expect(findContentBox(picture(), W, H)).toBeNull();
   });

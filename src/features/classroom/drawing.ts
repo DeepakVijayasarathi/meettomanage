@@ -143,8 +143,9 @@ export function eraserCursor(size: number): string {
   const c = box / 2;
   const svg =
     `<svg xmlns='http://www.w3.org/2000/svg' width='${box}' height='${box}'>` +
-    `<circle cx='${c}' cy='${c}' r='${size / 2}' fill='rgba(255,255,255,0.35)' stroke='white' stroke-width='3'/>` +
-    `<circle cx='${c}' cy='${c}' r='${size / 2}' fill='none' stroke='#1f2937' stroke-width='1.2'/></svg>`;
+    // Black, with a thin white rim so it still shows on a dark board or slide.
+    `<circle cx='${c}' cy='${c}' r='${size / 2}' fill='rgba(0,0,0,0.25)' stroke='white' stroke-width='4'/>` +
+    `<circle cx='${c}' cy='${c}' r='${size / 2}' fill='none' stroke='black' stroke-width='2.5'/></svg>`;
   return `url("data:image/svg+xml,${encodeURIComponent(svg).replace(/'/g, "%27")}") ${c} ${c}, crosshair`;
 }
 

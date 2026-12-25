@@ -45,8 +45,28 @@ export function findContentBox(rgba: Uint8ClampedArray, width: number, height: n
   const rows = bottom - top + 1;
   let left = 0;
   let right = width - 1;
-  while (left < width && colCount(left, top, bottom) < rows * 0.5) left++;
-  while (right > left && colCount(right, top, bottom) < rows * 0.5) right--;
+  const solid = (x: number) => colCount(x, top, bottom) >= rows * 0.5;
+  while (left < width && !solid(left)) left++;
+  while (right > left && !solid(right)) right--;
+  // A thin strip standing apart at either side (the floating tool panel of the file viewer) is not
+  // part of the slide: step over it, when a clear black gap separates it from the rest.
+  const strip = Math.ceil(width * 0.05);
+  const gap = Math.ceil(width * 0.02);
+  const pastStrip = (from: number, step: 1 | -1) => {
+    let x = from;
+    while (x >= left && x <= right && solid(x)) x += step;
+    if (Math.abs(x - from) > strip) return from;
+    let black = 0;
+    while (x >= left && x <= right && !solid(x)) {
+      x += step;
+      black++;
+    }
+    return black >= gap && x >= left && x <= right ? x : from;
+  };
+  if (left < right) {
+    left = pastStrip(left, 1);
+    right = pastStrip(right, -1);
+  }
   if (left >= right) return null;
   const cols = right - left + 1;
 
