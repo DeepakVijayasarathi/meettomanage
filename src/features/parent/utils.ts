@@ -60,29 +60,49 @@ const JOINABLE_STATUSES: ClassSession["status"][] = ["scheduled", "demo"];
 // restrictive than that — a generous multi-hour grace period, not the exact scheduled length.
 const JOIN_WINDOW_GRACE_HOURS = 3;
 
-/** A class is joinable from 10 minutes before start until a generous grace period past it —
- *  the backend is the real gatekeeper for anything more precise than that (see comment above). */
+/** Still within the few hours after the scheduled end during which the server lets people back in. */
+function withinJoinWindow(session: ClassSession): boolean {
+  return minutesUntilStart(session) > -(session.duration + JOIN_WINDOW_GRACE_HOURS * 60);
+}
+
+/** The class has already started or been ended, so entering it again is a "Rejoin". */
+export function isRejoin(session: ClassSession): boolean {
+  return session.status === "completed" || !!session.inProgress;
+}
+
+export function joinLabel(session: ClassSession): string {
+  return isRejoin(session) ? "Rejoin" : "Join";
+}
+
+/** A class is joinable from any time before it until a generous grace period past it -- also after
+ *  it was ended (client: it must then show "Rejoin"). The backend is the real gatekeeper. */
 export function isJoinable(session: ClassSession): boolean {
+  // Client: Join is open at all times -- no "opens 10 minutes before" wait any more.
+  if (session.status === "completed") return withinJoinWindow(session);
   if (!JOINABLE_STATUSES.includes(session.status)) return false;
-  // Client: Join is open at all times -- no "opens 10 minutes before" wait any more (the backend
-  // allows it too); it only closes a few hours after the class ends.
-  return minutesUntilStart(session) > -(JOIN_WINDOW_GRACE_HOURS * 60);
+  return minutesUntilStart(session) > -(JOIN_WINDOW_GRACE_HOURS * 60) || (!!session.inProgress && withinJoinWindow(session));
+}
+
+/** Belongs in an "Upcoming" list: not over yet, or ended or running and still open to rejoin. */
+export function isCurrent(session: ClassSession): boolean {
+  if (isRejoin(session)) return isJoinable(session);
+  return JOINABLE_STATUSES.includes(session.status) && minutesUntilStart(session) > -session.duration;
 }
 
 /**
- * The teacher's own "Start Class" — open "all the time" (client, reported live): any time before
- * the class, and until 3 hours after its scheduled end even if the system already auto-marked it
- * (No-Show, or Completed because nobody had joined yet). Only a cancelled/moved class is closed.
+ * The teacher's own "Start Class" / "Rejoin" -- open any time before the class, and until 3 hours
+ * after its scheduled end, even once it was ended or auto-marked (No-Show, or Completed because
+ * nobody had joined yet). Only a cancelled/moved class is closed.
  * Mirrors SessionService.GetJitsiJoinAsync's teacher rule.
  */
 export function isTeacherJoinable(session: ClassSession): boolean {
-  if (session.status === "cancelled" || session.status === "rescheduled") return false;
-  const endPlusGrace = sessionStart(session).getTime() + (session.duration + JOIN_WINDOW_GRACE_HOURS * 60) * 60_000;
-  if (now().getTime() > endPlusGrace) return false;
-  if (JOINABLE_STATUSES.includes(session.status) || session.status === "noshow") return true;
-  // A class already taught and ended shows its record instead; an auto-"completed" one can still
-  // be joined while its scheduled time is running.
-  return session.status === "completed" && now().getTime() < sessionStart(session).getTime() + session.duration * 60_000;
+  if (!JOINABLE_STATUSES.includes(session.status) && session.status !== "noshow" && session.status !== "completed") return false;
+  return withinJoinWindow(session);
+}
+
+export function teacherJoinLabel(session: ClassSession): string {
+  if (isRejoin(session)) return "Rejoin";
+  return session.status === "demo" ? "Start Demo" : "Start Class";
 }
 
 export function joinHint(session: ClassSession): string {

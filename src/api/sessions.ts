@@ -87,6 +87,7 @@ export function toFrontendSession(session: ApiClassSession): ClassSession {
     // A class cancelled only because that day is a holiday is shown as "Holiday", not as a normal cancellation.
     status: cancelledForHoliday ? "holiday" : session.type === "Demo" && session.status === "Scheduled" ? "demo" : STATUS_FROM_API[session.status],
     type: session.type === "Demo" ? "demo" : "group",
+    inProgress: session.status === "InProgress",
     recordingAvailable: session.hasRecording,
     recordingExpiresOn: session.recordingExpiresAtUtc ?? undefined,
     meetingRoomId: session.meetingRoomId ?? undefined,

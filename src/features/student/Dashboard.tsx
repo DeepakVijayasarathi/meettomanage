@@ -36,7 +36,7 @@ import { getChildById } from "@/data/children";
 import { getSessionsForChild } from "@/data/sessions";
 import { getResourcesForBatch } from "@/data/resources";
 import { LEADERBOARD_SEED } from "@/features/classroom/classroomData";
-import { isJoinable, joinHint } from "@/features/parent/utils";
+import { isCurrent, isJoinable, isRejoin, joinHint } from "@/features/parent/utils";
 import { formatDate, formatTimeLabel } from "@/lib/utils";
 import { getMitoConfiguration, type MitoConfiguration } from "@/api/mito";
 import { useTenantAiEnabled } from "@/lib/tenantAi";
@@ -140,7 +140,7 @@ export default function StudentDashboard() {
                     state={todaySession.meetingRoomId ? { room: todaySession.meetingRoomId, title: todaySession.title } : undefined}
                   >
                     <Video className="h-4 w-4" />
-                    Join Class
+                    {isRejoin(todaySession) ? "Rejoin" : "Join Class"}
                   </Link>
                 </Button>
               ) : (
@@ -422,11 +422,12 @@ function ApiStudentDashboard() {
   // Demo sessions aren't tied to a specific enrolled child yet (childIds is empty for
   // them); regular batch sessions are scoped to whichever of the parent's children are
   // in that batch — otherwise a sibling's class would show as "today's class" here.
-  const todaySession = todaySessions.find(
-    (s) =>
-      (s.status === "scheduled" || s.status === "demo") &&
-      sessionBelongsToChild(s, activeChild.id, children)
-  );
+  const mine = todaySessions.filter((s) => sessionBelongsToChild(s, activeChild.id, children));
+  // One still to attend comes first; otherwise the one just ended, so "Rejoin" is offered.
+  const todaySession =
+    mine.find((s) => s.status !== "completed" && isCurrent(s)) ??
+    mine.find(isCurrent) ??
+    mine.find((s) => s.status === "scheduled" || s.status === "demo");
 
   const sorted = [...leaderboard].sort((a, b) => b.stars - a.stars);
   const myIndex = sorted.findIndex(
@@ -504,7 +505,7 @@ function ApiStudentDashboard() {
                     state={todaySession.meetingRoomId ? { room: todaySession.meetingRoomId, title: todaySession.title } : undefined}
                   >
                     <Video className="h-4 w-4" />
-                    Join Class
+                    {isRejoin(todaySession) ? "Rejoin" : "Join Class"}
                   </Link>
                 </Button>
               ) : (

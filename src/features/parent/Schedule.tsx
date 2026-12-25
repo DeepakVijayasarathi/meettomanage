@@ -31,7 +31,7 @@ import { holidaysToCalendarEvents } from "@/lib/calendarEvents";
 import { defaultParentScheduleWindow, getParentSchedule } from "@/api/parentPortal";
 import { cn, formatDate, formatTimeLabel } from "@/lib/utils";
 import type { ClassSession } from "@/types";
-import { compareSessionAsc, compareSessionDesc, isJoinable, joinHint, minutesUntilStart, recordingExpiryLabel } from "./utils";
+import { compareSessionAsc, compareSessionDesc, isCurrent, isJoinable, isRejoin, joinHint, joinLabel, recordingExpiryLabel } from "./utils";
 
 function recurringPatternLabel(sessions: ClassSession[]): string | undefined {
   const pattern = recurringPattern(sessions);
@@ -81,14 +81,8 @@ export default function ParentSchedule() {
   const upcoming = useMemo(
     () =>
       sessions
-        // "rescheduled" is the old, superseded record left behind by a reschedule — the
-        // new session (status "scheduled") is the one that should actually show as upcoming.
-        .filter((s) => ["scheduled", "demo"].includes(s.status))
-        // A session's status doesn't flip to "completed" the instant it ends — without this,
-        // one that already ran earlier today (still "scheduled") outranks the real next class
-        // in this ascending sort, since it's chronologically first. Matches the parent
-        // Dashboard's own "Upcoming" widget, which already excludes anything past its end time.
-        .filter((s) => minutesUntilStart(s) > -s.duration)
+        // Includes a class just ended (or still running), so "Rejoin" is right there.
+        .filter(isCurrent)
         .sort(compareSessionAsc),
     [sessions]
   );
@@ -242,7 +236,7 @@ export default function ParentSchedule() {
                       to={`/parent/live/${selected.id}`}
                       state={selected.meetingRoomId ? { room: selected.meetingRoomId, title: selected.title } : undefined}
                     >
-                      <Video className="h-3.5 w-3.5" /> Join Class
+                      <Video className="h-3.5 w-3.5" /> {isRejoin(selected) ? "Rejoin" : "Join Class"}
                     </Link>
                   </Button>
                 ) : (
@@ -285,7 +279,7 @@ function ScheduleRow({ session, onCancelled }: { session: ClassSession; onCancel
               to={`/parent/live/${session.id}`}
               state={session.meetingRoomId ? { room: session.meetingRoomId, title: session.title } : undefined}
             >
-              <Video className="h-3.5 w-3.5" /> Join
+              <Video className="h-3.5 w-3.5" /> {joinLabel(session)}
             </Link>
           </Button>
         ) : (

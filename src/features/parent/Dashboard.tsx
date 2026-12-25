@@ -38,7 +38,7 @@ import { toFrontendInvoice } from "@/api/billing";
 import { cn, formatCurrency, formatDate, formatTimeLabel, invoiceBalance } from "@/lib/utils";
 import { CHART_PALETTE } from "@/lib/roles";
 import type { Child, ClassSession, Invoice } from "@/types";
-import { compareSessionAsc, compareSessionDesc, isJoinable, joinHint, minutesUntilStart } from "./utils";
+import { compareSessionAsc, compareSessionDesc, isCurrent, isJoinable, joinHint, joinLabel } from "./utils";
 import { formatSchedulePreference, readSchedulePreference } from "@/lib/schedulePreference";
 import { getMitoConfiguration, type MitoConfiguration } from "@/api/mito";
 import { useTenantAiEnabled } from "@/lib/tenantAi";
@@ -117,10 +117,8 @@ export default function ParentDashboard() {
   const upcoming = useMemo(
     () =>
       sessions
-        // "rescheduled" is the old, superseded record left behind by a reschedule — the
-        // new session (status "scheduled") is the one that should actually show as upcoming.
-        .filter((s) => ["scheduled", "demo"].includes(s.status))
-        .filter((s) => minutesUntilStart(s) > -s.duration)
+        // Includes a class just ended (or still running), so "Rejoin" is right there.
+        .filter(isCurrent)
         .sort(compareSessionAsc)
         .slice(0, 4),
     [sessions]
@@ -438,7 +436,7 @@ function UpcomingRow({ session, onCancelled }: { session: ClassSession; onCancel
               to={`/parent/live/${session.id}`}
               state={session.meetingRoomId ? { room: session.meetingRoomId, title: session.title } : undefined}
             >
-              <Video className="h-3.5 w-3.5" /> Join
+              <Video className="h-3.5 w-3.5" /> {joinLabel(session)}
             </Link>
           </Button>
         ) : (

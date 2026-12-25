@@ -44,7 +44,7 @@ import { listAttendance, type ApiSessionAttendance } from "@/api/academicOps";
 import { utcIsoToLocalDateTime } from "@/lib/datetime";
 import { CHART_PALETTE } from "@/lib/roles";
 import { formatCurrency, formatDate, formatTimeLabel, cn } from "@/lib/utils";
-import { isTeacherJoinable, joinHint } from "@/features/parent/utils";
+import { isTeacherJoinable, joinHint, teacherJoinLabel } from "@/features/parent/utils";
 import type { ClassSession, DemoFeedback, SessionStatus, TeacherPayout } from "@/types";
 
 const TEACHER_ID = "t-1";
@@ -352,7 +352,7 @@ export default function TeacherDashboard() {
                                 setStartingSessionId(session.id);
                               }}
                             >
-                              {startingSessionId === session.id ? "Starting…" : session.status === "demo" ? "Start Demo" : "Start Class"}
+                              {startingSessionId === session.id ? "Starting…" : teacherJoinLabel(session)}
                             </Link>
                           </Button>
                         ) : (

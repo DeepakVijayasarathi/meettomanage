@@ -99,6 +99,8 @@ export type SessionStatus =
   | "leave";
 
 export interface ClassSession {
+  /** The class has started and not been ended: whoever left it can rejoin. */
+  inProgress?: boolean;
   id: string;
   title: string;
   batchId?: string;
