@@ -74,6 +74,12 @@ export default function ResourceViewer() {
   const [eraserSize, setEraserSize] = useState(30);
   const [strokes, setStrokes] = useState<Record<number, Stroke[]>>({});
   const [toolsHidden, setToolsHidden] = useState(false);
+  // Slides fill the tab's width (no bars at the sides) unless the teacher asks for the whole page.
+  const [fill, setFill] = useState(() => localStorage.getItem("viewer.fill") !== "0");
+  const toggleFill = () => {
+    localStorage.setItem("viewer.fill", fill ? "0" : "1");
+    setFill(!fill);
+  };
   // Shown briefly, then gone, so nothing sits over the file while it is being presented.
   const [hint, setHint] = useState(true);
   useEffect(() => {
@@ -89,8 +95,25 @@ export default function ResourceViewer() {
     return () => document.removeEventListener("fullscreenchange", onChange);
   }, []);
   const toggleFullScreen = () => {
+    if (document.fullscreenElement) minimised.current = true;
     const done = document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen?.();
     void done?.catch(() => undefined);
+  };
+  // Full screen is the default, but a browser only allows it from a click: the first click on the file
+  // does it. Switching tabs drops full screen (Present now does that), so it is offered again on return,
+  // unless the teacher minimised.
+  const minimised = useRef(false);
+  const [offerFullScreen, setOfferFullScreen] = useState(() => !!document.fullscreenEnabled);
+  useEffect(() => {
+    const onShow = () => {
+      if (document.visibilityState === "visible" && !document.fullscreenElement && !minimised.current) setOfferFullScreen(!!document.fullscreenEnabled);
+    };
+    document.addEventListener("visibilitychange", onShow);
+    return () => document.removeEventListener("visibilitychange", onShow);
+  }, []);
+  const startFullScreen = () => {
+    setOfferFullScreen(false);
+    void document.documentElement.requestFullscreen?.().catch(() => undefined);
   };
 
   useEffect(() => {
@@ -165,8 +188,14 @@ export default function ResourceViewer() {
       {/* The file gets the whole tab, on pure black: students' screens trim a black surround and
           enlarge what is left (native/shareFit), which a title bar or a grey surround prevented. */}
       <div className="relative flex min-h-0 flex-1 flex-col">
-      <main className="relative min-h-0 flex-1 overflow-auto">
-        {loading && <div className="flex h-full items-center justify-center"><Loader2 className="h-6 w-6 animate-spin text-white/60" aria-label="Loading" /></div>}
+      {/* No scrollbar: it would be a bar beside the file, and toggling it would resize the page. */}
+      <main className="relative min-h-0 flex-1 overflow-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+        {loading && (
+          <div className="flex h-full flex-col items-center justify-center gap-3">
+            <Loader2 className="h-6 w-6 animate-spin text-white/60" aria-label="Loading" />
+            {(kind === "pptx" || /\.pptx?$/i.test(title)) && <p className="text-xs text-white/60">Preparing slides. The first time can take up to a minute.</p>}
+          </div>
+        )}
         {error && <p role="alert" className="mx-auto mt-16 max-w-md px-4 text-center text-sm text-red-300">{error}</p>}
         {!loading && !error && kind && (
           <Stage
@@ -176,6 +205,7 @@ export default function ResourceViewer() {
             onSlideCount={setSlideCount}
             page={page}
             zoom={zoom}
+            fill={fill}
             objectUrl={objectUrl}
             title={title}
             strokes={pageStrokes}
@@ -187,6 +217,13 @@ export default function ResourceViewer() {
           />
         )}
       </main>
+      {offerFullScreen && !fullScreen && !loading && !error && kind !== "video" && kind !== "audio" && (
+        <button type="button" autoFocus onClick={startFullScreen} className="absolute inset-0 z-[5] flex cursor-pointer items-end justify-center pb-10 focus:outline-none">
+          <span className="flex items-center gap-2 rounded-full bg-neutral-950/90 px-4 py-2 text-sm font-medium text-white shadow-2xl ring-1 ring-white/20">
+            <Maximize className="h-4 w-4" /> Click anywhere for full screen
+          </span>
+        </button>
+      )}
       {hint && (
         <p className="pointer-events-none absolute bottom-2 left-1/2 z-10 -translate-x-1/2 rounded-full bg-neutral-950/85 px-3 py-1 text-[11px] text-white/80">
           View only · to show the class: in the class tab choose Present now → this tab
@@ -217,6 +254,11 @@ export default function ResourceViewer() {
               <Button size="sm" variant="ghost" className={chip} onClick={() => setZoom((z) => Math.max(0.5, +(z - 0.25).toFixed(2)))} aria-label="Zoom out"><ZoomOut className="h-4 w-4" /></Button>
               <Button size="sm" variant="ghost" className={chip} onClick={() => setZoom((z) => Math.min(3, +(z + 0.25).toFixed(2)))} aria-label="Zoom in"><ZoomIn className="h-4 w-4" /></Button>
               <span className="col-span-2 text-xs tabular-nums">{Math.round(zoom * 100)}%</span>
+              {(kind === "pdf" || kind === "pptx") && (
+                <Button size="sm" variant="ghost" className="col-span-2 h-7 w-full px-1 text-[11px]" onClick={toggleFill} title={fill ? "Show the whole page, with bars at the sides" : "Fill the width; scroll to see the top and bottom edges"}>
+                  {fill ? "Whole page" : "Fill width"}
+                </Button>
+              )}
             </div>
           )}
 
@@ -247,8 +289,10 @@ export default function ResourceViewer() {
           </label>
         </aside>
       ) : (
-        <button type="button" onClick={() => setToolsHidden(false)} className="absolute right-0 top-1/2 z-10 flex -translate-y-1/2 items-center gap-1.5 rounded-l-full bg-neutral-950/80 py-2 pl-3 pr-2 text-xs font-medium text-white/80 ring-1 ring-white/20 hover:text-white">
-          <Eye className="h-4 w-4" /> Show tools
+        // Just the eye over the file; the words appear on hover or keyboard focus.
+        <button type="button" onClick={() => setToolsHidden(false)} aria-label="Show tools" className="group absolute right-0 top-1/2 z-10 flex -translate-y-1/2 items-center rounded-l-full bg-neutral-950/60 py-2 pl-3 pr-2 text-xs font-medium text-white/80 ring-1 ring-white/20 hover:bg-neutral-950/90 hover:text-white">
+          <Eye className="h-4 w-4" />
+          <span aria-hidden className="max-w-0 overflow-hidden whitespace-nowrap opacity-0 transition-all group-hover:ml-1.5 group-hover:max-w-24 group-hover:opacity-100 group-focus-visible:ml-1.5 group-focus-visible:max-w-24 group-focus-visible:opacity-100">Show tools</span>
         </button>
       )}
       </div>
@@ -256,9 +300,18 @@ export default function ResourceViewer() {
   );
 }
 
+/**
+ * How much to scale a page to show it. With `fill`, a page only a little taller than the tab at full
+ * width (a slide in a wide window) takes the full width; anything taller is shown whole.
+ */
+function fitScale(width: number, height: number, area: { w: number; h: number }, fill: boolean) {
+  const across = area.w / width;
+  return fill && height * across <= area.h * 1.3 ? across : Math.min(across, area.h / height);
+}
+
 /** The file itself plus the transparent drawing canvas laid exactly over it. */
-function Stage({ kind, pdf, pptx, onSlideCount, page, zoom, objectUrl, title, strokes, drawOn, tool, color, width, onStroke }: {
-  kind: Kind; pdf: pdfjsLib.PDFDocumentProxy | null; pptx: ArrayBuffer | null; onSlideCount: (n: number) => void; page: number; zoom: number; objectUrl: string | null; title: string;
+function Stage({ kind, pdf, pptx, onSlideCount, page, zoom, fill, objectUrl, title, strokes, drawOn, tool, color, width, onStroke }: {
+  kind: Kind; pdf: pdfjsLib.PDFDocumentProxy | null; pptx: ArrayBuffer | null; onSlideCount: (n: number) => void; page: number; zoom: number; fill: boolean; objectUrl: string | null; title: string;
   strokes: Stroke[]; drawOn: boolean; tool: Tool; color: string; width: number; onStroke: (s: Stroke) => void;
 }) {
   const hostRef = useRef<HTMLDivElement>(null);
@@ -271,7 +324,8 @@ function Stage({ kind, pdf, pptx, onSlideCount, page, zoom, objectUrl, title, st
 
   // Available room (the scroll area), so the file starts "fit to window".
   useEffect(() => {
-    const el = hostRef.current?.parentElement;
+    // The scroll area itself: the box around the file grows with it, and measuring that ratcheted the size up.
+    const el = hostRef.current?.closest("main");
     if (!el) return;
     const ro = new ResizeObserver(() => setArea({ w: el.clientWidth, h: el.clientHeight }));
     ro.observe(el);
@@ -287,53 +341,74 @@ function Stage({ kind, pdf, pptx, onSlideCount, page, zoom, objectUrl, title, st
     (async () => {
       const pg = await pdf.getPage(page);
       const base = pg.getViewport({ scale: 1 });
-      const fit = Math.min(area.w / base.width, area.h / base.height);
+      const fit = fitScale(base.width, base.height, { w: area.w, h: area.h }, fill);
       const cssScale = Math.max(0.1, fit) * zoom;
       const dpr = Math.min(2, window.devicePixelRatio || 1);
       const vp = pg.getViewport({ scale: cssScale * dpr });
-      const canvas = pdfCanvas.current;
-      if (!canvas || cancelled) return;
-      canvas.width = Math.floor(vp.width);
-      canvas.height = Math.floor(vp.height);
-      const w = vp.width / dpr;
-      const h = vp.height / dpr;
-      canvas.style.width = `${w}px`;
-      canvas.style.height = `${h}px`;
-      const t = pg.render({ canvasContext: canvas.getContext("2d")!, viewport: vp });
+      if (cancelled) return;
+      const next = document.createElement("canvas");
+      next.width = Math.floor(vp.width);
+      next.height = Math.floor(vp.height);
+      const t = pg.render({ canvasContext: next.getContext("2d")!, viewport: vp });
       task = t;
       await t.promise.catch(() => undefined);
-      if (!cancelled) setBox({ w, h });
+      const canvas = pdfCanvas.current;
+      if (!canvas || cancelled) return;
+      const w = vp.width / dpr;
+      const h = vp.height / dpr;
+      canvas.width = next.width;
+      canvas.height = next.height;
+      canvas.style.width = `${w}px`;
+      canvas.style.height = `${h}px`;
+      canvas.getContext("2d")!.drawImage(next, 0, 0);
+      setBox({ w, h });
     })();
     return () => {
       cancelled = true;
       task?.cancel();
     };
-  }, [kind, pdf, page, zoom, area.w, area.h]);
+  }, [kind, pdf, page, zoom, fill, area.w, area.h]);
 
-  // PowerPoint: parsed in the browser (pptx-preview), one slide at a time at 16:9 fitted to the window.
+  // A page filling the width is a little taller than the tab: start centred, trimming both edges evenly.
+  useEffect(() => {
+    const scroller = hostRef.current?.closest("main");
+    if (!scroller || !fill || !box.h) return;
+    scroller.scrollTop = (scroller.scrollHeight - scroller.clientHeight) / 2;
+  }, [fill, box.h, page]);
+
+  // PowerPoint the server could not convert: parsed in the browser (pptx-preview), one 16:9 slide at a time.
   const pptxHost = useRef<HTMLDivElement>(null);
   const previewer = useRef<{ renderSingleSlide: (i: number) => void; slideCount: number } | null>(null);
-  const pptxW = Math.max(0, Math.floor(Math.min(area.w, (area.h * 16) / 9) * zoom));
+  const pptxW = Math.max(0, Math.floor(16 * fitScale(16, 9, area, fill) * zoom));
+  const pageNow = useRef(page);
+  pageNow.current = page;
   const pptxH = Math.floor((pptxW * 9) / 16);
   useEffect(() => {
     if (kind !== "pptx" || !pptx || !pptxW || !pptxHost.current) return;
     let cancelled = false;
     const host = pptxHost.current;
-    host.innerHTML = "";
+    // Built out of sight and swapped in when ready, so the old slide stays up while resizing.
+    const next = document.createElement("div");
+    next.style.cssText = "position:absolute;left:0;top:0;visibility:hidden";
+    host.appendChild(next);
+    let shown = false;
     (async () => {
       const { init } = await import("pptx-preview");
       if (cancelled) return;
-      const p = init(host, { width: pptxW, height: pptxH, mode: "slide" });
+      const p = init(next, { width: pptxW, height: pptxH, mode: "slide" });
       await p.load(pptx.slice(0));
       if (cancelled) return;
       previewer.current = p;
       onSlideCount(p.slideCount);
-      p.renderSingleSlide(Math.min(page, p.slideCount) - 1);
+      p.renderSingleSlide(Math.min(pageNow.current, p.slideCount) - 1);
+      for (const old of Array.from(host.children)) if (old !== next) old.remove();
+      next.style.cssText = "";
+      shown = true;
       setBox({ w: pptxW, h: pptxH });
     })().catch(() => undefined);
     return () => {
       cancelled = true;
-      previewer.current = null;
+      if (!shown) next.remove();
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [kind, pptx, pptxW, pptxH]);
@@ -392,7 +467,7 @@ function Stage({ kind, pdf, pptx, onSlideCount, page, zoom, objectUrl, title, st
     <div className="flex min-h-full min-w-full items-center justify-center">
       <div ref={hostRef} className="relative shrink-0" style={{ width: kind === "audio" ? undefined : box.w || undefined, height: kind === "audio" ? undefined : box.h || undefined }}>
         {kind === "pdf" && <canvas ref={pdfCanvas} className="block bg-white" aria-label={`${title}, page ${page}`} />}
-        {kind === "pptx" && <div ref={pptxHost} className="overflow-hidden bg-white" style={{ width: pptxW, height: pptxH }} aria-label={`${title}, slide ${page}`} role="img" />}
+        {kind === "pptx" && <div ref={pptxHost} className="relative overflow-hidden bg-white" style={{ width: pptxW, height: pptxH }} aria-label={`${title}, slide ${page}`} role="img" />}
         {kind === "image" && objectUrl && <img src={objectUrl} alt={title} draggable={false} onLoad={(e) => setNatural({ w: e.currentTarget.naturalWidth, h: e.currentTarget.naturalHeight })} className={cn(mediaClass, "rounded object-contain")} />}
         {kind === "video" && objectUrl && <video src={objectUrl} controls controlsList="nodownload noplaybackrate" disablePictureInPicture onLoadedMetadata={(e) => setNatural({ w: e.currentTarget.videoWidth || 1280, h: e.currentTarget.videoHeight || 720 })} className={cn(mediaClass, "rounded bg-black")} />}
         {kind === "audio" && objectUrl && <audio src={objectUrl} controls controlsList="nodownload" className="w-[min(90vw,32rem)]" />}

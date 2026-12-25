@@ -367,7 +367,8 @@ export function viewerKind(resource: { mimeType?: string | null; title: string }
 
 /** The file's bytes for the in-platform viewer (teachers use their own-batch endpoint, staff the staff one). */
 export async function fetchResourceForViewer(id: string, asTeacher: boolean): Promise<{ blob: Blob } | { externalUrl: string }> {
-  const response = await tenantFileFetch(asTeacher ? `/api/resources/${id}/mine/download` : `/api/resources/${id}/download`);
+  // asPdf: the server sends PowerPoint as a PDF, which keeps the slides looking as they were made.
+  const response = await tenantFileFetch(`/api/resources/${id}${asTeacher ? "/mine" : ""}/download?asPdf=true`);
   if (!response.ok) throw new ApiError(response.status, await readProblemMessage(response));
   if (response.headers.get("content-type")?.includes("application/json")) {
     const body = (await response.json().catch(() => null)) as { externalUrl?: string } | null;
