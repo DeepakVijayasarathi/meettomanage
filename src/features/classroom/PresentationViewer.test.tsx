@@ -13,6 +13,9 @@ vi.mock("pdfjs-dist", () => ({
 vi.mock("pdfjs-dist/build/pdf.worker.min.mjs?url", () => ({ default: "worker.mjs" }));
 vi.mock("@/state/session", () => ({ useSession: () => ({ role: "parent" }) }));
 
+// jsdom has no ResizeObserver; the slide layer needs one if it mounts before the test ends.
+vi.stubGlobal("ResizeObserver", class { observe() {} unobserve() {} disconnect() {} });
+
 describe("PresentationViewer for a student", () => {
   beforeEach(() => {
     vi.clearAllMocks();
