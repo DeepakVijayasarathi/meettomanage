@@ -1,6 +1,6 @@
 import { INITIALS_TEXT, initialsStyle } from "@/lib/initialsColor";
 import { useEffect, useMemo, useState } from "react";
-import { BookOpen, Download, Eye, EyeOff, FileText, Check, FolderOpen, Loader2, Upload, Video } from "lucide-react";
+import { BookOpen, ChevronRight, Download, Eye, EyeOff, FileText, Check, Folder, FolderOpen, Loader2, Upload, Video } from "lucide-react";
 import { PageHeader } from "@/components/PageHeader";
 import { EmptyState } from "@/components/EmptyState";
 import { FileDropzone } from "@/components/FileDropzone";
@@ -22,9 +22,13 @@ import { apiEnabled, userMessage } from "@/lib/api";
 import { useApiData } from "@/api/hooks";
 import {
   downloadMyResource,
+  listMyResourceFolders,
   listMyResources,
+  openResourceInViewer,
   uploadMyResource,
+  viewerKind,
   type ApiResource,
+  type ApiTeacherResourceFolder,
   type ApiResourceType,
 } from "@/api/resources";
 import { listMySessions } from "@/api/sessions";
@@ -43,6 +47,8 @@ interface ViewResource {
   batchName: string;
   uploadedOn: string;
   downloadable: boolean;
+  folderId: string | null;
+  mimeType: string | null;
   /** API mode: visibility is granted per parent, not one flag — undefined means "managed per parent," not hidden. */
   visibleToParents?: boolean;
   sizeLabel?: string;
@@ -91,6 +97,8 @@ function apiToView(r: ApiResource): ViewResource {
     batchName: r.batchName ?? "General",
     uploadedOn: r.createdAtUtc.slice(0, 10),
     downloadable: r.isDownloadable,
+    folderId: r.folderId,
+    mimeType: r.mimeType,
     // Real visibility is granted per parent (admin's Resource Access grants), not one
     // flag on the resource — leave unknown here rather than claim every parent sees it.
     visibleToParents: undefined,
@@ -112,6 +120,8 @@ export default function TeacherResources() {
     batchName: r.batchId ? getBatchById(r.batchId)?.name ?? "General" : "General",
     uploadedOn: r.uploadedOn,
     downloadable: r.downloadable,
+    folderId: r.folderId ?? null,
+    mimeType: null,
     visibleToParents: r.visibleToParents,
     sizeLabel: r.sizeLabel,
   }));
@@ -119,6 +129,10 @@ export default function TeacherResources() {
   // Real resources for the signed-in teacher's batches.
   const { data: apiResources, loading, error, reload } = useApiData<ApiResource[]>(
     () => listMyResources(),
+    []
+  );
+  const { data: apiFolders, loading: foldersLoading, error: foldersError } = useApiData<ApiTeacherResourceFolder[]>(
+    () => listMyResourceFolders(),
     []
   );
   // The teacher's batches (for the upload dropdown) are derived from their sessions.
@@ -151,6 +165,32 @@ export default function TeacherResources() {
   const resources: ViewResource[] = usingApi
     ? [...localAdds, ...apiResources.map(apiToView)]
     : [...localAdds, ...demoView];
+  const folders = usingApi ? apiFolders : [];
+  const folderById = useMemo(() => new Map(folders.map((folder) => [folder.id, folder])), [folders]);
+  const [currentFolderId, setCurrentFolderId] = useState<string | null>(null);
+  const folderChain = useMemo(() => {
+    const chain: ApiTeacherResourceFolder[] = [];
+    let cursor = currentFolderId ? folderById.get(currentFolderId) : undefined;
+    while (cursor && chain.length < 20) {
+      chain.unshift(cursor);
+      cursor = cursor.parentFolderId ? folderById.get(cursor.parentFolderId) : undefined;
+    }
+    return chain;
+  }, [currentFolderId, folderById]);
+  const subfolders = useMemo(
+    () => folders
+      .filter((folder) => (folder.parentFolderId && folderById.has(folder.parentFolderId) ? folder.parentFolderId : null) === currentFolderId)
+      .sort((a, b) => a.name.localeCompare(b.name)),
+    [currentFolderId, folderById, folders]
+  );
+  const filesHere = useMemo(
+    () => resources.filter((resource) => (resource.folderId && folderById.has(resource.folderId) ? resource.folderId : null) === currentFolderId),
+    [currentFolderId, folderById, resources]
+  );
+
+  useEffect(() => {
+    if (currentFolderId && !folderById.has(currentFolderId)) setCurrentFolderId(null);
+  }, [currentFolderId, folderById]);
 
   // Nothing is pre-picked unless there's only one batch to choose: a silently pre-selected first
   // batch got toggled OFF when the teacher tapped it, leaving none selected and Upload disabled
@@ -229,6 +269,8 @@ export default function TeacherResources() {
       downloadable: type !== "recording",
       visibleToParents: false,
       sizeLabel: file ? "New upload" : undefined,
+      folderId: null,
+      mimeType: null,
     };
     setLocalAdds((prev) => [newResource, ...prev]);
     setConfirmation(`"${newResource.title}" uploaded — pending admin visibility review. (Demo only — not persisted.)`);
@@ -253,6 +295,13 @@ export default function TeacherResources() {
       toast({ variant: "error", title: "Download failed", description: message });
     } finally {
       setDownloadingId(null);
+    }
+  }
+
+  function handleOpen(resource: ViewResource) {
+    if (!usingApi || !viewerKind(resource)) return;
+    if (!openResourceInViewer(resource)) {
+      toast({ variant: "error", title: "Couldn't open the file", description: "Allow pop-ups for this site, then try again." });
     }
   }
 
@@ -384,76 +433,125 @@ export default function TeacherResources() {
           Couldn't load your resources: {error}
         </InlineAlert>
       )}
+      {usingApi && foldersError && (
+        <InlineAlert variant="error" bordered className="mb-5">
+          Couldn't load your folder structure: {foldersError}
+        </InlineAlert>
+      )}
 
-      {usingApi && loading ? (
+      {usingApi && (loading || foldersLoading) ? (
         <p className="text-sm text-muted-foreground">Loading your resources…</p>
-      ) : resources.length === 0 ? (
+      ) : resources.length === 0 && folders.length === 0 ? (
         <EmptyState
           icon={FolderOpen}
           title="No resources yet"
           description="Resources uploaded by you or the admin team for your batches will appear here."
         />
       ) : (
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
-          {resources.map((resource) => {
-            const meta = TYPE_META[resource.type];
-            const Icon = meta.icon;
-            return (
-              <Card key={resource.id} className="flex flex-col transition-shadow hover:shadow-pop">
-                <CardHeader className="flex-row items-start gap-3 space-y-0">
-                  <span
-                    className={cn(INITIALS_TEXT, "flex h-11 w-11 shrink-0 items-center justify-center rounded-xl")}
-                    style={initialsStyle(meta.hex, "1A")}
-                  >
-                    <Icon className="h-5 w-5" />
+        <>
+          <nav className="mb-4 flex flex-wrap items-center gap-1 text-sm" aria-label="Folder path">
+            <button type="button" className="rounded px-1 font-medium hover:bg-muted" onClick={() => setCurrentFolderId(null)}>
+              All resources
+            </button>
+            {folderChain.map((folder) => (
+              <span key={folder.id} className="flex items-center gap-1">
+                <ChevronRight className="h-3 w-3" aria-hidden />
+                <button type="button" className="rounded px-1 font-medium hover:bg-muted" onClick={() => setCurrentFolderId(folder.id)}>
+                  {folder.name}
+                </button>
+              </span>
+            ))}
+          </nav>
+          {subfolders.length === 0 && filesHere.length === 0 ? (
+            <p className="rounded-xl border border-dashed p-10 text-center text-sm text-muted-foreground">
+              {currentFolderId ? "This folder is empty." : "No resources are available to you yet."}
+            </p>
+          ) : (
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+              {subfolders.map((folder) => (
+                <button
+                  key={folder.id}
+                  type="button"
+                  onClick={() => setCurrentFolderId(folder.id)}
+                  className="flex min-w-0 items-center gap-3 rounded-xl border bg-card p-4 text-left transition-colors hover:border-primary/50 hover:bg-accent/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                >
+                  <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary">
+                    <Folder className="h-5 w-5" />
                   </span>
-                  <div className="min-w-0">
-                    <CardTitle className="text-sm leading-snug">{resource.title}</CardTitle>
-                    <p className="mt-1 text-xs text-muted-foreground">{resource.batchName}</p>
-                  </div>
-                </CardHeader>
-                <CardContent className="flex flex-1 flex-col justify-between gap-3 pt-0">
-                  <div className="flex flex-wrap items-center gap-1.5">
-                    <Badge variant="outline">{meta.label}</Badge>
-                    {resource.visibleToParents === undefined ? (
-                      <Badge variant="outline" className="gap-1">
-                        <Eye className="h-3 w-3" /> Visibility managed by admin
-                      </Badge>
-                    ) : (
-                      <Badge variant={resource.visibleToParents ? "success" : "muted"} className="gap-1">
-                        {resource.visibleToParents ? <Eye className="h-3 w-3" /> : <EyeOff className="h-3 w-3" />}
-                        {resource.visibleToParents ? "Visible to parents" : "Hidden from parents"}
-                      </Badge>
-                    )}
-                    <Badge variant={resource.downloadable ? "secondary" : "muted"}>{resource.downloadable ? "Downloadable" : "View only"}</Badge>
-                  </div>
+                  <span className="min-w-0 flex-1 truncate font-semibold">{folder.name}</span>
+                  <ChevronRight className="h-4 w-4 shrink-0 opacity-50" aria-hidden />
+                </button>
+              ))}
+              {filesHere.map((resource) => {
+                const meta = TYPE_META[resource.type];
+                const Icon = meta.icon;
+                return (
+                  <Card key={resource.id} className="flex flex-col transition-shadow hover:shadow-pop">
+                    <CardHeader className="flex-row items-start gap-3 space-y-0">
+                      <span
+                        className={cn(INITIALS_TEXT, "flex h-11 w-11 shrink-0 items-center justify-center rounded-xl")}
+                        style={initialsStyle(meta.hex, "1A")}
+                      >
+                        <Icon className="h-5 w-5" />
+                      </span>
+                      <div className="min-w-0">
+                        <CardTitle className="text-sm leading-snug">{resource.title}</CardTitle>
+                        <p className="mt-1 text-xs text-muted-foreground">{resource.batchName}</p>
+                      </div>
+                    </CardHeader>
+                    <CardContent className="flex flex-1 flex-col justify-between gap-3 pt-0">
+                      <div className="flex flex-wrap items-center gap-1.5">
+                        <Badge variant="outline">{meta.label}</Badge>
+                        {resource.visibleToParents === undefined ? (
+                          <Badge variant="outline" className="gap-1">
+                            <Eye className="h-3 w-3" /> Visibility managed by admin
+                          </Badge>
+                        ) : (
+                          <Badge variant={resource.visibleToParents ? "success" : "muted"} className="gap-1">
+                            {resource.visibleToParents ? <Eye className="h-3 w-3" /> : <EyeOff className="h-3 w-3" />}
+                            {resource.visibleToParents ? "Visible to parents" : "Hidden from parents"}
+                          </Badge>
+                        )}
+                        <Badge variant={resource.downloadable ? "secondary" : "muted"}>
+                          {resource.downloadable ? "Downloadable" : "View only"}
+                        </Badge>
+                      </div>
 
-                  <div className="flex items-center justify-between text-xs text-muted-foreground">
-                    <span>Uploaded {formatDate(resource.uploadedOn, "short")}</span>
-                    {resource.sizeLabel && <span>{resource.sizeLabel}</span>}
-                  </div>
+                      <div className="flex items-center justify-between text-xs text-muted-foreground">
+                        <span>Uploaded {formatDate(resource.uploadedOn, "short")}</span>
+                        {resource.sizeLabel && <span>{resource.sizeLabel}</span>}
+                      </div>
 
-                  {resource.downloadable ? (
-                    <Button
-                      size="sm"
-                      variant="outline"
-                      className="w-full"
-                      disabled={downloadingId === resource.id}
-                      onClick={() => handleDownload(resource)}
-                    >
-                      <Download className="h-3.5 w-3.5" />
-                      {downloadingId === resource.id ? "Downloading…" : "Download"}
-                    </Button>
-                  ) : (
-                    <Button size="sm" variant="outline" className="w-full" disabled>
-                      {resource.type === "recording" ? "Preview unavailable" : "View only"}
-                    </Button>
-                  )}
-                </CardContent>
-              </Card>
-            );
-          })}
-        </div>
+                      <div className="flex gap-2">
+                        {usingApi && viewerKind(resource) && (
+                          <Button size="sm" variant="outline" className="flex-1" onClick={() => handleOpen(resource)}>
+                            <Eye className="h-3.5 w-3.5" /> Open
+                          </Button>
+                        )}
+                        {resource.downloadable ? (
+                          <Button
+                            size="sm"
+                            variant="outline"
+                            className="flex-1"
+                            disabled={downloadingId === resource.id}
+                            onClick={() => handleDownload(resource)}
+                          >
+                            <Download className="h-3.5 w-3.5" />
+                            {downloadingId === resource.id ? "Downloading…" : "Download"}
+                          </Button>
+                        ) : !usingApi || !viewerKind(resource) ? (
+                          <Button size="sm" variant="outline" className="flex-1" disabled>
+                            {resource.type === "recording" ? "Preview unavailable" : "View only"}
+                          </Button>
+                        ) : null}
+                      </div>
+                    </CardContent>
+                  </Card>
+                );
+              })}
+            </div>
+          )}
+        </>
       )}
 
       <p className={cn("mt-6 text-xs text-muted-foreground")}>
