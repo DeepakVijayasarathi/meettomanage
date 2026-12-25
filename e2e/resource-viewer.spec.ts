@@ -26,6 +26,13 @@ test("teacher views a file in the platform viewer, can annotate it and cannot do
   await expect(page.getByRole("link", { name: /download/i })).toHaveCount(0);
   await expect(page.getByRole("button", { name: /download|print/i })).toHaveCount(0);
 
+  // Full screen is the default: the first click on the file takes it there, and it can be minimised.
+  await page.getByRole("button", { name: "Click anywhere for full screen" }).click();
+  await expect.poll(() => page.evaluate(() => !!document.fullscreenElement)).toBe(true);
+  await page.getByRole("button", { name: "Exit full screen" }).click();
+  await expect.poll(() => page.evaluate(() => !!document.fullscreenElement)).toBe(false);
+  await expect(page.getByRole("button", { name: "Click anywhere for full screen" })).toHaveCount(0);
+
   // Draw with the pen: ink appears on the overlay.
   await page.getByRole("button", { name: "Pen" }).click();
   const ink = page.locator("canvas").last();

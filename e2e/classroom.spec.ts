@@ -444,11 +444,11 @@ test("a rejected join never opens the meeting controls", async ({ page }) => {
 
 for (const [label, options, rowName, startButton, room] of [
   ["scheduled demo", { type: "Demo" }, /Demo learner/, "Start Demo", "demo-browser-test"],
-  ["in-progress regular class", { status: "InProgress" }, /Browser test class/, "Start Class", "browser-test"],
+  ["in-progress regular class", { status: "InProgress" }, /Browser test class/, "Rejoin", "browser-test"],
   ["carried-forward regular class", { status: "CarriedForward" }, /Browser test class/, "Start Class", "browser-test"],
   ["teacher no-show within the join window", { status: "TeacherNoShow" }, /Browser test class/, "Start Class", "browser-test"],
   ["student no-show within the join window", { status: "StudentNoShow" }, /Browser test class/, "Start Class", "browser-test"],
-  ["auto-completed class within its scheduled time", { status: "Completed" }, /Browser test class/, "Start Class", "browser-test"],
+  ["auto-completed class within its scheduled time", { status: "Completed" }, /Browser test class/, "Rejoin", "browser-test"],
 ] as const) {
   test(`teacher joins: ${label} camera and microphone`, async ({ page }) => {
     test.setTimeout(230_000);
@@ -575,6 +575,8 @@ test("teacher browses Resources folders in Slides, opens a deck in a new view-on
   await expect(viewer.getByText(/1\s*\/\s*3/)).toBeVisible();
   await expect(viewer.getByText("Abacus slide 1")).toBeVisible();
   await expect(viewer.getByRole("button", { name: /download|print/i })).toHaveCount(0);
+  // The first click on the file goes full screen; drawing starts after that.
+  await viewer.getByRole("button", { name: "Click anywhere for full screen" }).click();
   await viewer.getByRole("button", { name: "Pen" }).click();
   const ink = viewer.locator("canvas").last();
   const box = (await ink.boundingBox())!;
