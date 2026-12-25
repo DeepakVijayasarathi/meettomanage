@@ -10,6 +10,7 @@ import { getLeaderboard, postAward } from "@/api/gamification";
 import { getQuizQuestionsForSession } from "@/api/quizQuestions";
 import { getWhiteboardActivitiesForSession, type ApiWhiteboardActivity } from "@/api/whiteboardActivities";
 import Whiteboard, { type BoardOp } from "./Whiteboard";
+import { useToast } from "@/hooks/use-toast";
 import PresentationViewer, { type PresentationViewerHandle } from "./PresentationViewer";
 import { isSlideMarkOp, SlideMarksStore, type SlideMarkOp } from "./slideMarks";
 import QuizOverlay from "./QuizOverlay";
@@ -88,12 +89,25 @@ const BOARD_REPLAY_GRACE_MS = 5000;
  */
 export default function InteractivePanel({ sessionId, mode, displayName, hubToken, onCelebrate, onLeaderboard, onReady, onAnnotation, onBoardMaximizedChange, onPinChanged, onMuteAllRequested, onReloadRequested, onStaffJoining, onParticipantArriving, onTeacherActivity }: InteractivePanelProps) {
   const [tab, setTab] = useState<PanelTab>("board");
+  const { toast } = useToast();
   const onTeacherActivityRef = useRef(onTeacherActivity);
   onTeacherActivityRef.current = onTeacherActivity;
   const connectedAtRef = useRef(0);
-  // Students follow the teacher to whatever she just started; the teacher picks her own tab.
+  // Set when the teacher starts presenting and this student hasn't looked yet.
+  const [slidesWaiting, setSlidesWaiting] = useState(false);
+  const slidesAnnounced = useRef(false);
+  // Students follow the teacher to a quiz or the board she just started; the teacher picks her own
+  // tab. Slides are never opened for them: they are told once, and open the tab when they want to.
   const followTeacher = (what: "quiz" | "slides" | "board") => {
     if (mode === "teacher") return;
+    if (what === "slides") {
+      setSlidesWaiting(true);
+      if (!slidesAnnounced.current) {
+        slidesAnnounced.current = true;
+        toast({ title: "The teacher is presenting slides", description: "Open Interactive, then Slides, to see them." });
+      }
+      return;
+    }
     setTab(what);
     onTeacherActivityRef.current?.(what);
   };
@@ -434,6 +448,7 @@ export default function InteractivePanel({ sessionId, mode, displayName, hubToke
       <Tabs value={tab} onValueChange={(value) => {
         const next = value as PanelTab;
         setTab(next);
+        if (next === "slides") setSlidesWaiting(false);
         if (mode === "teacher" && (next === "board" || next === "slides" || next === "quiz")) {
           hubRef.current?.setTeacherActivity(next);
         }
@@ -451,6 +466,7 @@ export default function InteractivePanel({ sessionId, mode, displayName, hubToke
               className="flex-1 gap-1 rounded-full px-2 text-xs text-call-ink/60 sm:text-sm lg:text-xs min-w-0 [&:not([data-state=active])>svg]:hidden data-[state=active]:bg-brand-orange-deep data-[state=active]:text-white data-[state=active]:shadow-md data-[state=active]:shadow-brand-orange/25"
             >
               <Presentation className="h-3.5 w-3.5" /> Slides
+              {slidesWaiting && tab !== "slides" && <span className="h-2 w-2 rounded-full bg-brand-orange-deep" role="status" aria-label="The teacher is presenting" />}
             </TabsTrigger>
             <TabsTrigger
               value="quiz"

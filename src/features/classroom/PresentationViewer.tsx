@@ -98,6 +98,8 @@ const PresentationViewer = forwardRef<PresentationViewerHandle, PresentationView
   const [pageCount, setPageCount] = useState(0);
   const [pageIndex, setPageIndex] = useState(0);
   const [rendering, setRendering] = useState(false);
+  // Bumped when a different deck is loaded, so it is drawn even at the same page number and count.
+  const [deckVersion, setDeckVersion] = useState(0);
   // Same "fill the viewport on demand" affordance the Whiteboard tab already has — a deck
   // otherwise lives in the same ~380px side panel, cramped for anyone at the back of the room
   // to actually read the slide (teacher feedback: wanted the same full-screen option here too).
@@ -153,25 +155,39 @@ const PresentationViewer = forwardRef<PresentationViewerHandle, PresentationView
     setPageIndex(Math.min(Math.max(target, 0), doc.numPages - 1));
   }, []);
 
+  // Fetches whatever is uploaded for this session and shows it, unless it is the deck already on
+  // screen. A replaced deck keeps the same record on the server, so the file itself is compared.
+  const deckKey = useRef<string | null>(null);
+  const deckRequest = useRef<Promise<void> | null>(null);
+  const loadSessionDeck = useCallback(() => {
+    deckRequest.current ??= (async () => {
+      const meta = await getPresentation(sessionId);
+      if (!meta) return;
+      const bytes = await fetchPresentationFile(sessionId);
+      const key = `${meta.originalFileName}:${bytes.byteLength}`; // read before pdf.js takes the buffer
+      if (key === deckKey.current) return;
+      await loadDeckBytes(bytes, meta.originalFileName);
+      deckKey.current = key;
+      setDeckVersion((v) => v + 1);
+    })()
+      .catch(() => undefined)
+      .finally(() => {
+        deckRequest.current = null;
+      });
+    return deckRequest.current;
+  }, [sessionId, loadDeckBytes]);
+
   // On mount: whatever's already uploaded for this session, if anything.
   useEffect(() => {
     let cancelled = false;
     setLoading(true);
-    getPresentation(sessionId)
-      .then(async (meta) => {
-        if (!meta || cancelled) return;
-        const bytes = await fetchPresentationFile(sessionId);
-        if (cancelled) return;
-        await loadDeckBytes(bytes, meta.originalFileName);
-      })
-      .catch(() => undefined)
-      .finally(() => {
-        if (!cancelled) setLoading(false);
-      });
+    void loadSessionDeck().then(() => {
+      if (!cancelled) setLoading(false);
+    });
     return () => {
       cancelled = true;
     };
-  }, [sessionId, loadDeckBytes]);
+  }, [loadSessionDeck]);
 
   // Render the current page to the canvas whenever it changes, the deck first loads, or the
   // panel is maximized/restored — `maximized` changes the canvas's own parent size (see the
@@ -207,15 +223,15 @@ const PresentationViewer = forwardRef<PresentationViewerHandle, PresentationView
     return () => {
       cancelled = true;
     };
-  }, [pageIndex, pageCount, maximized]);
+  }, [pageIndex, pageCount, maximized, deckVersion]);
 
   useImperativeHandle(ref, () => ({
     applyRemoteSlide(remotePageIndex: number) {
-      if (!docRef.current) {
-        pendingRemotePage.current = remotePageIndex;
-        return;
-      }
-      setPageIndex(Math.min(Math.max(remotePageIndex, 0), docRef.current.numPages - 1));
+      if (!docRef.current) pendingRemotePage.current = remotePageIndex;
+      else setPageIndex(Math.min(Math.max(remotePageIndex, 0), docRef.current.numPages - 1));
+      // The teacher may have only just uploaded it (a new or replaced deck starts at the first
+      // slide): without this, someone already waiting on this tab never saw it.
+      if (!isTeacher && (!docRef.current || remotePageIndex === 0)) void loadSessionDeck();
     },
   }));
 

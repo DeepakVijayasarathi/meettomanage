@@ -26,7 +26,7 @@ import { Button } from "@/components/ui/button";
 import { ConfirmDialog } from "@/components/ConfirmDialog";
 import WhiteboardActivity, { type WhiteboardActivitySelection } from "./WhiteboardActivity";
 import type { ApiWhiteboardActivity } from "@/api/whiteboardActivities";
-import { drawStroke, isFreehand, type Point, type Stroke, type ToolId } from "./drawing";
+import { drawCursor, drawStroke, isFreehand, type Point, type Stroke, type ToolId } from "./drawing";
 import { useRecordingSurface } from "./recording/surfaces";
 
 export type { Stroke } from "./drawing";
@@ -132,6 +132,8 @@ export default function Whiteboard({ canDraw, mode, activities, onActivityComple
   const [tool, setTool] = useState<ToolId>("pen");
   const [color, setColor] = useState(CHART_PALETTE[0]);
   const [strokeWidth, setStrokeWidth] = useState(4);
+  // The eraser has its own, much larger, size: pen widths are far too thin to rub anything out.
+  const [eraserSize, setEraserSize] = useState(30);
   const [showActivity, setShowActivity] = useState(false);
   const [activitySelection, setActivitySelection] = useState<WhiteboardActivitySelection>({ source: "class" });
   // Fills the viewport on demand — the board otherwise lives in a ~380px sidebar, cramped
@@ -317,7 +319,7 @@ export default function Whiteboard({ canDraw, mode, activities, onActivityComple
       return;
     }
     drawingRef.current = true;
-    draftRef.current = { id: nextId(), tool, points: [pt], color, width: strokeWidth };
+    draftRef.current = { id: nextId(), tool, points: [pt], color, width: tool === "eraser" ? eraserSize : strokeWidth };
     sentPointCountRef.current = 0;
     strokeEstablishedRef.current = false;
     canvasRef.current?.setPointerCapture(e.pointerId);
@@ -659,6 +661,13 @@ export default function Whiteboard({ canDraw, mode, activities, onActivityComple
             ))}
           </div>
 
+          {tool === "eraser" ? (
+            <label className="flex h-10 items-center gap-2 rounded-xl bg-call-ink/5 px-3 text-xs text-call-ink/70">
+              Eraser size
+              <input type="range" min={10} max={100} step={5} value={eraserSize} onChange={(e) => setEraserSize(Number(e.target.value))} className="w-28 accent-orange-500" aria-label="Eraser size" />
+              <span className="w-7 text-right tabular-nums">{eraserSize}</span>
+            </label>
+          ) : (
           <div className="flex items-center gap-1 rounded-xl bg-call-ink/5 p-1">
             {WIDTHS.map((w) => (
               <button
@@ -676,6 +685,7 @@ export default function Whiteboard({ canDraw, mode, activities, onActivityComple
               </button>
             ))}
           </div>
+          )}
 
           <Button size="sm" variant="ghost" className="gap-1.5 text-call-ink/70 hover:bg-call-ink/10 hover:text-call-ink" onClick={() => setClearConfirmOpen(true)}>
             <Trash2 className="h-3.5 w-3.5" /> Clear
@@ -810,10 +820,9 @@ export default function Whiteboard({ canDraw, mode, activities, onActivityComple
             "h-full w-full touch-none",
             !canDraw && "cursor-default",
             canDraw && (tool === "text" || tool === "sticky") && "cursor-text",
-            canDraw && tool === "pan" && "cursor-grab active:cursor-grabbing",
-            canDraw && (tool === "pen" || tool === "highlighter") && "cursor-pen",
-            canDraw && tool !== "pen" && tool !== "highlighter" && tool !== "text" && tool !== "sticky" && tool !== "pan" && "cursor-crosshair"
+            canDraw && tool === "pan" && "cursor-grab active:cursor-grabbing"
           )}
+          style={canDraw && tool !== "text" && tool !== "sticky" && tool !== "pan" ? { cursor: drawCursor(tool, color, eraserSize) } : undefined}
           onPointerDown={handlePointerDown}
           onPointerMove={handlePointerMove}
           onPointerUp={commitDraft}

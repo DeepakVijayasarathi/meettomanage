@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { cn } from "@/lib/utils";
-import { drawStroke, isFreehand, textFontPx, type Point, type Stroke, type ToolId } from "./drawing";
+import { drawCursor, drawStroke, isFreehand, textFontPx, type Point, type Stroke, type ToolId } from "./drawing";
 import type { SlideMarkOp, SlideMarksStore } from "./slideMarks";
 import { useRecordingSurface } from "./recording/surfaces";
 
@@ -172,7 +172,8 @@ export default function SlideAnnotationLayer({ slide, store, active, tool, color
     <>
       <canvas
         ref={canvasRef}
-        className={cn("absolute inset-0 h-full w-full touch-none", active ? (tool === "pen" || tool === "highlighter" ? "cursor-pen" : "cursor-crosshair") : "pointer-events-none")}
+        className={cn("absolute inset-0 h-full w-full touch-none", active ? "" : "pointer-events-none")}
+        style={active ? { cursor: drawCursor(tool, color) } : undefined}
         onPointerDown={handlePointerDown}
         onPointerMove={handlePointerMove}
         onPointerUp={handlePointerUp}

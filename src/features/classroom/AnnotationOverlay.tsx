@@ -1,5 +1,6 @@
 import { forwardRef, useCallback, useEffect, useImperativeHandle, useRef } from "react";
 import { cn } from "@/lib/utils";
+import { penCursor } from "./drawing";
 
 interface Point {
   x: number;
@@ -260,7 +261,8 @@ const AnnotationOverlay = forwardRef<AnnotationOverlayHandle, AnnotationOverlayP
   return (
     <canvas
       ref={canvasRef}
-      className={cn("absolute inset-0 z-30 h-full w-full touch-none", canDraw && active ? "cursor-pen" : "pointer-events-none")}
+      className={cn("absolute inset-0 z-30 h-full w-full touch-none", canDraw && active ? "" : "pointer-events-none")}
+      style={canDraw && active ? { cursor: penCursor(color) } : undefined}
       onPointerDown={handlePointerDown}
       onPointerMove={handlePointerMove}
       onPointerUp={commitDraft}

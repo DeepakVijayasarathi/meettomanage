@@ -122,3 +122,34 @@ export function drawStroke(ctx: CanvasRenderingContext2D, stroke: Stroke) {
   }
   ctx.restore();
 }
+
+/**
+ * A pointer shaped like a pen, filled with the colour being written in. Its tip (bottom left) is the
+ * point that draws; the white and dark outlines keep any colour visible on any background.
+ */
+export function penCursor(color: string): string {
+  const body = "M2 30l2.5-8.5L21 5a3 3 0 014.2 0L27 6.8a3 3 0 010 4.2L10.5 27.5z";
+  const svg =
+    "<svg xmlns='http://www.w3.org/2000/svg' width='32' height='32' viewBox='0 0 32 32'>" +
+    `<path d='${body}' fill='${color}' stroke='white' stroke-width='3' stroke-linejoin='round'/>` +
+    `<path d='${body}' fill='${color}' stroke='#1f2937' stroke-width='1.2' stroke-linejoin='round'/>` +
+    "<path d='M2 30l2.5-8.5 6 6z' fill='#1f2937'/></svg>";
+  return `url("data:image/svg+xml,${encodeURIComponent(svg).replace(/'/g, "%27")}") 2 30, crosshair`;
+}
+
+/** A ring the size of the eraser, centred on the point, so it is clear what will be rubbed out. */
+export function eraserCursor(size: number): string {
+  const box = size + 4;
+  const c = box / 2;
+  const svg =
+    `<svg xmlns='http://www.w3.org/2000/svg' width='${box}' height='${box}'>` +
+    `<circle cx='${c}' cy='${c}' r='${size / 2}' fill='rgba(255,255,255,0.35)' stroke='white' stroke-width='3'/>` +
+    `<circle cx='${c}' cy='${c}' r='${size / 2}' fill='none' stroke='#1f2937' stroke-width='1.2'/></svg>`;
+  return `url("data:image/svg+xml,${encodeURIComponent(svg).replace(/'/g, "%27")}") ${c} ${c}, crosshair`;
+}
+
+/** The pointer for a drawing tool: a pen for freehand writing, a ring for the eraser, else a crosshair. */
+export function drawCursor(tool: ToolId, color: string, eraserSize = 0): string {
+  if (tool === "eraser" && eraserSize > 0) return eraserCursor(eraserSize);
+  return tool === "pen" || tool === "highlighter" ? penCursor(color) : "crosshair";
+}

@@ -2,13 +2,13 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { useParams, useSearchParams } from "react-router-dom";
 import * as pdfjsLib from "pdfjs-dist";
 import pdfjsWorker from "pdfjs-dist/build/pdf.worker.min.mjs?url";
-import { ArrowUpRight, ChevronLeft, ChevronRight, Circle as CircleIcon, EyeOff, Highlighter, Loader2, Minus, MousePointer2, Pencil, Square, Trash2, Undo2, ZoomIn, ZoomOut } from "lucide-react";
+import { ArrowUpRight, ChevronLeft, ChevronRight, Circle as CircleIcon, Eye, EyeOff, Highlighter, Loader2, Minus, MousePointer2, Pencil, Square, Trash2, Undo2, ZoomIn, ZoomOut } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { fetchResourceForViewer } from "@/api/resources";
 import { userMessage } from "@/lib/api";
 import { cn } from "@/lib/utils";
 import { useSession } from "@/state/session";
-import { drawStroke, type Stroke, type ToolId } from "./drawing";
+import { drawCursor, drawStroke, type Stroke, type ToolId } from "./drawing";
 
 /**
  * In-platform viewer for a file picked from Content & Resources during a class: it opens in its own
@@ -141,51 +141,15 @@ export default function ResourceViewer() {
   return (
     <div className="flex h-screen w-screen select-none flex-col bg-neutral-900 text-white" onContextMenu={(e) => e.preventDefault()}>
       {showTools && (
-        <header className="flex flex-wrap items-center gap-x-3 gap-y-2 border-b border-white/10 bg-neutral-950 px-3 py-2">
-          <div className="min-w-0 flex-1 basis-40">
-            <p className="truncate text-sm font-semibold">{title}</p>
-            <p className="text-[11px] leading-tight text-white/50">View only · to show the class: in the class tab choose Present now → this tab</p>
-          </div>
-
-          {((kind === "pdf" && pdf) || (kind === "pptx" && slideCount > 0)) && (
-            <div className="flex items-center gap-1">
-              <Button size="sm" variant="ghost" className={chip} onClick={() => go(page - 1)} disabled={page <= 1} aria-label="Previous page"><ChevronLeft className="h-4 w-4" /></Button>
-              <span className="min-w-[4.5rem] text-center text-xs tabular-nums">{page} / {pageCount}</span>
-              <Button size="sm" variant="ghost" className={chip} onClick={() => go(page + 1)} disabled={page >= pageCount} aria-label="Next page"><ChevronRight className="h-4 w-4" /></Button>
-            </div>
-          )}
-          {kind !== "audio" && kind !== "video" && (
-            <div className="flex items-center gap-1">
-              <Button size="sm" variant="ghost" className={chip} onClick={() => setZoom((z) => Math.max(0.5, +(z - 0.25).toFixed(2)))} aria-label="Zoom out"><ZoomOut className="h-4 w-4" /></Button>
-              <span className="w-10 text-center text-xs tabular-nums">{Math.round(zoom * 100)}%</span>
-              <Button size="sm" variant="ghost" className={chip} onClick={() => setZoom((z) => Math.min(3, +(z + 0.25).toFixed(2)))} aria-label="Zoom in"><ZoomIn className="h-4 w-4" /></Button>
-            </div>
-          )}
-
-          <div className="flex flex-wrap items-center gap-1" role="toolbar" aria-label="Drawing tools">
-            <Button size="sm" variant="ghost" className={cn(chip, !drawOn && "bg-white/20")} onClick={() => setDrawOn(false)} aria-pressed={!drawOn} aria-label="Pointer (stop drawing)" title="Pointer: scroll and click without drawing"><MousePointer2 className="h-4 w-4" /></Button>
-            {TOOLS.map(({ id: t, label, icon: Icon }) => (
-              <Button key={t} size="sm" variant="ghost" className={cn(chip, drawOn && tool === t && "bg-brand-orange-deep text-white hover:bg-brand-orange-deep")} onClick={() => { setTool(t); setDrawOn(true); }} aria-pressed={drawOn && tool === t} aria-label={label} title={label}>
-                <Icon className="h-4 w-4" />
-              </Button>
-            ))}
-            <span className="mx-1 h-5 w-px bg-white/15" aria-hidden />
-            {COLORS.map((c) => (
-              <button key={c} type="button" aria-label={`Colour ${c}`} aria-pressed={color === c} onClick={() => { setColor(c); setDrawOn(true); }} className={cn("h-6 w-6 shrink-0 rounded-full border-2", color === c ? "border-white" : "border-white/30")} style={{ background: c }} />
-            ))}
-            <label className="ml-1 flex items-center gap-1 text-[11px] text-white/60">
-              Size
-              <input type="range" min={2} max={14} value={width} onChange={(e) => setWidth(Number(e.target.value))} className="w-20 accent-orange-500" aria-label="Pen size" />
-            </label>
-            <span className="mx-1 h-5 w-px bg-white/15" aria-hidden />
-            <Button size="sm" variant="ghost" className={chip} onClick={undo} disabled={pageStrokes.length === 0} aria-label="Undo" title="Undo (Ctrl+Z)"><Undo2 className="h-4 w-4" /></Button>
-            <Button size="sm" variant="ghost" className={chip} onClick={clearPage} disabled={pageStrokes.length === 0} aria-label="Clear marks on this page" title="Clear marks on this page"><Trash2 className="h-4 w-4" /></Button>
-            <Button size="sm" variant="ghost" className="h-9 gap-1.5 px-2 text-xs" onClick={() => setToolsHidden(true)} title="Hide the toolbar for a clean shared view"><EyeOff className="h-4 w-4" /> Hide tools</Button>
-          </div>
+        <header className="border-b border-white/10 bg-neutral-950 px-3 py-2">
+          <p className="truncate text-sm font-semibold">{title}</p>
+          <p className="text-[11px] leading-tight text-white/50">View only · to show the class: in the class tab choose Present now → this tab</p>
         </header>
       )}
 
-      <main className="relative min-h-0 flex-1 overflow-auto">
+      <div className="relative flex min-h-0 flex-1 flex-col">
+      {/* The margin keeps the file clear of the floating panel on anything wider than a phone. */}
+      <main className={cn("relative min-h-0 flex-1 overflow-auto", showTools && "sm:mr-28")}>
         {loading && <div className="flex h-full items-center justify-center"><Loader2 className="h-6 w-6 animate-spin text-white/60" aria-label="Loading" /></div>}
         {error && <p role="alert" className="mx-auto mt-16 max-w-md px-4 text-center text-sm text-red-300">{error}</p>}
         {!loading && !error && kind && (
@@ -206,12 +170,58 @@ export default function ResourceViewer() {
             onStroke={addStroke}
           />
         )}
-        {toolsHidden && (
-          <button type="button" onClick={() => setToolsHidden(false)} className="fixed bottom-3 right-3 z-10 rounded-full bg-neutral-950/80 px-3 py-1.5 text-xs font-medium text-white/80 ring-1 ring-white/20 hover:text-white">
-            Show tools
-          </button>
-        )}
       </main>
+
+      {showTools ? (
+        <aside
+          className="absolute right-3 top-1/2 z-10 flex max-h-[calc(100%-1.5rem)] w-[5.5rem] -translate-y-1/2 flex-col items-center gap-2 overflow-y-auto rounded-2xl bg-neutral-950/95 p-2 shadow-2xl ring-1 ring-white/15"
+          aria-label="Tools"
+        >
+          <Button size="sm" variant="ghost" className="h-8 w-full shrink-0 gap-1.5 px-1 text-xs" onClick={() => setToolsHidden(true)} title="Hide the tools for a clean shared view"><EyeOff className="h-4 w-4" /> Hide</Button>
+
+          {((kind === "pdf" && pdf) || (kind === "pptx" && slideCount > 0)) && (
+            <div className="grid w-full grid-cols-2 justify-items-center gap-1 border-t border-white/10 pt-2">
+              <Button size="sm" variant="ghost" className={chip} onClick={() => go(page - 1)} disabled={page <= 1} aria-label="Previous page"><ChevronLeft className="h-4 w-4" /></Button>
+              <Button size="sm" variant="ghost" className={chip} onClick={() => go(page + 1)} disabled={page >= pageCount} aria-label="Next page"><ChevronRight className="h-4 w-4" /></Button>
+              <span className="col-span-2 text-xs tabular-nums">{page} / {pageCount}</span>
+            </div>
+          )}
+          {kind !== "audio" && kind !== "video" && (
+            <div className="grid w-full grid-cols-2 justify-items-center gap-1 border-t border-white/10 pt-2">
+              <Button size="sm" variant="ghost" className={chip} onClick={() => setZoom((z) => Math.max(0.5, +(z - 0.25).toFixed(2)))} aria-label="Zoom out"><ZoomOut className="h-4 w-4" /></Button>
+              <Button size="sm" variant="ghost" className={chip} onClick={() => setZoom((z) => Math.min(3, +(z + 0.25).toFixed(2)))} aria-label="Zoom in"><ZoomIn className="h-4 w-4" /></Button>
+              <span className="col-span-2 text-xs tabular-nums">{Math.round(zoom * 100)}%</span>
+            </div>
+          )}
+
+          <div className="grid w-full grid-cols-2 justify-items-center gap-1 border-t border-white/10 pt-2" role="toolbar" aria-label="Drawing tools">
+            <Button size="sm" variant="ghost" className={cn(chip, !drawOn && "bg-white/20")} onClick={() => setDrawOn(false)} aria-pressed={!drawOn} aria-label="Pointer (stop drawing)" title="Pointer: scroll and click without drawing"><MousePointer2 className="h-4 w-4" /></Button>
+            {TOOLS.map(({ id: t, label, icon: Icon }) => (
+              <Button key={t} size="sm" variant="ghost" className={cn(chip, drawOn && tool === t && "bg-brand-orange-deep text-white hover:bg-brand-orange-deep")} onClick={() => { setTool(t); setDrawOn(true); }} aria-pressed={drawOn && tool === t} aria-label={label} title={label}>
+                <Icon className="h-4 w-4" />
+              </Button>
+            ))}
+            <Button size="sm" variant="ghost" className={chip} onClick={undo} disabled={pageStrokes.length === 0} aria-label="Undo" title="Undo (Ctrl+Z)"><Undo2 className="h-4 w-4" /></Button>
+            <Button size="sm" variant="ghost" className={chip} onClick={clearPage} disabled={pageStrokes.length === 0} aria-label="Clear marks on this page" title="Clear marks on this page"><Trash2 className="h-4 w-4" /></Button>
+          </div>
+
+          <div className="grid w-full grid-cols-2 justify-items-center gap-2 border-t border-white/10 pt-2">
+            {COLORS.map((c) => (
+              <button key={c} type="button" aria-label={`Colour ${c}`} aria-pressed={color === c} onClick={() => { setColor(c); setDrawOn(true); }} className={cn("h-7 w-7 shrink-0 rounded-full border-2", color === c ? "scale-110 border-white ring-2 ring-white/60" : "border-white/30")} style={{ background: c }} />
+            ))}
+          </div>
+
+          <label className="flex w-full flex-col items-center gap-1 border-t border-white/10 pt-2 text-[11px] text-white/60">
+            Size
+            <input type="range" min={2} max={14} value={width} onChange={(e) => setWidth(Number(e.target.value))} className="w-full accent-orange-500" aria-label="Pen size" />
+          </label>
+        </aside>
+      ) : (
+        <button type="button" onClick={() => setToolsHidden(false)} className="absolute right-0 top-1/2 z-10 flex -translate-y-1/2 items-center gap-1.5 rounded-l-full bg-neutral-950/80 py-2 pl-3 pr-2 text-xs font-medium text-white/80 ring-1 ring-white/20 hover:text-white">
+          <Eye className="h-4 w-4" /> Show tools
+        </button>
+      )}
+      </div>
     </div>
   );
 }
@@ -363,8 +373,8 @@ function Stage({ kind, pdf, pptx, onSlideCount, page, zoom, objectUrl, title, st
             onPointerMove={move}
             onPointerUp={up}
             onPointerCancel={up}
-            className={cn("absolute inset-0 h-full w-full", drawOn ? cn("touch-none", tool === "pen" || tool === "highlighter" ? "cursor-pen" : "cursor-crosshair") : "pointer-events-none")}
-            style={{ width: box.w, height: box.h }}
+            className={cn("absolute inset-0 h-full w-full", drawOn ? "touch-none" : "pointer-events-none")}
+            style={{ width: box.w, height: box.h, cursor: drawOn ? drawCursor(tool, color) : undefined }}
           />
         )}
       </div>
