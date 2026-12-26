@@ -4,10 +4,11 @@ import { InlineAlert } from "@/components/InlineAlert";
 import { PageHeader } from "@/components/PageHeader";
 import { formatDay, formatMoney } from "@/api/saas";
 import {
-  financeApi, type FinanceEntry, type FinanceEntryInput, type FinanceKind, type FinanceOverview,
+  financeApi, type FinanceEntry, type FinanceKind, type FinanceOverview, type NewFinanceEntry,
   type FinanceProject, type FinanceProjectInput, type FinanceStatus,
 } from "@/api/finance";
-import { Notices, Pill, StatCard, inputClass, labelClass, panel, primaryButton, smallButton, tableHead, td, th, useLoader } from "@/features/platform/saasUi";
+import { Notices, Pill, StatCard, TabBar, inputClass, labelClass, panel, primaryButton, smallButton, tableHead, td, th, useLoader } from "@/features/platform/saasUi";
+import FinanceForecastView from "./FinanceForecastView";
 import { useCrmMe } from "./hooks";
 
 /** Sales portal → Finance: project income, expenses, vendor commission and profit. Managers only, enforced by the API. */
@@ -17,7 +18,10 @@ export default function CrmFinance() {
   return <FinanceBoard />;
 }
 
-type Run = (action: () => Promise<unknown>, done: string) => Promise<boolean>;
+type View = "books" | "forecast";
+const VIEWS: { id: View; label: string }[] = [{ id: "books", label: "Projects and expenses" }, { id: "forecast", label: "Forecast" }];
+
+export type Run = (action: () => Promise<unknown>, done: string) => Promise<boolean>;
 const num = "text-right tabular-nums";
 const emptyProject: FinanceProjectInput = {
   name: "", agreedAmount: 0, taxPercent: 18, vendorName: null, vendorPercent: 0, ownerName: null, ownerPercent: 100, termsConfirmed: true, notes: null, isArchived: false,
@@ -25,6 +29,7 @@ const emptyProject: FinanceProjectInput = {
 
 function FinanceBoard() {
   const finance = useLoader(useCallback(() => financeApi.get(), []), null as FinanceOverview | null);
+  const [view, setView] = useState<View>("books");
   const [openId, setOpenId] = useState<string | null>(null);
   const [adding, setAdding] = useState(false);
   const [editId, setEditId] = useState<string | null>(null);
@@ -46,14 +51,16 @@ function FinanceBoard() {
 
   return <div className="space-y-6">
     <PageHeader title="Finance" description="Project income, expenses, vendor commission and profit. Only CRM managers can see this page."
-      actions={<button className={primaryButton} onClick={() => setAdding(a => !a)}><Plus className="h-4 w-4" />Add project</button>} />
+      actions={view === "books" && <button className={primaryButton} onClick={() => setAdding(a => !a)}><Plus className="h-4 w-4" />Add project</button>} />
+    <TabBar tabs={VIEWS} value={view} onChange={v => { setView(v); setNotice(""); setError(""); }} />
     {notices}
+    {view === "forecast" && data && <FinanceForecastView data={data} run={run} busy={busy} />}
     {!finance.loaded && <Loader2 aria-label="Loading" className="h-5 w-5 animate-spin text-muted-foreground" />}
-    {adding && <section className={`${panel} p-6`}><h2 className="console-heading mb-4 text-lg font-semibold">New project</h2>
+    {view === "books" && adding && <section className={`${panel} p-6`}><h2 className="console-heading mb-4 text-lg font-semibold">New project</h2>
       <ProjectForm initial={emptyProject} busy={busy} onCancel={() => setAdding(false)}
         onSave={async body => { if (await run(() => financeApi.createProject(body), `${body.name} added.`)) setAdding(false); }} /></section>}
 
-    {data && <>
+    {view === "books" && data && <>
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
         <StatCard label="Revenue received" value={formatMoney(data.totals.totalIncome)}
           hint={`Projects ${formatMoney(data.totals.projectIncome)} · Subscriptions ${formatMoney(data.totals.subscriptionIncome)} · Other ${formatMoney(data.totals.otherIncome)}`} />
@@ -195,7 +202,7 @@ function Entries({ title, description, entries, projectId, kinds, run, busy }: {
 }) {
   const [editing, setEditing] = useState<string | null>(null);
 
-  async function save(id: string, body: FinanceEntryInput) {
+  async function save(id: string, body: NewFinanceEntry) {
     const ok = await run(() => id === "new" ? financeApi.createEntry(body) : financeApi.updateEntry(id, body), `${body.title} saved.`);
     if (ok) setEditing(null);
   }
@@ -233,8 +240,9 @@ function Entries({ title, description, entries, projectId, kinds, run, busy }: {
 }
 
 function EntryEditor({ initial, projectId, kinds, busy, onSave, onCancel }: {
-  initial: FinanceEntry | null; projectId: string | null; kinds: KindOption[]; busy: boolean; onSave: (body: FinanceEntryInput) => void; onCancel: () => void;
+  initial: FinanceEntry | null; projectId: string | null; kinds: KindOption[]; busy: boolean; onSave: (body: NewFinanceEntry) => void; onCancel: () => void;
 }) {
+  const [repeat, setRepeat] = useState("1");
   const [d, setD] = useState({
     kind: initial?.kind ?? kinds[0].id, status: initial?.status ?? "Paid" as FinanceStatus, title: initial?.title ?? "", amount: initial ? String(initial.amount) : "", date: initial?.date ?? "", notes: initial?.notes ?? "",
   });
@@ -242,7 +250,7 @@ function EntryEditor({ initial, projectId, kinds, busy, onSave, onCancel }: {
   const form = useId();
   function submit(event: FormEvent) {
     event.preventDefault();
-    onSave({ projectId, kind: d.kind, status: d.status, title: d.title.trim(), amount: Number(d.amount), date: d.date || null, notes: d.notes.trim() || null });
+    onSave({ projectId, kind: d.kind, status: d.status, title: d.title.trim(), amount: Number(d.amount), date: d.date || null, notes: d.notes.trim() || null, ...(Number(repeat) > 1 ? { repeatMonths: Number(repeat) } : {}) });
   }
   const cell = "px-3 py-3 align-top";
   return <tr className="bg-primary/5">
@@ -250,7 +258,8 @@ function EntryEditor({ initial, projectId, kinds, busy, onSave, onCancel }: {
       <input form={form} required autoFocus maxLength={200} aria-label="Description" placeholder="Description" className={inputClass} value={d.title} onChange={e => setD({ ...d, title: e.target.value })} />
       <input form={form} maxLength={1000} aria-label="Notes" placeholder="Notes (optional)" className={inputClass} value={d.notes} onChange={e => setD({ ...d, notes: e.target.value })} /></td>
     <td className={`${cell} min-w-[150px]`}><select form={form} aria-label="Type" className={inputClass} value={d.kind} onChange={e => setD({ ...d, kind: e.target.value as FinanceKind })}>{kinds.map(k => <option key={k.id} value={k.id}>{k.label}</option>)}</select></td>
-    <td className={cell}><input form={form} type="date" aria-label="Date" className={inputClass} value={d.date} onChange={e => setD({ ...d, date: e.target.value })} /></td>
+    <td className={`${cell} space-y-2`}><input form={form} type="date" required={Number(repeat) > 1} aria-label="Date" className={inputClass} value={d.date} onChange={e => setD({ ...d, date: e.target.value })} />
+      {!initial && <select form={form} aria-label="Repeat" className={inputClass} value={repeat} onChange={e => setRepeat(e.target.value)}><option value="1">Once</option>{[3, 6, 12].map(n => <option key={n} value={n}>Monthly, {n} times</option>)}</select>}</td>
     <td className={`${cell} min-w-[130px]`}><input form={form} required type="number" min="0.01" step="0.01" aria-label="Amount" placeholder="Amount" className={`${inputClass} text-right`} value={d.amount} onChange={e => setD({ ...d, amount: e.target.value })} /></td>
     <td className={`${cell} min-w-[120px]`}><select form={form} aria-label="Status" className={inputClass} value={d.status} onChange={e => setD({ ...d, status: e.target.value as FinanceStatus })}><option value="Paid">Paid</option><option value="Pending">Pending</option></select></td>
     <td className={cell}><form id={form} onSubmit={submit} className="flex justify-end gap-2">
