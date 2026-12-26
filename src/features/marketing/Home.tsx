@@ -142,8 +142,7 @@ export default function MarketingHome() {
   const jsonLd = useMemo(
     () =>
       JSON.stringify([
-        // Same @id as the Organization in index.html, so search engines merge the two instead of seeing two companies.
-        { "@context": "https://schema.org", "@type": "Organization", "@id": "https://meettomanage.cloud/#organization", name: "Meet to Manage", url: "https://meettomanage.cloud/", email: "support@meettomanage.cloud", parentOrganization: { "@type": "Organization", name: "Infinity Uniquers" } },
+        // The company itself is described once, in index.html; the entries here point to it by @id.
         { "@context": "https://schema.org", "@type": "SoftwareApplication", "@id": "https://meettomanage.cloud/#software", url: "https://meettomanage.cloud/", publisher: { "@id": "https://meettomanage.cloud/#organization" }, name: "Meet to Manage", applicationCategory: "EducationalApplication", operatingSystem: "Web, iOS, Android", description: COPY.en.hero.sub, featureList: ["Interactive live classes", "Admissions CRM", "Batch scheduling and attendance", "Automated fee collection", "Parent mobile app", "Admin operations hub", "Explainable operational attention signals", "Dynamic academy reports", "Multilingual admin voice agent", "AI daily action board", "Collections command centre", "Parent feedback and support monitoring"], offers: { "@type": "Offer", priceCurrency: "INR", price: fromInr, url: "https://meettomanage.cloud/pricing" } },
         { "@context": "https://schema.org", "@type": "BreadcrumbList", itemListElement: [
             { "@type": "ListItem", position: 1, name: "Home", item: "https://meettomanage.cloud/" },

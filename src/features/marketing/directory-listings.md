@@ -26,7 +26,7 @@ Copy-paste ready content for every directory, platform and profile.
 - Homework, quizzes and certificates
 - WhatsApp notifications and bulk messaging
 - Free plan supports up to 25 students
-- Paid plans from ₹999/month
+- Paid plans from ₹1,499/month
 
 **Website:** https://meettomanage.cloud
 **Support:** support@meettomanage.cloud
@@ -81,7 +81,7 @@ Copy-paste ready content for every directory, platform and profile.
 
 Meet to Manage brings live classes (with whiteboard, screen share, quizzes and recordings), automatic fee collection with Razorpay/Cashfree, admissions CRM with demo booking, attendance tracking, a branded parent app and granular team permissions — all into one platform with simple per-centre pricing.
 
-The free plan supports 25 students forever. Paid plans start at ₹999/month. No credit card needed.
+The free plan supports 25 students forever. Paid plans start at ₹1,499/month. No credit card needed.
 
 We're launching today and would love your feedback!"
 
