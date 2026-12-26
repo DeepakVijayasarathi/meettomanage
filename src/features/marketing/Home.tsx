@@ -1,7 +1,7 @@
-import { lazy, Suspense, useEffect, useMemo, useState } from "react";
+import { Fragment, lazy, Suspense, useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import { Helmet } from "react-helmet-async";
-import { ArrowRight, BarChart3, Bell, Smartphone, Tag, Video, BookOpenText, UserRound, Mail, MessageSquare, Calculator, CheckCircle2, ChevronDown, CirclePlay, Code2, CreditCard, GraduationCap, Languages, ListChecks, Lock, Mic, ShieldCheck, Sparkles, Users, CalendarCheck2, IndianRupee, Upload, type LucideIcon } from "lucide-react";
+import { ArrowRight, Handshake, Heart, Rocket, Smartphone, Tag, Video, BookOpenText, MessageSquare, Calculator, CheckCircle2, ChevronDown, CirclePlay, Code2, CreditCard, GraduationCap, Languages, Lock, ShieldCheck, Sparkles, Users, CalendarCheck2, IndianRupee, Upload, type LucideIcon } from "lucide-react";
 import { Seo } from "@/components/Seo";
 import { saasPublic } from "@/api/saas";
 import { apiEnabled } from "@/lib/api";
@@ -15,11 +15,12 @@ import { ChaosToOne } from "./ChaosToOne";
 import { MarketingFooter } from "./MarketingFooter";
 import { WebinarListing } from "./WebinarListing";
 import { BTN_PRIMARY, MarketingNav } from "./MarketingNav";
-import { OpenSourceStrip } from "./OpenSourceStrip";
+import { YearEndOfferBanner } from "./YearEndOffer";
+import { Snowfall } from "./Snowfall";
 import { SALES_WHATSAPP_URL } from "./WalkthroughCta";
 import { COPY } from "./home/copy";
 import { ExplainerVideo } from "./home/ExplainerVideo";
-import { CountUp, Reveal } from "./home/fx";
+import { Reveal } from "./home/fx";
 import { FX_CSS } from "./home/fxCore";
 import { AccessForm } from "./home/AccessForm";
 import { AdminOperationsShowcase } from "./AdminOperationsShowcase";
@@ -33,29 +34,6 @@ import { Showcase } from "./home/Showcase";
 const PromoPopup = lazy(() => import("./home/PromoPopup").then((m) => ({ default: m.PromoPopup })));
 const ChatWidget = lazy(() => import("./HomeChat").then((m) => ({ default: m.ChatWidget })));
 
-/** One mark per item in the "built on" strip, in the same order as the copy. Cashfree has no logo in the open icon set we
- *  use, so it (like email and SMS, which are channels rather than brands) gets a plain icon instead of a made-up logo. */
-const PROOF_MARKS: { logo?: string; icon?: LucideIcon; color: string }[] = [
-  { logo: "/tool-logos/razorpay.svg", color: "#0C2451" },
-  { icon: CreditCard, color: "#57534E" },
-  { logo: "/tool-logos/whatsapp.svg", color: "#25D366" },
-  { icon: Mail, color: "#C2410C" },
-  { icon: MessageSquare, color: "#7C3AED" },
-];
-
-function ProofMark({ mark, label }: { mark: { logo?: string; icon?: LucideIcon; color: string }; label: string }) {
-  return (
-    <span title={label} className="flex h-9 w-9 items-center justify-center">
-      <span className="sr-only">{label}</span>
-      {mark.logo ? (
-        <span aria-hidden="true" className="block h-8 w-8" style={{ backgroundColor: mark.color, WebkitMask: `url(${mark.logo}) center / contain no-repeat`, mask: `url(${mark.logo}) center / contain no-repeat` }} />
-      ) : (
-        (() => { const Icon = mark.icon!; return <Icon aria-hidden="true" className="h-8 w-8" style={{ color: mark.color }} />; })()
-      )}
-    </span>
-  );
-}
-
 /** One warm orange tint for every card: the brand colour is the only accent, so nothing competes with it. */
 const PEACH = { tile: "from-[#FFF3EA] to-[#FFDFC8]", icon: "#C2410C", blob: "#FFE6D3", dot: "#F4B98C", wash: "#FFFAF6", shadow: "rgba(194,65,12,0.3)" };
 const TINTS = Array.from({ length: 6 }, () => PEACH);
@@ -65,14 +43,6 @@ const SEC_TINT = [0, 3, 2];
 
 /** Icons for the pricing teaser's three included points, in the order of the copy. */
 const PRICE_POINT_ICONS: LucideIcon[] = [Video, Smartphone, Tag];
-
-/** Icon and tint for each metric card, in the order of the copy: portals, games, reminders, login. */
-const METRIC_STYLE: { icon: LucideIcon; tint: number }[] = [
-  { icon: Users, tint: 0 },
-  { icon: BookOpenText, tint: 1 },
-  { icon: Bell, tint: 2 },
-  { icon: UserRound, tint: 3 },
-];
 
 /** Soft, faded illustration in a security card's top-right corner: a peach blob plus a motif that matches the card. */
 function SecurityArt({ index }: { index: number }) {
@@ -121,6 +91,17 @@ const JOURNEY = [
 const EYEBROW = "text-xs font-bold uppercase tracking-[0.12em] text-[#C2410C] rtl:tracking-normal";
 const H2 = "font-display text-[clamp(1.65rem,3vw,2.5rem)] font-extrabold leading-[1.08] tracking-[-0.035em] text-[#1C1917] rtl:tracking-normal";
 
+type Client = { name: string; logo: string; width: number; round?: boolean; wide?: boolean; tagline?: string; story?: string; to?: string; href?: string };;
+
+const ACCENT = { blob: "bg-[#FFE6D2]", bar: "bg-[#EA580C]", pill: "bg-[#FFEBDB] text-[#9A3412] hover:bg-[#FFDDC2]", ring: "ring-[#FBD3B3]" };
+
+const CLIENTS: Client[] = [
+  { name: "ACE Education (I)", logo: "/clients/ace-education.webp", width: 160, round: true, tagline: "Empowering young minds with quality education and skill development." },
+  { name: "The Reader Nest", logo: "/clients/thereader.png", width: 160, round: true, story: "The Reader Nest runs enrolment, classes, worksheets, recordings and its parent dashboard in one platform.", to: "/customers/the-reader-nest" },
+  { name: "The Reading Owl", logo: "/clients/reading-owl.webp", width: 160, tagline: "A fun and engaging platform to build reading skills for every child.", href: "https://readingowl.net/" },
+  { name: "Alphabet", logo: "/clients/alphabet.webp", width: 288, wide: true, tagline: "Jolly Phonics & Storytelling.", to: "/customers/alphabet" },
+];
+
 export default function MarketingHome() {
   useLightBrandScope();
   const brand = useBrand();
@@ -129,8 +110,6 @@ export default function MarketingHome() {
   const [aiOpenRequest, setAiOpenRequest] = useState(0);
   const [chatReady, setChatReady] = useState(false);
   const [openFaq, setOpenFaq] = useState<number | null>(0);
-  const [weeklyAdminHours, setWeeklyAdminHours] = useState(12);
-  const [adminHourlyCost, setAdminHourlyCost] = useState(250);
   const currency = useMemo(detectMarketCurrency, []);
   const [fromInr, setFromInr] = useState(999);
   const [fromUsd, setFromUsd] = useState<number | null>(null);
@@ -191,57 +170,135 @@ export default function MarketingHome() {
       <MarketingNav home />
 
       <main id="main">
+        {lang === "en" && <Snowfall />}
+        {lang === "en" && <YearEndOfferBanner page="/" />}
         {/* HERO */}
-        <section className="relative overflow-hidden bg-white pb-[clamp(48px,6vw,88px)] pt-[clamp(24px,4vw,64px)]">
+        <section className="relative overflow-hidden bg-white pb-[clamp(36px,4vw,56px)] pt-[clamp(24px,3vw,44px)]">
           <div aria-hidden="true" className="absolute inset-x-0 top-0 h-[680px] bg-[radial-gradient(55%_70%_at_30%_0%,#FFE6D0,transparent)]" />
           <div aria-hidden="true" className="absolute inset-x-0 top-0 h-[560px] opacity-60 [background-image:radial-gradient(#F4C9A4_1px,transparent_1px)] [background-size:26px_26px] [mask-image:radial-gradient(60%_80%_at_30%_0%,#000,transparent)]" />
-          <div className="relative mx-auto grid max-w-[1280px] items-center gap-12 px-5 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.15fr)] lg:gap-6">
+          <div className="relative mx-auto grid max-w-[1280px] items-center gap-12 px-5 lg:grid-cols-[minmax(0,1.12fr)_minmax(0,1fr)] lg:gap-8">
             <div className="min-w-0 text-start">
-              <h1 className="font-display text-balance text-[clamp(2rem,3.35vw,3rem)] font-extrabold leading-[1.08] tracking-[-0.045em] text-[#1C1917] rtl:tracking-normal">
+              {lang === "en" && <p className="mb-5 inline-flex items-center gap-2 whitespace-nowrap rounded-full bg-[#FFEDE0] px-2.5 py-2 text-[11px] font-bold text-[#9A3412] sm:px-4 sm:text-sm"><Rocket aria-hidden="true" className="h-4 w-4 shrink-0" />Built for coaching centres with 1,000–5,000 students</p>}
+              <h1 className="font-display text-balance text-[clamp(2.1rem,3.4vw,3.2rem)] font-extrabold leading-[1.08] tracking-[-0.045em] text-[#1C1917] rtl:tracking-normal">
                 {c.hero.words.map((word, i) => {
                   const accent = c.hero.accent.includes(i);
                   return (
-                    <span key={`${word}-${i}`} className="inline-block overflow-hidden pb-[0.14em] align-bottom">
-                      <span className={cn("mx-word", accent && "mx-hl text-[#C2410C]")} style={{ animationDelay: `${i * 80}ms` }}>{word}</span>
+                    <Fragment key={`${word}-${i}`}>
+                    {lang === "en" && i === 4 && <br />}
+                    <span className={cn("relative inline-block overflow-hidden align-bottom", lang === "en" ? "pb-[0.34em]" : "pb-[0.14em]")}>
+                      <span className={cn("mx-word", accent && "text-[#C2410C]", accent && lang !== "en" && "mx-hl")} style={{ animationDelay: `${i * 80}ms` }}>{word}</span>
+                      {lang === "en" && i === c.hero.words.length - 1 && <svg aria-hidden="true" viewBox="0 0 200 14" preserveAspectRatio="none" className="absolute inset-x-0 bottom-0 h-[0.3em] w-full"><path className="hero-underline" pathLength="1" d="M3 9 C 55 2, 125 2, 197 8" fill="none" stroke="#EA580C" strokeWidth="5" strokeLinecap="round" /></svg>}
                       {i < c.hero.words.length - 1 && "\u00A0"}
                     </span>
+                    </Fragment>
                   );
                 })}
               </h1>
-              <p className="mt-5 max-w-[510px] text-[clamp(1rem,1.25vw,1.125rem)] leading-[1.8] text-[#6B625B]">{c.hero.sub}</p>
+              <p className="mt-3 max-w-[560px] text-[clamp(1rem,1.25vw,1.125rem)] leading-[1.7] text-[#6B625B]">{c.hero.sub}</p>
 
-              <div className="mt-8">
-                <AccessForm c={c.hero.form} watch={{ label: c.hero.watch, cta: c.hero.demo }} />
+              <div className="mt-6">
+                <AccessForm c={c.hero.form} watch={{ label: c.hero.watch, cta: c.hero.demo }} showWatch={lang !== "en"} />
+                {/* English keeps the other paths on one row; the move-from-current-tools path is the migration link in the strip below. */}
+                {lang === "en" ? (
+                  <div className="mx-fade-up mt-5 flex flex-wrap items-center gap-2.5" style={{ animationDelay: "0.8s" }}>
+                    <Link to="/demo-login" onClick={() => trackMarketingEvent("sales_cta_clicked", "/", "hero:live-demo")} className="inline-flex min-h-11 items-center gap-2 rounded-full px-5 text-sm font-bold text-[#9A3412] transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#C2410C] border border-[#EA580C] bg-[#FFF1E6] hover:bg-[#FFE4D1]"><CirclePlay aria-hidden="true" className="h-4 w-4" />See it working — no sign-up</Link>
+                    <Link to="/signup?plan=free" onClick={() => trackMarketingEvent("sales_cta_clicked", "/", "sales-intent:free")} className="inline-flex min-h-11 items-center gap-2 rounded-full px-5 text-sm font-bold text-[#9A3412] transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#C2410C] border border-[#E8C8AD] bg-white hover:bg-[#FFF3EA]"><Sparkles aria-hidden="true" className="h-4 w-4" />{c.hero.startFree}</Link>
+                    <a href="#walkthrough" className="inline-flex min-h-11 items-center gap-2 rounded-full px-5 text-sm font-bold text-[#9A3412] transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#C2410C] underline-offset-4 hover:underline sm:!px-2">{c.hero.watch}</a>
+                  </div>
+                ) : (<>
                 {/* Three paths by readiness: demo (the form above), start free now, or plan a move from current tools. */}
                 <div className="mt-4 flex flex-wrap gap-2.5">
                   <Link to="/signup?plan=free" onClick={() => trackMarketingEvent("sales_cta_clicked", "/", "sales-intent:free")} className="inline-flex min-h-11 items-center gap-2 rounded-full border border-[#E8C8AD] bg-white px-5 text-sm font-bold text-[#9A3412] transition-colors hover:bg-[#FFF3EA] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#C2410C]"><Sparkles aria-hidden="true" className="h-4 w-4" />{c.hero.startFree}</Link>
                   <Link to="/get-started?intent=migration&from=home-hero" onClick={() => trackMarketingEvent("sales_cta_clicked", "/", "sales-intent:migration")} className="inline-flex min-h-11 items-center gap-2 rounded-full border border-[#E8C8AD] bg-white px-5 text-sm font-bold text-[#9A3412] transition-colors hover:bg-[#FFF3EA] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#C2410C]"><Upload aria-hidden="true" className="h-4 w-4" />{c.hero.migrate}</Link>
                 </div>
                 <Link to="/demo-login" onClick={() => trackMarketingEvent("sales_cta_clicked", "/", "hero:live-demo")} className="mt-3 inline-flex min-h-11 items-center gap-2 rounded-full border-2 border-[#EA580C] bg-[#FFF1E6] px-5 text-sm font-extrabold text-[#9A3412] shadow-sm transition-all hover:-translate-y-0.5 hover:bg-[#FFE4D1]"><CirclePlay className="h-4 w-4" />{lang === "ar" ? "شاهد المنتج مباشرة — دون تسجيل" : "See it working — no sign-up"}</Link>
+                </>)}
               </div>
 
-              <ul className="mx-fade-up mt-7 grid gap-x-5 gap-y-3 border-t border-[#EBD9CA] pt-5 text-xs font-medium text-[#57534E] sm:grid-cols-2" style={{ animationDelay: "0.85s" }}>
-                {c.hero.trust.map((item) => (
-                  <li key={item} className="flex items-center gap-2.5"><span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-[#FFF0E3]"><CheckCircle2 aria-hidden="true" className="h-3.5 w-3.5 text-[#C2410C]" /></span>{item}</li>
+              {lang === "en" ? (
+                <ul className="mx-fade-up mt-7 grid max-w-[600px] grid-cols-2 gap-y-5 sm:grid-cols-4 sm:gap-y-0" style={{ animationDelay: "0.85s" }}>
+                  {[
+                    { icon: IndianRupee, label: "Online fee collection" },
+                    { icon: CalendarCheck2, label: "Attendance tracking" },
+                    { icon: Smartphone, label: "Parent updates" },
+                    { icon: GraduationCap, label: "Admissions pipeline" },
+                  ].map(({ icon: Icon, label }, i) => (
+                    <li key={label} className={cn("flex flex-col items-center gap-2 px-2 text-center text-[13px] font-semibold leading-snug text-[#292524]", i > 0 && "sm:border-s sm:border-[#EBD9CA]")}>
+                      <span className="flex h-11 w-11 items-center justify-center rounded-xl bg-white shadow-[0_10px_24px_-12px_rgba(194,65,12,.55)] ring-1 ring-[#F4D9C3]"><Icon aria-hidden="true" className="h-5 w-5 text-[#EA580C]" /></span>
+                      {label}
+                    </li>
+                  ))}
+                </ul>
+              ) : (
+                <ul className="mx-fade-up mt-7 grid gap-x-5 gap-y-3 border-t border-[#EBD9CA] pt-5 text-xs font-medium text-[#57534E] sm:grid-cols-2" style={{ animationDelay: "0.85s" }}>
+                  {c.hero.trust.map((item) => (
+                    <li key={item} className="flex items-center gap-2.5"><span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-[#FFF0E3]"><CheckCircle2 aria-hidden="true" className="h-3.5 w-3.5 text-[#C2410C]" /></span>{item}</li>
+                  ))}
+                </ul>
+              )}
+            </div>
+
+            <div className="relative">
+              <div className="relative z-[1]"><HeroPicture c={c.hero.room} /></div>
+            </div>
+          </div>
+          {lang === "en" && (
+            <div className="relative mx-auto mt-10 max-w-[1160px] px-5">
+              <style>{".hero-underline{stroke-dasharray:1;stroke-dashoffset:1;animation:hero-draw .9s ease-out .9s forwards}@keyframes hero-draw{to{stroke-dashoffset:0}}@media (prefers-reduced-motion:reduce){.hero-underline{animation:none;stroke-dashoffset:0}}"}</style>
+              <ul className="grid divide-[#F1E1D3] rounded-3xl border border-[#F4D9C3] bg-white/80 px-2 py-3 shadow-[0_20px_50px_-34px_rgba(194,65,12,.5)] backdrop-blur-sm sm:grid-cols-3 sm:divide-x sm:rounded-full">
+                {[
+                  { icon: Upload, label: "Spreadsheet migration included", to: "/get-started?intent=migration&from=home-hero" },
+                  { icon: Users, label: "Staff setup and training included" },
+                  { icon: CheckCircle2, label: "Fees, admissions and attendance connected" },
+                ].map(({ icon: Icon, label, to }) => (
+                  <li key={label} className="flex items-center justify-center gap-2.5 px-4 py-2 text-sm font-semibold text-[#44403C]">
+                    <Icon aria-hidden="true" className="h-5 w-5 shrink-0 text-[#EA580C]" />
+                    {to ? <Link to={to} onClick={() => trackMarketingEvent("sales_cta_clicked", "/", "sales-intent:migration")} className="underline decoration-[#F4B98C] underline-offset-4 hover:text-[#9A3412]">{label}</Link> : label}
+                  </li>
                 ))}
               </ul>
             </div>
-
-            <HeroPicture c={c.hero.room} />
-          </div>
+          )}
         </section>
 
-        {/* FEATURED CLIENT: highlighted directly under the hero. State only the name until the client approves a story. */}
-        {lang === "en" && <section aria-labelledby="featured-client-heading" className="bg-white px-5 py-[clamp(24px,3vw,40px)]">
-          <Reveal className="mx-auto flex max-w-[1200px] flex-col items-center gap-6 rounded-3xl border-2 border-[#F4B98C] bg-gradient-to-br from-[#FFF3EA] via-[#FFF8F3] to-white p-7 text-center shadow-[0_28px_70px_-42px_rgba(194,65,12,.55)] sm:flex-row sm:gap-9 sm:p-9 sm:text-start">
-            <img src="/clients/ace-education.webp" alt="ACE Education (I) logo" width={176} height={176} decoding="async" className="h-36 w-36 shrink-0 drop-shadow-[0_14px_24px_rgba(154,52,18,.22)] sm:h-44 sm:w-44" />
-            <div className="min-w-0 flex-1">
-              <p className="inline-flex items-center gap-2 rounded-full bg-[#C2410C] px-3.5 py-1.5 text-xs font-bold uppercase tracking-[0.12em] text-white"><Sparkles aria-hidden="true" className="h-3.5 w-3.5" />Featured client</p>
-              <h2 id="featured-client-heading" className={cn(H2, "mt-4")}>ACE Education (I)</h2>
-              <p className="mt-3 text-lg leading-relaxed text-[#57534E]">Proud to have ACE Education (I) on Meet to Manage.</p>
-            </div>
-            <Link to="/get-started?from=featured-client" className={cn(BTN_PRIMARY, "shrink-0 justify-center")} onClick={() => trackMarketingEvent("sales_cta_clicked", "/", "featured-client:demo")}>Book a free demo <ArrowRight aria-hidden="true" className="h-4 w-4" /></Link>
-          </Reveal>
+        {/* CLIENTS: every client gets the same highlighted card. Claim only what each one has approved. */}
+        {lang === "en" && <section aria-labelledby="clients-heading" className="relative overflow-hidden bg-gradient-to-b from-white via-[#FFFAF6] to-white px-5 py-[clamp(40px,5vw,72px)]">
+          <div aria-hidden="true" className="pointer-events-none absolute -start-24 -top-24 h-72 w-72 rounded-full bg-[#FFE9D8]/70 blur-3xl" />
+          <div aria-hidden="true" className="pointer-events-none absolute -bottom-24 -end-24 h-72 w-72 rounded-full bg-[#FFE9D8]/70 blur-3xl" />
+          <div className="relative mx-auto max-w-[1200px]">
+            <Reveal className="text-center">
+              <p className="inline-flex items-center gap-2 rounded-full bg-[#FFEDE0] px-5 py-2 text-sm font-bold text-[#9A3412]"><Handshake aria-hidden="true" className="h-5 w-5" />Our Valued Clients</p>
+              <h2 id="clients-heading" className={cn(H2, "mt-5 text-[clamp(1.9rem,4vw,3.1rem)]")}>Trusted by Growing <span className="text-[#C2410C]">Learning Businesses</span></h2>
+              <p className="mx-auto mt-4 max-w-2xl text-base leading-relaxed text-[#57534E] sm:text-lg">We are proud to partner with innovative education brands to build better learning experiences.</p>
+            </Reveal>
+            <ul className="mt-10 grid gap-6 sm:grid-cols-2 lg:grid-cols-4">
+              {CLIENTS.map((client, i) => {
+                const ac = ACCENT;
+                const pillBase = "inline-flex min-h-11 items-center gap-2 rounded-full px-6 text-sm font-bold transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#C2410C]";
+                return (
+                  <Reveal as="li" key={client.name} delay={i * 90} className="group relative flex flex-col items-center overflow-hidden rounded-3xl border border-[#F1E4D8] bg-white px-7 pb-8 pt-9 text-center shadow-[0_24px_60px_-38px_rgba(41,37,36,.35)] transition-all duration-300 hover:-translate-y-1 hover:shadow-[0_30px_70px_-36px_rgba(41,37,36,.45)]">
+                    <span aria-hidden="true" className={cn("absolute -start-10 -top-12 h-32 w-44 -rotate-12 rounded-[60%]", ac.blob)} />
+                    <span className={cn("relative flex h-40 items-center justify-center bg-white p-2 shadow-[0_16px_36px_-16px_rgba(41,37,36,.4)] ring-4 transition-transform duration-300 group-hover:scale-105", client.wide ? "w-full max-w-[224px] rounded-3xl" : "w-40 rounded-full", ac.ring)}>
+                      <img src={client.logo} alt={`${client.name} logo`} width={client.width} height={144} loading="lazy" decoding="async" className={cn("max-h-36 w-auto max-w-full", client.round && "rounded-full")} />
+                    </span>
+                    <h3 className="font-display relative mt-6 text-xl font-extrabold tracking-[-0.02em] text-[#1C1917]">{client.name}</h3>
+                    <span aria-hidden="true" className={cn("mt-2 h-1 w-14 rounded-full", ac.bar)} />
+                    <p className="mt-4 text-[15px] leading-relaxed text-[#57534E]">{client.story ?? client.tagline}</p>
+                    <div className="mt-auto pt-6">
+                      {client.to && <Link to={client.to} className={cn(pillBase, ac.pill)}>Read the story <ArrowRight aria-hidden="true" className="h-4 w-4 transition-transform group-hover:translate-x-1" /></Link>}
+                      {client.href && <a href={client.href} target="_blank" rel="noopener noreferrer" className={cn(pillBase, ac.pill)}>Visit website <ArrowRight aria-hidden="true" className="h-4 w-4 transition-transform group-hover:translate-x-1" /><span className="sr-only"> (opens in a new tab)</span></a>}
+                      {!client.to && !client.href && <span className={cn("inline-flex min-h-11 items-center gap-2 whitespace-nowrap rounded-full px-4 text-[13px] font-bold", ac.pill)}><CheckCircle2 aria-hidden="true" className="h-4 w-4" />Meet to Manage Client</span>}
+                    </div>
+                  </Reveal>
+                );
+              })}
+            </ul>
+            <ul className="mt-10 flex flex-col items-center justify-center gap-4 text-base font-semibold text-[#44403C] sm:flex-row sm:gap-0">
+              <li className="flex items-center gap-3 sm:px-9"><ShieldCheck aria-hidden="true" className="h-7 w-7 text-[#C2410C]" />Trusted by Educators</li>
+              <li className="flex items-center gap-3 sm:border-s sm:border-[#E7D5C5] sm:px-9"><Rocket aria-hidden="true" className="h-7 w-7 text-[#C2410C]" />Built for Growth</li>
+              <li className="flex items-center gap-3 sm:border-s sm:border-[#E7D5C5] sm:px-9"><Heart aria-hidden="true" className="h-7 w-7 text-[#C2410C]" />Support for Success</li>
+            </ul>
+          </div>
         </section>}
 
         {/* SEARCH-INTENT LANDING BLOCK: crawlable, useful answers and direct paths to conversion. */}
@@ -293,8 +350,6 @@ export default function MarketingHome() {
           </div>
         </section>}
 
-        {lang === "en" && <section className="bg-white px-5 py-[clamp(32px,4vw,56px)]"><OpenSourceStrip /></section>}
-
         {/* Free games remain available under Resources; this page keeps the buyer journey focused. */}
 
         {lang === "en" && <section aria-labelledby="connected-journey-heading" className="relative overflow-hidden border-y border-[#F2DFCE] bg-[#FFF8F3] py-[clamp(64px,7vw,104px)] text-[#1C1917]">
@@ -340,67 +395,10 @@ export default function MarketingHome() {
           </div>
         </section>}
 
-        {lang === "en" && <section aria-labelledby="owner-briefing-heading" className="relative overflow-hidden bg-white py-[clamp(56px,6vw,96px)]">
-          <div aria-hidden="true" className="absolute -end-32 top-12 h-96 w-96 rounded-full bg-[#FFF0E3] blur-3xl" />
-          <div className="relative mx-auto grid max-w-[1200px] gap-10 px-5 lg:grid-cols-[0.9fr_1.1fr] lg:items-center">
-            <Reveal><p className={EYEBROW}>New · AI operations suite</p><h2 id="owner-briefing-heading" className={cn(H2, "mt-4 text-[#4A2718]")}>Run your academy by voice. Decide with live data.</h2><p className="mt-5 text-lg leading-relaxed text-[#6B4A3A]">Aira gives owners a faster way to navigate operations, understand risks and build reports. Ask naturally, hear a response in your preferred language and keep every high-impact action under human control.</p>
-              <div className="mt-7 grid gap-3 sm:grid-cols-2">{[
-                { icon: Mic, title: "Multilingual voice agent", body: "Speak or type with 16 language and locale options." },
-                { icon: ListChecks, title: "Daily action board", body: "Prioritised actions grounded in academy records." },
-                { icon: BarChart3, title: "Dynamic report builder", body: "Filter, visualise, save, share and export views." },
-                { icon: ShieldCheck, title: "Human confirmation", body: "Sensitive record changes never run by voice." },
-              ].map(({ icon: Icon, title, body }, index) => <div key={title} className="aira-feature-card flex gap-3 rounded-2xl border border-[#EFE3D7] bg-[#FFFCF9] p-4" style={{ animationDelay: `${index * 140}ms` }}><span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#FFF0E3] text-[#C2410C]"><Icon className="h-5 w-5" /></span><div><h3 className="text-sm font-extrabold text-[#4A2718]">{title}</h3><p className="mt-1 text-xs leading-relaxed text-[#6B625B]">{body}</p></div></div>)}</div>
-              <div className="mt-7 flex flex-wrap items-center gap-4"><Link to="/get-started?intent=ai-voice-agent" className={BTN_PRIMARY} onClick={() => trackMarketingEvent("sales_cta_clicked", "/", "ai-suite:demo")}>See Aira in a demo <ArrowRight className="h-4 w-4" /></Link><Link to="/demo-login" className="text-sm font-bold text-[#9A3412] underline-offset-4 hover:underline">Explore the live product</Link></div>
-              <p className="mt-4 text-xs leading-relaxed text-[#78716C]">Natural voice availability depends on the browser and device. AI recommendations use available academy records and should be reviewed before acting.</p>
-            </Reveal>
-            <Reveal delay={120} className="aira-console overflow-hidden rounded-[30px] border border-[#EBCFB7] bg-[#FFF3EA] shadow-[0_35px_90px_-45px_rgba(194,65,12,.65)]">
-              <img src="/marketing/aira-ai-operations-interface.png" alt="Aira AI voice operations interface showing academy alerts, fees, attendance, schedules and reports" width="1122" height="1402" loading="lazy" decoding="async" className="block h-auto w-full" />
-            </Reveal>
-          </div>
-        </section>}
-
         {lang === "en" && <AdminOperationsShowcase />}
 
         {lang === "en" && <section aria-labelledby="migration-heading" className="bg-[#FFF8F3] py-[clamp(48px,5vw,72px)]">
           <div className="mx-auto max-w-[1200px] px-5"><div className="rounded-3xl border border-[#EBCFB7] bg-white p-7 sm:p-10"><div className="grid gap-8 lg:grid-cols-[1fr_auto] lg:items-center"><div><p className={EYEBROW}>Guided migration</p><h2 id="migration-heading" className={cn(H2, "mt-3")}>Bring your spreadsheets, video links and WhatsApp process.</h2><p className="mt-4 max-w-3xl text-lg leading-relaxed text-[#57534E]">We map your student and prospect columns, verify the import, configure batches and fee plans, then help your team run its first class. Your existing process becomes the starting point—not a barrier.</p></div><Link to="/get-started?intent=migration" className={cn(BTN_PRIMARY, "shrink-0")} onClick={() => trackMarketingEvent("sales_cta_clicked", "/", "migration:cta")}>Get a migration plan <ArrowRight className="h-4 w-4" /></Link></div><ul className="mt-8 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">{["Spreadsheet data mapped", "Student records verified", "Batches and fees configured", "Team onboarding included"].map((item) => <li key={item} className="flex items-center gap-3 rounded-xl bg-[#FFF8F3] px-4 py-3 text-sm font-bold"><CheckCircle2 className="h-4 w-4 shrink-0 text-[#EA580C]" />{item}</li>)}</ul></div></div>
-        </section>}
-
-        {lang === "en" && <section aria-labelledby="roi-heading" className="bg-white py-[clamp(56px,6vw,88px)]">
-          <div className="mx-auto grid max-w-[1200px] gap-8 px-5 lg:grid-cols-[1fr_0.9fr] lg:items-center">
-            <div><p className={EYEBROW}>Admin cost calculator</p><h2 id="roi-heading" className={cn(H2, "mt-4")}>See what manual administration costs today.</h2><p className="mt-4 max-w-2xl text-lg leading-relaxed text-[#57534E]">Use your real workload as the baseline for a product demo. We will map which follow-ups, reminders and reports can be automated; we do not assume a saving percentage.</p><div className="mt-8 grid gap-6 sm:grid-cols-2"><label className="text-sm font-bold text-[#292524]">Admin hours each week <span className="float-right text-[#C2410C]">{weeklyAdminHours} hours</span><input type="range" min="1" max="60" value={weeklyAdminHours} onChange={(event) => setWeeklyAdminHours(Number(event.target.value))} className="mt-3 w-full accent-[#C2410C]" /></label><label className="text-sm font-bold text-[#292524]">Average hourly cost <span className="float-right text-[#C2410C]">₹{adminHourlyCost}</span><input type="range" min="100" max="1500" step="50" value={adminHourlyCost} onChange={(event) => setAdminHourlyCost(Number(event.target.value))} className="mt-3 w-full accent-[#C2410C]" /></label></div></div>
-            <div className="rounded-3xl border border-[#EBCFB7] bg-gradient-to-br from-[#FFF3EA] via-[#FFF8F3] to-white p-7 text-[#1C1917] shadow-[0_28px_70px_-45px_rgba(194,65,12,.55)] sm:p-9"><span className="flex h-12 w-12 items-center justify-center rounded-2xl bg-[#FFE3CF] text-[#C2410C]"><Calculator className="h-6 w-6" /></span><p className="mt-6 text-sm font-semibold text-[#6B625B]">Current manual-admin baseline</p><p className="font-display mt-2 text-[clamp(2.3rem,5vw,4rem)] font-extrabold tracking-tight text-[#C2410C]">₹{Math.round(weeklyAdminHours * adminHourlyCost * 4.33).toLocaleString("en-IN")}<span className="text-lg font-semibold text-[#6B625B]"> / month</span></p><p className="mt-3 text-sm leading-relaxed text-[#57534E]">Based on {weeklyAdminHours} hours a week at ₹{adminHourlyCost} an hour. This estimates current effort—not guaranteed savings.</p><Link to={`/get-started?intent=roi&hours=${weeklyAdminHours}&rate=${adminHourlyCost}`} className={cn(BTN_PRIMARY, "mt-6")}>Map my automation opportunities <ArrowRight className="h-4 w-4" /></Link></div>
-          </div>
-        </section>}
-
-        {/* PROOF: what it's built on */}
-        <section aria-label={c.proof.label} className="border-b border-[#EFE3D7] bg-white py-7">
-          <p className="mb-4 text-center text-xs font-bold uppercase tracking-[0.1em] text-[#6B6560] rtl:tracking-normal">{c.proof.label}</p>
-          <ul className="mx-auto flex max-w-[1200px] flex-wrap items-center justify-center gap-x-7 gap-y-5 px-5 sm:gap-x-12">
-            {c.proof.items.map((item, i) => (
-              <li key={item} className="opacity-90 transition-opacity hover:opacity-100">
-                <ProofMark mark={PROOF_MARKS[i]} label={item} />
-              </li>
-            ))}
-          </ul>
-        </section>
-
-        {/* REAL CUSTOMER PROOF: factual product use, linked to the full approved story. */}
-        {lang === "en" && <section aria-labelledby="customer-proof-heading" className="bg-[#FFF8F3] py-7">
-          <div className="mx-auto flex max-w-[1200px] flex-col items-center gap-5 px-5 text-center sm:flex-row sm:text-start">
-            <img loading="lazy" src="/clients/thereader-128.webp" alt="The Reader Nest logo" width={64} height={64} className="h-16 w-16 shrink-0 rounded-full object-cover ring-1 ring-black/10" />
-            <div className="min-w-0 flex-1">
-              <p className="text-xs font-bold uppercase tracking-[0.1em] text-[#C2410C]">Customer story</p>
-              <h2 id="customer-proof-heading" className="font-display mt-1 text-lg font-extrabold tracking-[-0.02em] text-[#1C1917]">The Reader Nest runs enrolment, classes, worksheets, recordings and its parent dashboard in one platform.</h2>
-            </div>
-            <Link to="/customers/the-reader-nest" className="inline-flex shrink-0 items-center gap-2 rounded-xl border border-[#E8C8AD] bg-white px-5 py-3 text-sm font-bold text-[#9A3412] transition-colors hover:bg-[#FFF3EA] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#C2410C]">Read the story <ArrowRight className="h-4 w-4 rtl:-scale-x-100" /></Link>
-          </div>
-          <div className="mx-auto mt-6 flex max-w-[1200px] items-center justify-center gap-4 border-t border-[#F1E2D6] px-5 pt-6">
-            <p className="text-xs font-bold uppercase tracking-[0.1em] text-[#6B6560]">Also on Meet to Manage</p>
-            <a href="https://readingowl.net/" target="_blank" rel="noopener noreferrer" className="rounded-xl bg-white p-2 ring-1 ring-black/10 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#C2410C]">
-              <img loading="lazy" src="/clients/reading-owl.webp" alt="The Reading Owl logo" width={94} height={80} className="h-20 w-auto" />
-              <span className="sr-only"> (opens in a new tab)</span>
-            </a>
-          </div>
         </section>}
 
         {/* NGO OFFER: mobile artwork with readable live copy; designed desktop banner in English. */}
@@ -527,28 +525,6 @@ export default function MarketingHome() {
           </div>
         </section>
 
-        {/* METRICS */}
-        <section aria-label="Platform facts" className="bg-white py-10 sm:py-12">
-          <div className="mx-auto grid max-w-[1200px] grid-cols-2 gap-3 px-5 sm:gap-4 lg:grid-cols-4">
-            {c.metrics.map((m, i) => {
-              const { icon: Icon, tint } = METRIC_STYLE[i];
-              const t = TINTS[tint];
-              return (
-                <Reveal key={m.label} delay={i * 90} className="group relative flex flex-col items-start gap-3 overflow-hidden rounded-2xl px-4 py-5 sm:flex-row sm:items-center sm:gap-4 sm:px-5 sm:py-6">
-                  <div className="absolute inset-0" style={{ background: `linear-gradient(160deg, #fff 35%, ${t.wash})`, boxShadow: `0 1px 2px rgba(28,25,23,0.05), 0 18px 40px -26px ${t.shadow}` }} />
-                  <div aria-hidden="true" className="pointer-events-none absolute -end-6 -top-6 h-24 w-24 rounded-full opacity-90" style={{ background: `linear-gradient(135deg, ${t.blob}, transparent)` }} />
-                  <span className={"relative flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-b shadow-[0_6px_14px_-8px_rgba(28,25,23,0.45)] ring-1 ring-white " + t.tile} style={{ color: t.icon }}><Icon className="h-7 w-7" /></span>
-                  <span aria-hidden="true" className="relative hidden h-12 w-px shrink-0 sm:block" style={{ backgroundColor: t.dot }} />
-                  <div className="relative min-w-0">
-                    <p className="font-display text-[clamp(1.9rem,3vw,2.5rem)] font-extrabold leading-none tracking-[-0.03em]" style={{ color: t.icon }}><CountUp to={m.to} suffix={m.suffix} /></p>
-                    <p className="mt-1.5 text-sm font-medium leading-snug text-[#57534E]">{m.label}</p>
-                  </div>
-                </Reveal>
-              );
-            })}
-          </div>
-        </section>
-
         {/* SECURITY */}
         <section id="security" className="scroll-mt-20 bg-[#FFF6EE] py-[clamp(48px,5.5vw,80px)]">
           <div className="mx-auto max-w-[1200px] px-5">
@@ -663,29 +639,6 @@ export default function MarketingHome() {
                 );
               })}
             </div>
-          </div>
-        </section>
-
-        {/* NEWSLETTER STRIP */}
-        <section className="bg-white py-[clamp(40px,5vw,72px)]">
-          <div className="mx-auto max-w-[900px] px-5 text-center">
-            <Mail className="mx-auto h-10 w-10 text-[#C2410C]" />
-            <h2 className="font-display mt-5 text-[clamp(1.4rem,2.6vw,2rem)] font-extrabold tracking-[-0.02em]">Practical guides for running a coaching centre</h2>
-            <p className="mt-3 text-[15px] leading-relaxed text-[#57534E]">Admissions checklists, fee policies, teacher handover templates and more — delivered to your inbox when you need them. No spam, unsubscribe anytime.</p>
-            <div className="mt-7 flex flex-col items-center justify-center gap-3 sm:flex-row">
-              <input
-                type="email"
-                placeholder="you@email.com"
-                className="w-full rounded-full border border-[#E5DCCD] bg-white px-5 py-3 text-sm placeholder:text-[#9CA3AF] focus:border-[#C2410C] focus:outline-none focus:ring-2 focus:ring-[#C2410C]/20 sm:w-80"
-                aria-label="Email address for newsletter"
-                autoComplete="email"
-                maxLength={256}
-              />
-              <Link to="/get-started?from=newsletter" className={cn("flex min-h-11 items-center justify-center gap-2 rounded-full bg-[#C2410C] px-6 py-3 text-sm font-bold text-white transition-colors hover:bg-[#9A3412]")}>
-                Get guides free <ArrowRight className="h-4 w-4 rtl:-scale-x-100" />
-              </Link>
-            </div>
-            <p className="mt-3 text-xs text-[#6B7280]">We send practical guides and templates — not sales pitches. You can unsubscribe anytime.</p>
           </div>
         </section>
 

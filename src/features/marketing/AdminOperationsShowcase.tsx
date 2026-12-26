@@ -100,7 +100,7 @@ export function AdminOperationsShowcase() {
             </div>
             <div className="mt-3 rounded-2xl bg-[#C2410C] p-5 text-[#FFF7ED]">
               <p className="text-xs font-black uppercase tracking-[0.12em] text-orange-100">Designed for</p>
-              <p className="mt-2 font-display text-xl font-extrabold">Coaching institutes with 100–500 students</p>
+              <p className="mt-2 font-display text-xl font-extrabold">Coaching centres with 1,000–5,000 students</p>
               <p className="mt-2 text-sm leading-relaxed text-orange-100">Migration, setup and team training can be included in your rollout plan.</p>
             </div>
           </Reveal>

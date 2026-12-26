@@ -9,7 +9,7 @@ import { trackMarketingEvent } from "@/lib/analytics";
 
 /** The hero's one-field "get access" form. It hands the visitor's email or mobile number to the demo booking page,
  *  which prefills it, so the first step is a single field and a single button. */
-export function AccessForm({ c, watch }: { c: HomeCopy["hero"]["form"]; watch: { label: string; cta: string } }) {
+export function AccessForm({ c, watch, showWatch = true }: { c: HomeCopy["hero"]["form"]; watch: { label: string; cta: string }; showWatch?: boolean }) {
   const navigate = useNavigate();
   const [contact, setContact] = useState("");
   const [error, setError] = useState(false);
@@ -51,9 +51,9 @@ export function AccessForm({ c, watch }: { c: HomeCopy["hero"]["form"]; watch: {
       <p id="hero-contact-note" className="mt-3 flex items-start gap-2 text-xs leading-relaxed text-[#786B60]">
         <ShieldCheck aria-hidden="true" className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#A88970]" />{c.note}
       </p>
-      <a href="#walkthrough" className="group mt-5 inline-flex items-center gap-2.5 rounded-full text-sm font-bold text-[#9A3412] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#C2410C]">
+      {showWatch && <a href="#walkthrough" className="group mt-5 inline-flex items-center gap-2.5 rounded-full text-sm font-bold text-[#9A3412] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#C2410C]">
         <span className="flex h-9 w-9 items-center justify-center rounded-full border border-[#F0C6A6] bg-white transition-colors group-hover:bg-[#FFEDD9]"><Play aria-hidden="true" className="ms-0.5 h-3 w-3" fill="currentColor" /></span>{watch.label}
-      </a>
+      </a>}
     </div>
   );
 }
