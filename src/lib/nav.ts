@@ -209,6 +209,7 @@ export const SALES_NAV: NavSection[] = [
     title: "Insights",
     items: [
       { label: "Revenue", to: "/sales/revenue", icon: Banknote },
+      { label: "Finance", to: "/sales/finance", icon: Wallet },
       { label: "Reports", to: "/sales/reports", icon: TrendingUp },
       { label: "Lead automation", to: "/sales/automation", icon: Workflow },
       { label: "Team", to: "/sales/team", icon: UserCog },

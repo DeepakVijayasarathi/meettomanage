@@ -27,6 +27,7 @@ const PERMISSIONS: { label: string; Manager: boolean | string; Sales: boolean | 
   { label: "Assign leads and tasks to others", Manager: true, Sales: false, Viewer: false },
   { label: "Delete leads", Manager: true, Sales: false, Viewer: false },
   { label: "Reports", Manager: "Whole team", Sales: "Own numbers", Viewer: "Whole team" },
+  { label: "Finance: project money, team and vendor pay", Manager: true, Sales: false, Viewer: false },
   { label: "Lead automation settings", Manager: true, Sales: false, Viewer: false },
   { label: "Manage the team and PINs", Manager: true, Sales: false, Viewer: false },
 ];

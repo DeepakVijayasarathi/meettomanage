@@ -74,6 +74,7 @@ const CrmCustomers = lazy(() => import("@/features/marketingConsole/crm/CrmCusto
 const CrmReports = lazy(() => import("@/features/marketingConsole/crm/CrmReports"));
 const CrmDemoOutcomes = lazy(() => import("@/features/marketingConsole/crm/CrmDemoOutcomes"));
 const CrmRevenue = lazy(() => import("@/features/marketingConsole/crm/CrmRevenue"));
+const CrmFinance = lazy(() => import("@/features/marketingConsole/crm/CrmFinance"));
 const CrmTeam = lazy(() => import("@/features/marketingConsole/crm/CrmTeam"));
 const LeadDetailPage = lazy(() => import("@/features/marketingConsole/crm/LeadDetailPage"));
 const MarketingAnalytics = lazy(() => import("@/features/marketingConsole/MarketingAnalytics"));
@@ -565,6 +566,7 @@ export default function App() {
               <Route path="leads/:id" element={<LeadDetailPage />} />
               <Route path="outcomes" element={<CrmDemoOutcomes />} />
               <Route path="revenue" element={<CrmRevenue />} />
+              <Route path="finance" element={<CrmFinance />} />
               <Route path="customers" element={<CrmCustomers />} />
               <Route path="reports" element={<CrmReports />} />
               <Route path="team" element={<CrmTeam />} />
