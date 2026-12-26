@@ -1,3 +1,4 @@
+import { compareNames } from "@/lib/naturalOrder";
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { ArrowDown, ArrowUp, ArrowUpDown, ChevronLeft, ChevronRight, Search } from "lucide-react";
 import { Input } from "@/components/ui/input";
@@ -188,7 +189,7 @@ export function DataTable<T>({
       const av = col.accessor!(a);
       const bv = col.accessor!(b);
       if (typeof av === "number" && typeof bv === "number") return sort.dir === "asc" ? av - bv : bv - av;
-      return sort.dir === "asc" ? String(av).localeCompare(String(bv)) : String(bv).localeCompare(String(av));
+      return sort.dir === "asc" ? compareNames(String(av), String(bv)) : compareNames(String(bv), String(av));
     });
     return copy;
   }, [filtered, sort, columns]);

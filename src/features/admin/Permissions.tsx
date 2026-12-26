@@ -355,7 +355,7 @@ function SubAdminMatrix({ menusByModule, modules }: MenusByModuleProp) {
                 </span>
                 {presets.length > 0 && (
                   <Select value="" onValueChange={applyPreset}>
-                    <SelectTrigger className="h-9 w-40">
+                    <SelectTrigger className="h-9 w-40" aria-label="Apply preset">
                       {/* A direct-child <span> here would pick up SelectTrigger's
                           `[&>span]:line-clamp-1`, which forces `display:-webkit-box`
                           and overrides `flex`, stacking the icon above the text

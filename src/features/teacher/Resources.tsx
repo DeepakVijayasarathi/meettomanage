@@ -1,3 +1,4 @@
+import { compareNames } from "@/lib/naturalOrder";
 import { INITIALS_TEXT, initialsStyle } from "@/lib/initialsColor";
 import { useEffect, useMemo, useState } from "react";
 import { BookOpen, ChevronRight, Download, Eye, EyeOff, FileText, Check, Folder, FolderOpen, Loader2, Upload, Video } from "lucide-react";
@@ -180,7 +181,7 @@ export default function TeacherResources() {
   const subfolders = useMemo(
     () => folders
       .filter((folder) => (folder.parentFolderId && folderById.has(folder.parentFolderId) ? folder.parentFolderId : null) === currentFolderId)
-      .sort((a, b) => a.name.localeCompare(b.name)),
+      .sort((a, b) => compareNames(a.name, b.name)),
     [currentFolderId, folderById, folders]
   );
   const filesHere = useMemo(

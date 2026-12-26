@@ -1,3 +1,4 @@
+import { inNameOrder } from "@/lib/naturalOrder";
 import { ApiError, apiFetch, readProblemMessage, tenantFileFetch } from "@/lib/api";
 import { fileNameFor } from "@/lib/fileName";
 import { offlineScheduleOwner, saveOfflineChildren, saveOfflineSchedule } from "@/lib/offlineSchedule";
@@ -76,7 +77,7 @@ export function defaultParentScheduleWindow(): [string, string] {
 }
 
 export async function getParentResources(): Promise<ApiResource[]> {
-  return apiFetch<ApiResource[]>("/api/parent-portal/resources");
+  return inNameOrder(await apiFetch<ApiResource[]>("/api/parent-portal/resources"), (r) => r.title);
 }
 
 /**

@@ -1,3 +1,4 @@
+import { compareNames } from "@/lib/naturalOrder";
 import { forwardRef, useCallback, useEffect, useImperativeHandle, useRef, useState, useSyncExternalStore } from "react";
 import * as pdfjsLib from "pdfjs-dist";
 import pdfjsWorker from "pdfjs-dist/build/pdf.worker.min.mjs?url";
@@ -344,7 +345,7 @@ const PresentationViewer = forwardRef<PresentationViewerHandle, PresentationView
   const crumbs: { id: string; name: string }[] = [];
   for (let cur = pickerFolderId ? folderById.get(pickerFolderId) : undefined; cur; cur = cur.parentFolderId ? folderById.get(cur.parentFolderId) : undefined) crumbs.unshift(cur);
   // Files whose folder isn't listed (or that have none) show at the top level.
-  const subfolders = pickerFolders.filter((f) => (f.parentFolderId && folderById.has(f.parentFolderId) ? f.parentFolderId : null) === pickerFolderId).sort((x, y) => x.name.localeCompare(y.name));
+  const subfolders = pickerFolders.filter((f) => (f.parentFolderId && folderById.has(f.parentFolderId) ? f.parentFolderId : null) === pickerFolderId).sort((x, y) => compareNames(x.name, y.name));
   const filesHere = pickerItems.filter((i) => (i.folderId && folderById.has(i.folderId) ? i.folderId : null) === pickerFolderId);
 
   const resourcePicker = (

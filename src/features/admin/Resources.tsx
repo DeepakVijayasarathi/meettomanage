@@ -1,3 +1,4 @@
+import { compareNames } from "@/lib/naturalOrder";
 import { INITIALS_TEXT, initialsStyle } from "@/lib/initialsColor";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import {
@@ -194,12 +195,12 @@ export default function AdminResources() {
   );
   const pathLabel = useCallback((id: string | null) => (id ? chainOf(id).map((f) => f.name).join(" / ") : "Top level"), [chainOf]);
   const folderOptions = useMemo(
-    () => folders.map((f) => ({ id: f.id, label: pathLabel(f.id) })).sort((a, b) => a.label.localeCompare(b.label)),
+    () => folders.map((f) => ({ id: f.id, label: pathLabel(f.id) })).sort((a, b) => compareNames(a.label, b.label)),
     [folders, pathLabel]
   );
 
   const subfolders = useMemo(
-    () => folders.filter((f) => (f.parentFolderId ?? null) === currentId).sort((a, b) => a.name.localeCompare(b.name)),
+    () => folders.filter((f) => (f.parentFolderId ?? null) === currentId).sort((a, b) => compareNames(a.name, b.name)),
     [folders, currentId]
   );
   const visibleFiles = useMemo(

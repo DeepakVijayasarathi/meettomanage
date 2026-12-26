@@ -1,3 +1,4 @@
+import { inNameOrder } from "@/lib/naturalOrder";
 import { ApiError, apiFetch, readProblemMessage, tenantFileFetch } from "@/lib/api";
 import type { Resource } from "@/types";
 import { fileNameFor, isInlineViewable } from "@/lib/fileName";
@@ -67,13 +68,13 @@ export async function addRecordingToResources(recordingId: string, folderId: str
 
 export async function listResources(type?: ApiResourceType): Promise<ApiResource[]> {
   const query = type ? `?type=${type}` : "";
-  return apiFetch<ApiResource[]>(`/api/resources${query}`);
+  return inNameOrder(await apiFetch<ApiResource[]>(`/api/resources${query}`), (r) => r.title);
 }
 
 /** Teacher portal: resources tied to the signed-in teacher's own batches. */
 export async function listMyResources(type?: ApiResourceType): Promise<ApiResource[]> {
   const query = type ? `?type=${type}` : "";
-  return apiFetch<ApiResource[]>(`/api/resources/mine${query}`);
+  return inNameOrder(await apiFetch<ApiResource[]>(`/api/resources/mine${query}`), (r) => r.title);
 }
 
 /** Teacher portal: upload a resource to one of the teacher's own batches. */
