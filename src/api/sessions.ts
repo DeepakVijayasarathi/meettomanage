@@ -275,6 +275,17 @@ export async function getJitsiJoin(sessionId: string): Promise<ApiJitsiJoin> {
   return apiFetch<ApiJitsiJoin>(`/api/sessions/${sessionId}/jitsi-join`);
 }
 
+export interface ApiInClass {
+  /** Everyone in the class right now, apart from you. */
+  total: number;
+  /** The first three: the teacher first, then in the order they arrived. */
+  people: { name: string; role: "teacher" | "student" | "staff" }[];
+}
+
+export async function getInClass(sessionId: string): Promise<ApiInClass> {
+  return apiFetch<ApiInClass>(`/api/sessions/${sessionId}/in-class`);
+}
+
 export interface ApiGuestLinkStudent {
   childId: string;
   childName: string;

@@ -21,6 +21,8 @@ import {
   putRecordingPart,
   registerRecording,
   startBrowserRecordingUpload,
+  getInClass,
+  type ApiInClass,
 } from "@/api/sessions";
 import { ApiError, userMessage } from "@/lib/api";
 import { cn } from "@/lib/utils";
@@ -927,6 +929,21 @@ export default function JitsiLive({
   // session to act on, unlike the panel itself (see isPersonalRoom's own doc comment on the
   // props type above).
   const hasClassSession = interactive && !isPersonalRoom;
+  // Who's already in, for the "Ready to join?" screen. Refreshed while it's up; guests and the
+  // personal room have no class to ask about, and a failed lookup just leaves the list out.
+  const [inClass, setInClass] = useState<ApiInClass | null>(null);
+  const showInClass = onPrejoinScreen && hasClassSession && !joinOverride;
+  useEffect(() => {
+    if (!showInClass) return;
+    let live = true;
+    const load = () => getInClass(effectiveSessionId!).then((r) => live && Array.isArray(r?.people) && setInClass(r), () => undefined);
+    void load();
+    const timer = window.setInterval(load, 8000);
+    return () => {
+      live = false;
+      window.clearInterval(timer);
+    };
+  }, [showInClass, effectiveSessionId]);
   // Auto-recording covers every class AND the owner's own Personal Meeting Room (the owner is
   // the only one who joins it in "teacher" mode; guests are "student"). A personal recording
   // is filed under the owner's account by the backend, not registered against a class.
@@ -3266,6 +3283,7 @@ export default function JitsiLive({
                     }}
                     hideLeave={isRecordingObserver}
                     title={title}
+                    inClass={inClass}
                     onPanelChange={setNativePanelOpen}
                     onPhaseChange={setNativePhase}
                     mini={mini}

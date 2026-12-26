@@ -47,6 +47,7 @@ import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel,
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import type { JitsiTrack } from "./libJitsi";
+import type { ApiInClass } from "@/api/sessions";
 import { REACTIONS, isTeacherLike, type ConnectionQuality, type NativeJitsiApi, type NativeParticipant, type NativeState } from "./NativeJitsiApi";
 import { bestGrid, galleryPage, prioritiseSpeakers, type CallLayout } from "./stageLayout";
 import { paintSurround } from "../surround";
@@ -606,6 +607,8 @@ export interface NativeStageProps {
   onPanelChange?: (open: boolean) => void;
   /** Reports the call phase ("prejoin", "joined", …) so the page can hide controls that mean nothing before joining. */
   onPhaseChange?: (phase: string) => void;
+  /** Who is already in the class, for the join screen. Left out when it can't be known (guests). */
+  inClass?: ApiInClass | null;
   /** The small always-on-top window: people only (no shared-screen tiles), one gallery, no pinned stage. */
   mini?: boolean;
   /** Shows "Mini window" in the menu; the page decides how to float the class on this device. */
@@ -613,7 +616,7 @@ export interface NativeStageProps {
 }
 
 /** Meet-style call view for the native engine: layouts, people, chat, waiting room and controls. */
-export default function NativeStage({ api, mode, canShareScreen, onLeave, hideLeave, title, onPanelChange, onPhaseChange, mini, onMiniWindow }: NativeStageProps) {
+export default function NativeStage({ api, mode, canShareScreen, onLeave, hideLeave, title, inClass, onPanelChange, onPhaseChange, mini, onMiniWindow }: NativeStageProps) {
   const s = useNativeState(api);
   const clock = useClock();
   const [panel, setPanel] = useState<"chat" | "people" | null>(null);
@@ -867,7 +870,7 @@ export default function NativeStage({ api, mode, canShareScreen, onLeave, hideLe
   if (s.phase === "prejoin") {
     return (
       <>
-        <PreJoin api={api} state={s} title={title} mode={mode} onSettings={() => setSettingsOpen(true)} onLeave={hideLeave ? undefined : onLeave} />
+        <PreJoin api={api} state={s} title={title} mode={mode} inClass={inClass} onSettings={() => setSettingsOpen(true)} onLeave={hideLeave ? undefined : onLeave} />
         <DeviceSettings open={settingsOpen} onOpenChange={setSettingsOpen} api={api} state={s} />
       </>
     );
@@ -1328,18 +1331,63 @@ function MicMeter({ api, track, wide }: { api: NativeJitsiApi; track: JitsiTrack
   );
 }
 
-/** Meet's "Ready to join?" screen: check camera and mic, pick devices, then connect. */
-function PreJoin({ api, state, title, mode, onSettings, onLeave }: {
-  api: NativeJitsiApi; state: NativeState; title?: string; mode: "teacher" | "student"; onSettings: () => void; onLeave?: () => void;
+/** Who is already in the class, shown on the join screen: the first three, then a count of the rest. */
+function InClassList({ inClass }: { inClass: ApiInClass }) {
+  const more = inClass.total - inClass.people.length;
+  return (
+    <section aria-label="Already in this class" className="border-t border-call-ink/10 pt-4">
+      <div className="flex items-center justify-between gap-2">
+        <h3 className="text-xs font-semibold uppercase tracking-wider text-call-ink/60">In this class</h3>
+        <span className="flex items-center gap-1.5 rounded-full bg-call-ink/5 px-2.5 py-0.5 text-xs font-medium text-call-ink/70">
+          <span className={cn("h-1.5 w-1.5 rounded-full", inClass.total ? "bg-emerald-500" : "bg-call-ink/30")} aria-hidden />
+          {inClass.total} joined
+        </span>
+      </div>
+      {inClass.total === 0 ? (
+        <p className="mt-3 text-sm text-call-ink/60">No one has joined yet. You'll be the first.</p>
+      ) : (
+        <ul className="mt-3 space-y-2.5">
+          {inClass.people.map((person, i) => (
+            <li key={`${person.name}-${i}`} className="flex items-center gap-3">
+              <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-xs font-semibold text-white" style={{ backgroundColor: colorFor(person.name) }} aria-hidden>
+                {getInitials(person.name)}
+              </span>
+              <span className="min-w-0 flex-1 truncate text-sm font-medium">{person.name}</span>
+              <span className={cn("rounded-md px-2 py-0.5 text-[11px] font-medium", person.role === "teacher" ? "bg-brand-orange/15 text-brand-orange-ink" : "bg-call-ink/5 text-call-ink/60")}>
+                {person.role === "teacher" ? "Teacher" : person.role === "staff" ? "Staff" : "Student"}
+              </span>
+            </li>
+          ))}
+        </ul>
+      )}
+      {more > 0 && <p className="mt-2.5 pl-12 text-xs font-medium text-call-ink/60">+{more} more</p>}
+    </section>
+  );
+}
+
+/** A small "Microphone on / Camera off" readout, so the state is plain before going in. */
+function DeviceChip({ on, label, icon }: { on: boolean; label: string; icon: ReactNode }) {
+  return (
+    <span className={cn("flex items-center justify-center gap-2 rounded-lg border px-3 py-2 text-xs font-medium", on ? "border-call-ink/10 text-call-ink/80" : "border-call-danger/30 bg-call-danger/10 text-call-danger-ink")}>
+      {icon}
+      {label} {on ? "on" : "off"}
+    </span>
+  );
+}
+
+/** The "Ready to join?" screen: check camera and mic, see who is already in, then connect. */
+function PreJoin({ api, state, title, mode, inClass, onSettings, onLeave }: {
+  api: NativeJitsiApi; state: NativeState; title?: string; mode: "teacher" | "student"; inClass?: ApiInClass | null; onSettings: () => void; onLeave?: () => void;
 }) {
   const preview = state.preview;
   const opening = !preview || (!preview.videoTrack && !preview.audioTrack && !state.deviceError);
   const videoOn = Boolean(preview?.videoTrack && !preview.videoMuted);
+  const micOn = Boolean(preview?.audioTrack && !preview.audioMuted);
   const toggle = (cmd: "toggleAudio" | "toggleVideo") => api.executeCommand(cmd);
   return (
-    <div className="flex h-full w-full items-center justify-center overflow-y-auto bg-call-bg p-4 text-call-ink">
-      <div className="grid w-full max-w-4xl items-center gap-6 md:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)] md:gap-10">
-        <div className="relative aspect-video w-full overflow-hidden rounded-2xl border border-call-ink/10 bg-call-surface shadow-sm max-sm:aspect-auto max-sm:h-[50dvh]">
+    <div className="flex h-full w-full overflow-y-auto bg-call-bg p-4 text-call-ink sm:p-6">
+      <div className="m-auto grid w-full max-w-5xl items-center gap-5 md:grid-cols-[minmax(0,1.55fr)_minmax(0,1fr)] md:gap-8">
+        <div className="relative aspect-video w-full overflow-hidden rounded-2xl border border-call-ink/10 bg-call-surface shadow-lg max-sm:aspect-auto max-sm:h-[38dvh]">
           {videoOn && preview?.videoTrack ? (
             <TrackVideo track={preview.videoTrack} mirror={!isRearCamera(preview.videoTrack)} />
           ) : (
@@ -1347,7 +1395,7 @@ function PreJoin({ api, state, title, mode, onSettings, onLeave }: {
               {opening ? "Starting your camera…" : preview?.videoTrack ? "Camera is off" : "No camera found"}
             </p>
           )}
-          {preview?.audioTrack && !preview.audioMuted && (
+          {micOn && preview?.audioTrack && (
             <span className="absolute left-3 top-3 flex items-center gap-1.5 rounded-full bg-black/55 px-2.5 py-1 text-white">
               <Mic className="h-3.5 w-3.5" aria-hidden /> <MicMeter api={api} track={preview.audioTrack} />
             </span>
@@ -1374,26 +1422,35 @@ function PreJoin({ api, state, title, mode, onSettings, onLeave }: {
           </button>
         </div>
 
-        <div className="flex flex-col items-center gap-4 text-center">
-          <div>
-            <h2 className="text-2xl font-normal">Ready to join?</h2>
-            {title && <p className="mt-1 text-sm text-call-ink/70">{title}</p>}
-          </div>
-          {state.deviceError && <p className="rounded-lg bg-call-danger/10 px-3 py-2 text-sm text-call-danger-ink">{state.deviceError}</p>}
-          {mode === "student" && preview?.audioMuted && !state.deviceError && (
-            <p className="text-xs text-call-ink/60">You'll join with your microphone off. Unmute when your teacher asks.</p>
-          )}
-          <div className="flex flex-wrap justify-center gap-2">
-            <button
-              onClick={() => api.executeCommand("confirmJoin")}
-              autoFocus
-              className="rounded-full bg-brand-orange-deep px-8 py-3 text-sm font-medium text-white shadow-md transition-colors hover:bg-brand-orange-to focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-orange focus-visible:ring-offset-2 focus-visible:ring-offset-call-bg"
-            >
-              Join now
-            </button>
-            {onLeave && (
-              <button onClick={onLeave} className="rounded-full px-5 py-3 text-sm font-medium text-call-ink/80 hover:bg-call-ink/10">Cancel</button>
+        <div className="overflow-hidden rounded-2xl border border-call-ink/10 bg-call-surface shadow-lg">
+          <div className="h-1.5 bg-gradient-to-r from-brand-orange to-brand-orange-deep" aria-hidden />
+          <div className="flex flex-col gap-4 p-5 sm:p-6">
+            <div>
+              <p className="text-xs font-semibold uppercase tracking-wider text-brand-orange-ink">Live classroom</p>
+              <h2 className="mt-1 text-2xl font-semibold tracking-tight">Ready to join?</h2>
+              {title && <p className="mt-1 text-sm text-call-ink/70">{title}</p>}
+            </div>
+            {inClass && <InClassList inClass={inClass} />}
+            <div className="grid grid-cols-2 gap-2">
+              <DeviceChip on={micOn} label="Microphone" icon={micOn ? <Mic className="h-3.5 w-3.5" aria-hidden /> : <MicOff className="h-3.5 w-3.5" aria-hidden />} />
+              <DeviceChip on={videoOn} label="Camera" icon={videoOn ? <Video className="h-3.5 w-3.5" aria-hidden /> : <VideoOff className="h-3.5 w-3.5" aria-hidden />} />
+            </div>
+            {state.deviceError && <p className="rounded-lg bg-call-danger/10 px-3 py-2 text-sm text-call-danger-ink">{state.deviceError}</p>}
+            {mode === "student" && preview?.audioMuted && !state.deviceError && (
+              <p className="text-xs text-call-ink/60">You'll join with your microphone off. Unmute when your teacher asks.</p>
             )}
+            <div className="flex flex-col gap-1.5">
+              <button
+                onClick={() => api.executeCommand("confirmJoin")}
+                autoFocus
+                className="w-full rounded-lg bg-brand-orange-deep px-6 py-3 text-sm font-semibold text-white shadow-md transition-colors hover:bg-brand-orange-to focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-orange focus-visible:ring-offset-2 focus-visible:ring-offset-call-surface"
+              >
+                Join now
+              </button>
+              {onLeave && (
+                <button onClick={onLeave} className="w-full rounded-lg py-2.5 text-sm font-medium text-call-ink/70 hover:bg-call-ink/5">Cancel</button>
+              )}
+            </div>
           </div>
         </div>
       </div>
