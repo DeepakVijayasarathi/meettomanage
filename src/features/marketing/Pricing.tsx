@@ -688,6 +688,7 @@ export default function Pricing() {
             <img loading="lazy" src="/clients/thereader-128.webp" alt="The Reader Nest" width={56} height={56} className="h-14 w-14 rounded-full object-cover ring-1 ring-black/10" />
             <img loading="lazy" src="/clients/alphabet.webp" alt="Alphabet — Jolly Phonics & Storytelling" width={800} height={400} className="h-14 w-auto object-contain" />
             <img loading="lazy" src="/clients/reading-owl.webp" alt="The Reading Owl" width={240} height={204} className="h-14 w-auto object-contain" />
+            <img loading="lazy" src="/clients/the-alphabet.webp" alt="The Alphabet" width={800} height={429} className="h-14 w-auto object-contain" />
           </Link>
           <p className="text-sm text-[#5B6472]"><span>Razorpay payments</span> · <span>Cashfree payments</span></p>
           <Link to="/customers" className="text-sm font-semibold text-[#C2410C] hover:underline">{t.trusted.all}</Link>

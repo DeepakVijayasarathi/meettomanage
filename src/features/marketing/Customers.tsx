@@ -89,7 +89,15 @@ export default function Customers() {
             <h2 className="font-display text-xl font-extrabold tracking-[-0.02em]">ACE Education (I)</h2>
             <p className="mt-2 flex-1 text-[15px] leading-relaxed text-[#57534E]">ACE Education (I) is part of the Meet to Manage customer community.</p>
           </li>
-          <li className="flex flex-col justify-center rounded-2xl border border-dashed md:col-span-2 border-[#E0CBB8] bg-[#FFF6EE] p-7">
+          {/* A different customer from "Alphabet" above. No approved story or website yet. */}
+          <li className="flex h-full flex-col rounded-2xl border border-[#EFE3D7] bg-white p-7">
+            <div className="mb-6 flex aspect-[16/10] w-full items-center justify-center rounded-xl border border-[#F1E4D8] bg-white p-6">
+              <img loading="lazy" src="/clients/the-alphabet.webp" alt="The Alphabet logo" width={800} height={429} className="h-auto max-h-full w-auto max-w-full object-contain" />
+            </div>
+            <h2 className="font-display text-xl font-extrabold tracking-[-0.02em]">The Alphabet</h2>
+            <p className="mt-2 flex-1 text-[15px] leading-relaxed text-[#57534E]">The Alphabet is part of the Meet to Manage customer community.</p>
+          </li>
+          <li className="flex flex-col justify-center rounded-2xl border border-dashed border-[#E0CBB8] bg-[#FFF6EE] p-7">
             <h2 className="font-display text-xl font-extrabold tracking-[-0.02em]">Your centre could be next.</h2>
             <p className="mt-2 text-[15px] leading-relaxed text-[#57534E]">Book a free platform walkthrough and see how your batches, fees and parent app can run in one place.</p>
             <Link to="/get-started" className={cn(BTN_PRIMARY, "mt-5 w-fit")}>Book free demo <ArrowRight className="h-4 w-4 rtl:-scale-x-100" /></Link>

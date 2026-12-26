@@ -100,6 +100,7 @@ const CLIENTS: Client[] = [
   { name: "The Reader Nest", logo: "/clients/thereader.png", width: 160, round: true, story: "The Reader Nest runs enrolment, classes, worksheets, recordings and its parent dashboard in one platform.", to: "/customers/the-reader-nest" },
   { name: "The Reading Owl", logo: "/clients/reading-owl.webp", width: 160, tagline: "A fun and engaging platform to build reading skills for every child.", href: "https://readingowl.net/" },
   { name: "Alphabet", logo: "/clients/alphabet.webp", width: 288, wide: true, tagline: "Jolly Phonics & Storytelling.", to: "/customers/alphabet" },
+  { name: "The Alphabet", logo: "/clients/the-alphabet.webp", width: 268, wide: true, tagline: "The Alphabet is part of the Meet to Manage customer community." },
 ];
 
 export default function MarketingHome() {
@@ -270,12 +271,12 @@ export default function MarketingHome() {
               <h2 id="clients-heading" className={cn(H2, "mt-5 text-[clamp(1.9rem,4vw,3.1rem)]")}>Trusted by Growing <span className="text-[#C2410C]">Learning Businesses</span></h2>
               <p className="mx-auto mt-4 max-w-2xl text-base leading-relaxed text-[#57534E] sm:text-lg">We are proud to partner with innovative education brands to build better learning experiences.</p>
             </Reveal>
-            <ul className="mt-10 grid gap-6 sm:grid-cols-2 lg:grid-cols-4">
+            <ul className="mt-10 flex flex-wrap justify-center gap-6">
               {CLIENTS.map((client, i) => {
                 const ac = ACCENT;
                 const pillBase = "inline-flex min-h-11 items-center gap-2 rounded-full px-6 text-sm font-bold transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#C2410C]";
                 return (
-                  <Reveal as="li" key={client.name} delay={i * 90} className="group relative flex flex-col items-center overflow-hidden rounded-3xl border border-[#F1E4D8] bg-white px-7 pb-8 pt-9 text-center shadow-[0_24px_60px_-38px_rgba(41,37,36,.35)] transition-all duration-300 hover:-translate-y-1 hover:shadow-[0_30px_70px_-36px_rgba(41,37,36,.45)]">
+                  <Reveal as="li" key={client.name} delay={i * 90} className="group relative flex w-full flex-col items-center overflow-hidden rounded-3xl border border-[#F1E4D8] sm:w-[calc(50%-12px)] lg:w-[calc(33.333%-16px)] bg-white px-7 pb-8 pt-9 text-center shadow-[0_24px_60px_-38px_rgba(41,37,36,.35)] transition-all duration-300 hover:-translate-y-1 hover:shadow-[0_30px_70px_-36px_rgba(41,37,36,.45)]">
                     <span aria-hidden="true" className={cn("absolute -start-10 -top-12 h-32 w-44 -rotate-12 rounded-[60%]", ac.blob)} />
                     <span className={cn("relative flex h-40 items-center justify-center bg-white p-2 shadow-[0_16px_36px_-16px_rgba(41,37,36,.4)] ring-4 transition-transform duration-300 group-hover:scale-105", client.wide ? "w-full max-w-[224px] rounded-3xl" : "w-40 rounded-full", ac.ring)}>
                       <img src={client.logo} alt={`${client.name} logo`} width={client.width} height={144} loading="lazy" decoding="async" className={cn("max-h-36 w-auto max-w-full", client.round && "rounded-full")} />
