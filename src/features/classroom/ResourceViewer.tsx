@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { useParams, useSearchParams } from "react-router-dom";
 import * as pdfjsLib from "pdfjs-dist";
 import pdfjsWorker from "pdfjs-dist/build/pdf.worker.min.mjs?url";
-import { ArrowUpRight, ChevronLeft, ChevronRight, Circle as CircleIcon, Eye, EyeOff, Highlighter, Loader2, Maximize, Minimize, Minus, MousePointer2, Pencil, Square, Trash2, Undo2, ZoomIn, ZoomOut } from "lucide-react";
+import { ArrowUpRight, ChevronLeft, ChevronRight, Circle as CircleIcon, Eye, EyeOff, Highlighter, Loader2, Maximize, Minus, MousePointer2, Pencil, Square, Trash2, Undo2, ZoomIn, ZoomOut } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { fetchResourceForViewer } from "@/api/resources";
 import { userMessage } from "@/lib/api";
@@ -10,6 +10,7 @@ import { cn } from "@/lib/utils";
 import { useSession } from "@/state/session";
 import { drawCursor, drawStroke, isFreehand, type Stroke, type ToolId } from "./drawing";
 import { EraserIcon } from "./EraserIcon";
+import { paintSurround } from "./surround";
 
 /**
  * In-platform viewer for a file picked from Content & Resources during a class: it opens in its own
@@ -74,12 +75,6 @@ export default function ResourceViewer() {
   const [eraserSize, setEraserSize] = useState(30);
   const [strokes, setStrokes] = useState<Record<number, Stroke[]>>({});
   const [toolsHidden, setToolsHidden] = useState(false);
-  // Slides fill the tab's width (no bars at the sides) unless the teacher asks for the whole page.
-  const [fill, setFill] = useState(() => localStorage.getItem("viewer.fill") !== "0");
-  const toggleFill = () => {
-    localStorage.setItem("viewer.fill", fill ? "0" : "1");
-    setFill(!fill);
-  };
   // Shown briefly, then gone, so nothing sits over the file while it is being presented.
   const [hint, setHint] = useState(true);
   useEffect(() => {
@@ -87,34 +82,25 @@ export default function ResourceViewer() {
     return () => window.clearTimeout(t);
   }, []);
 
-  // Full screen gives the file the whole display: no browser bars around it.
-  const [fullScreen, setFullScreen] = useState(false);
-  useEffect(() => {
-    const onChange = () => setFullScreen(!!document.fullscreenElement);
-    document.addEventListener("fullscreenchange", onChange);
-    return () => document.removeEventListener("fullscreenchange", onChange);
-  }, []);
-  const toggleFullScreen = () => {
-    if (document.fullscreenElement) minimised.current = true;
-    const done = document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen?.();
-    void done?.catch(() => undefined);
-  };
-  // Full screen is the default, but a browser only allows it from a click: the first click on the file
-  // does it. Switching tabs drops full screen (Present now does that), so it is offered again on return,
-  // unless the teacher minimised.
-  const minimised = useRef(false);
+  // The file is always meant to be full screen. A browser only allows that from a click, so whenever
+  // the tab is not full screen (first open, Esc, or after Present now switches tabs) the next click does it.
   const [offerFullScreen, setOfferFullScreen] = useState(() => !!document.fullscreenEnabled);
   useEffect(() => {
-    const onShow = () => {
-      if (document.visibilityState === "visible" && !document.fullscreenElement && !minimised.current) setOfferFullScreen(!!document.fullscreenEnabled);
+    const offer = () => {
+      if (document.visibilityState === "visible") setOfferFullScreen(!!document.fullscreenEnabled && !document.fullscreenElement);
     };
-    document.addEventListener("visibilitychange", onShow);
-    return () => document.removeEventListener("visibilitychange", onShow);
+    document.addEventListener("fullscreenchange", offer);
+    document.addEventListener("visibilitychange", offer);
+    return () => {
+      document.removeEventListener("fullscreenchange", offer);
+      document.removeEventListener("visibilitychange", offer);
+    };
   }, []);
   const startFullScreen = () => {
     setOfferFullScreen(false);
     void document.documentElement.requestFullscreen?.().catch(() => undefined);
   };
+  const surround = useRef<HTMLCanvasElement>(null);
 
   useEffect(() => {
     document.title = `${title} · Meet to Manage`;
@@ -188,6 +174,8 @@ export default function ResourceViewer() {
       {/* The file gets the whole tab, on pure black: students' screens trim a black surround and
           enlarge what is left (native/shareFit), which a title bar or a grey surround prevented. */}
       <div className="relative flex min-h-0 flex-1 flex-col">
+      {/* The page's own background, carried into whatever space the page leaves. */}
+      <canvas ref={surround} aria-hidden className="pointer-events-none absolute inset-0 h-full w-full" />
       {/* No scrollbar: it would be a bar beside the file, and toggling it would resize the page. */}
       <main className="relative min-h-0 flex-1 overflow-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
         {loading && (
@@ -205,7 +193,7 @@ export default function ResourceViewer() {
             onSlideCount={setSlideCount}
             page={page}
             zoom={zoom}
-            fill={fill}
+            surround={surround}
             objectUrl={objectUrl}
             title={title}
             strokes={pageStrokes}
@@ -217,7 +205,7 @@ export default function ResourceViewer() {
           />
         )}
       </main>
-      {offerFullScreen && !fullScreen && !loading && !error && kind !== "video" && kind !== "audio" && (
+      {offerFullScreen && !loading && !error && kind !== "video" && kind !== "audio" && (
         <button type="button" autoFocus onClick={startFullScreen} className="absolute inset-0 z-[5] flex cursor-pointer items-end justify-center pb-10 focus:outline-none">
           <span className="flex items-center gap-2 rounded-full bg-neutral-950/90 px-4 py-2 text-sm font-medium text-white shadow-2xl ring-1 ring-white/20">
             <Maximize className="h-4 w-4" /> Click anywhere for full screen
@@ -235,12 +223,7 @@ export default function ResourceViewer() {
           className="absolute right-3 top-1/2 z-10 flex max-h-[calc(100%-1.5rem)] w-[5.5rem] -translate-y-1/2 flex-col items-center gap-2 overflow-y-auto rounded-2xl bg-neutral-950/95 p-2 shadow-2xl ring-1 ring-white/15"
           aria-label="Tools"
         >
-          <div className="grid w-full grid-cols-2 justify-items-center gap-1">
-            <Button size="sm" variant="ghost" className={chip} onClick={() => setToolsHidden(true)} aria-label="Hide tools" title="Hide the tools for a clean shared view"><EyeOff className="h-4 w-4" /></Button>
-            <Button size="sm" variant="ghost" className={chip} onClick={toggleFullScreen} aria-label={fullScreen ? "Exit full screen" : "Full screen"} title={fullScreen ? "Leave full screen (Esc)" : "Fill the whole screen"}>
-              {fullScreen ? <Minimize className="h-4 w-4" /> : <Maximize className="h-4 w-4" />}
-            </Button>
-          </div>
+          <Button size="sm" variant="ghost" className={chip} onClick={() => setToolsHidden(true)} aria-label="Hide tools" title="Hide the tools for a clean shared view"><EyeOff className="h-4 w-4" /></Button>
 
           {((kind === "pdf" && pdf) || (kind === "pptx" && slideCount > 0)) && (
             <div className="grid w-full grid-cols-2 justify-items-center gap-1 border-t border-white/10 pt-2">
@@ -254,11 +237,6 @@ export default function ResourceViewer() {
               <Button size="sm" variant="ghost" className={chip} onClick={() => setZoom((z) => Math.max(0.5, +(z - 0.25).toFixed(2)))} aria-label="Zoom out"><ZoomOut className="h-4 w-4" /></Button>
               <Button size="sm" variant="ghost" className={chip} onClick={() => setZoom((z) => Math.min(3, +(z + 0.25).toFixed(2)))} aria-label="Zoom in"><ZoomIn className="h-4 w-4" /></Button>
               <span className="col-span-2 text-xs tabular-nums">{Math.round(zoom * 100)}%</span>
-              {(kind === "pdf" || kind === "pptx") && (
-                <Button size="sm" variant="ghost" className="col-span-2 h-7 w-full px-1 text-[11px]" onClick={toggleFill} title={fill ? "Show the whole page, with bars at the sides" : "Fill the width; scroll to see the top and bottom edges"}>
-                  {fill ? "Whole page" : "Fill width"}
-                </Button>
-              )}
             </div>
           )}
 
@@ -300,18 +278,9 @@ export default function ResourceViewer() {
   );
 }
 
-/**
- * How much to scale a page to show it. With `fill`, a page only a little taller than the tab at full
- * width (a slide in a wide window) takes the full width; anything taller is shown whole.
- */
-function fitScale(width: number, height: number, area: { w: number; h: number }, fill: boolean) {
-  const across = area.w / width;
-  return fill && height * across <= area.h * 1.3 ? across : Math.min(across, area.h / height);
-}
-
 /** The file itself plus the transparent drawing canvas laid exactly over it. */
-function Stage({ kind, pdf, pptx, onSlideCount, page, zoom, fill, objectUrl, title, strokes, drawOn, tool, color, width, onStroke }: {
-  kind: Kind; pdf: pdfjsLib.PDFDocumentProxy | null; pptx: ArrayBuffer | null; onSlideCount: (n: number) => void; page: number; zoom: number; fill: boolean; objectUrl: string | null; title: string;
+function Stage({ kind, pdf, pptx, onSlideCount, page, zoom, surround, objectUrl, title, strokes, drawOn, tool, color, width, onStroke }: {
+  kind: Kind; pdf: pdfjsLib.PDFDocumentProxy | null; pptx: ArrayBuffer | null; onSlideCount: (n: number) => void; page: number; zoom: number; surround: React.RefObject<HTMLCanvasElement | null>; objectUrl: string | null; title: string;
   strokes: Stroke[]; drawOn: boolean; tool: Tool; color: string; width: number; onStroke: (s: Stroke) => void;
 }) {
   const hostRef = useRef<HTMLDivElement>(null);
@@ -341,7 +310,7 @@ function Stage({ kind, pdf, pptx, onSlideCount, page, zoom, fill, objectUrl, tit
     (async () => {
       const pg = await pdf.getPage(page);
       const base = pg.getViewport({ scale: 1 });
-      const fit = fitScale(base.width, base.height, { w: area.w, h: area.h }, fill);
+      const fit = Math.min(area.w / base.width, area.h / base.height);
       const cssScale = Math.max(0.1, fit) * zoom;
       const dpr = Math.min(2, window.devicePixelRatio || 1);
       const vp = pg.getViewport({ scale: cssScale * dpr });
@@ -367,19 +336,37 @@ function Stage({ kind, pdf, pptx, onSlideCount, page, zoom, fill, objectUrl, tit
       cancelled = true;
       task?.cancel();
     };
-  }, [kind, pdf, page, zoom, fill, area.w, area.h]);
+  }, [kind, pdf, page, zoom, area.w, area.h]);
 
-  // A page filling the width is a little taller than the tab: start centred, trimming both edges evenly.
+  // Carry the page's edges into the empty space around it, so the whole tab is the slide.
   useEffect(() => {
+    const back = surround.current;
     const scroller = hostRef.current?.closest("main");
-    if (!scroller || !fill || !box.h) return;
-    scroller.scrollTop = (scroller.scrollHeight - scroller.clientHeight) / 2;
-  }, [fill, box.h, page]);
+    if (!back || !scroller) return;
+    const paint = () => {
+      const file = hostRef.current?.querySelector<HTMLCanvasElement | HTMLImageElement>(":scope > canvas:first-child, :scope > img");
+      back.width = back.clientWidth;
+      back.height = back.clientHeight;
+      const ctx = back.getContext("2d");
+      if (!ctx || !box.w || !file || (kind !== "pdf" && kind !== "image")) return;
+      const outer = back.getBoundingClientRect();
+      const inner = hostRef.current!.getBoundingClientRect();
+      const w = file instanceof HTMLImageElement ? file.naturalWidth : file.width;
+      const h = file instanceof HTMLImageElement ? file.naturalHeight : file.height;
+      paintSurround(ctx, file, { x: 0, y: 0, w, h }, { x: inner.left - outer.left, y: inner.top - outer.top, w: inner.width, h: inner.height }, back.width, back.height);
+    };
+    const frame = window.requestAnimationFrame(paint);
+    scroller.addEventListener("scroll", paint);
+    return () => {
+      window.cancelAnimationFrame(frame);
+      scroller.removeEventListener("scroll", paint);
+    };
+  }, [surround, kind, box, area.w, area.h]);
 
   // PowerPoint the server could not convert: parsed in the browser (pptx-preview), one 16:9 slide at a time.
   const pptxHost = useRef<HTMLDivElement>(null);
   const previewer = useRef<{ renderSingleSlide: (i: number) => void; slideCount: number } | null>(null);
-  const pptxW = Math.max(0, Math.floor(16 * fitScale(16, 9, area, fill) * zoom));
+  const pptxW = Math.max(0, Math.floor(Math.min(area.w, (area.h * 16) / 9) * zoom));
   const pageNow = useRef(page);
   pageNow.current = page;
   const pptxH = Math.floor((pptxW * 9) / 16);

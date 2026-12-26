@@ -49,6 +49,7 @@ import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover
 import type { JitsiTrack } from "./libJitsi";
 import { REACTIONS, isTeacherLike, type ConnectionQuality, type NativeJitsiApi, type NativeParticipant, type NativeState } from "./NativeJitsiApi";
 import { bestGrid, galleryPage, prioritiseSpeakers, type CallLayout } from "./stageLayout";
+import { paintSurround } from "../surround";
 import { findContentBox, sameBox, zoomStyle, type ContentBox } from "./shareFit";
 
 const AVATAR_COLORS = ["#F26B1D", "#2F80ED", "#27AE60", "#9B51E0", "#EB5757", "#00A3A3", "#D97706", "#DB2777"];
@@ -265,6 +266,30 @@ function ShareVideo({ track }: { track: JitsiTrack }) {
     return () => track.detach(video);
   }, [track, video]);
   const zoom = box && !whole && video?.videoWidth && frame.width ? zoomStyle(box, video.videoWidth, video.videoHeight, frame.width, frame.height) : null;
+  // Space left around the picture (the viewer's screen is a different shape from the presenter's) is
+  // filled by carrying its edges outwards, so the presentation covers the whole stage.
+  const surround = useRef<HTMLCanvasElement>(null);
+  useEffect(() => {
+    const canvas = surround.current;
+    if (!canvas || !video || !frame.width || !frame.height) return;
+    const paint = () => {
+      const vw = video.videoWidth;
+      const vh = video.videoHeight;
+      canvas.width = frame.width;
+      canvas.height = frame.height;
+      const ctx = canvas.getContext("2d");
+      if (!ctx || !vw) return;
+      const part = box && !whole ? box : { x: 0, y: 0, w: 1, h: 1 };
+      const from = { x: part.x * vw, y: part.y * vh, w: part.w * vw, h: part.h * vh };
+      const scale = Math.min(frame.width / from.w, frame.height / from.h);
+      const w = from.w * scale;
+      const h = from.h * scale;
+      paintSurround(ctx, video, from, { x: (frame.width - w) / 2, y: (frame.height - h) / 2, w, h }, frame.width, frame.height);
+    };
+    paint();
+    const timer = window.setInterval(paint, 500);
+    return () => window.clearInterval(timer);
+  }, [video, box, whole, frame.width, frame.height]);
   const fullscreen = () => {
     const el = video?.parentElement;
     if (!el) return;
@@ -275,6 +300,7 @@ function ShareVideo({ track }: { track: JitsiTrack }) {
   return (
     <div ref={frameRef} className="absolute inset-0 overflow-hidden bg-black" onDoubleClick={fullscreen}>
       <video ref={setVideo} autoPlay playsInline muted data-share="" className={cn("absolute max-w-none object-contain", !zoom && "inset-0 h-full w-full")} style={zoom ?? undefined} />
+      <canvas ref={surround} aria-hidden className="pointer-events-none absolute inset-0 h-full w-full" />
       <div className="absolute right-12 top-2 z-10 flex gap-1.5">
         {box && (
           <button type="button" onClick={() => setWhole((w) => !w)} className={cn(chip, "gap-1.5 px-3")}>
