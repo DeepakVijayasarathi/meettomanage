@@ -36,7 +36,7 @@ export type SidePanel = "participants" | "chat" | "quiz" | "leaderboard";
 interface ToolbarProps {
   mode: "teacher" | "student";
   title: string;
-  elapsed: string;
+  elapsed: string | null;
   micOn: boolean;
   camOn: boolean;
   screenSharing: boolean;
@@ -157,10 +157,14 @@ export default function Toolbar(props: ToolbarProps) {
   return (
     <TooltipProvider delayDuration={200}>
       <div className="grid h-20 shrink-0 grid-cols-[1fr_auto_1fr] items-center gap-2 px-3 sm:px-5">
-        {/* Left: elapsed time and class title, like Meet's "10:42 AM | abc-defg-hij" */}
+        {/* Left: elapsed time appears once the scheduled class time has started. */}
         <div className="hidden min-w-0 items-center gap-3 text-call-ink md:flex">
-          <span className="text-base font-medium tabular-nums">{elapsed}</span>
-          <span className="h-4 w-px bg-call-ink/30" />
+          {elapsed !== null && (
+            <>
+              <span className="text-base font-medium tabular-nums">{elapsed}</span>
+              <span className="h-4 w-px bg-call-ink/30" />
+            </>
+          )}
           <span className="truncate text-base font-medium">{title}</span>
           {recording && (
             <span className="flex shrink-0 items-center gap-1.5 rounded-full bg-call-danger/15 px-2.5 py-1 text-xs font-semibold text-call-danger">

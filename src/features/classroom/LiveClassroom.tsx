@@ -20,6 +20,7 @@ import { postEngagement } from "@/api/engagement";
 import { primeAudioUnlock } from "@/lib/sounds";
 import { isLikelyInAppBrowser } from "@/lib/jitsi";
 import { useToast } from "@/hooks/use-toast";
+import { scheduledElapsedSeconds } from "./classTimer";
 
 type StageView = "video" | "whiteboard";
 
@@ -139,7 +140,7 @@ function MockLiveClassroom({ mode }: { mode: "teacher" | "student" }) {
     session ? buildInitialMessages(session, participants.filter((p) => p.role === "student")) : []
   );
 
-  const [elapsed, setElapsed] = useState(0);
+  const [classClockNow, setClassClockNow] = useState(Date.now());
   const [stageView, setStageView] = useState<StageView>("video");
   // Meet opens with the room full-width; panels slide in only when asked for.
   const [panel, setPanel] = useState<SidePanel | null>(null);
@@ -160,7 +161,7 @@ function MockLiveClassroom({ mode }: { mode: "teacher" | "student" }) {
   const [chatPreset, setChatPreset] = useState<string | null>(null);
 
   useEffect(() => {
-    const timer = setInterval(() => setElapsed((s) => s + 1), 1000);
+    const timer = setInterval(() => setClassClockNow(Date.now()), 1000);
     return () => clearInterval(timer);
   }, []);
 
@@ -222,6 +223,7 @@ function MockLiveClassroom({ mode }: { mode: "teacher" | "student" }) {
 
   const canDrawBoard = mode === "teacher" || Boolean(selfId && boardAccess[selfId]);
   const selfName = self?.name ?? (mode === "teacher" ? "Teacher" : "Student");
+  const elapsedSeconds = scheduledElapsedSeconds(`${session.date}T${session.startTime}:00`, classClockNow);
   const leave = () => navigate(mode === "teacher" ? "/teacher" : "/parent");
 
   function celebrate(message?: string) {
@@ -423,7 +425,7 @@ function MockLiveClassroom({ mode }: { mode: "teacher" | "student" }) {
       <Toolbar
         mode={mode}
         title={session.title}
-        elapsed={formatElapsed(elapsed)}
+        elapsed={elapsedSeconds === null ? null : formatElapsed(elapsedSeconds)}
         micOn={self?.micOn ?? true}
         camOn={self?.camOn ?? true}
         screenSharing={screenSharing}
