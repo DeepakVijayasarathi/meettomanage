@@ -322,6 +322,7 @@ export async function createGuestLink(sessionId: string, childId?: string): Prom
 }
 
 export interface ApiGuestJoin {
+  scheduledStartAtUtc: string;
   sessionId: string;
   /** Set only when the link was bound to a student whose enrollment was still active at open time. */
   childId: string | null;
