@@ -178,7 +178,7 @@ export default function CallPreview() {
 
   return (
     <div className="h-dvh w-screen bg-call-bg">
-      {api && <NativeStage api={api} mode={role} canShareScreen title="Phonics-A1 · Session 19" inClass={{ total: Number(q.get("n") ?? 6), people: [{ name: "Karan Mehta", role: "teacher" as const }, { name: "Diya Sharma", role: "student" as const }, { name: "Kabir Singh", role: "student" as const }].slice(0, Number(q.get("n") ?? 6)) }} onLeave={() => window.alert("Leave dialog (handled by JitsiLive)")} />}
+      {api && <NativeStage api={api} mode={role} title="Phonics-A1 · Session 19" inClass={{ total: Number(q.get("n") ?? 6), people: [{ name: "Karan Mehta", role: "teacher" as const }, { name: "Diya Sharma", role: "student" as const }, { name: "Kabir Singh", role: "student" as const }].slice(0, Number(q.get("n") ?? 6)) }} onLeave={() => window.alert("Leave dialog (handled by JitsiLive)")} />}
     </div>
   );
 }

@@ -548,8 +548,11 @@ function QualityBadge({ quality, self }: { quality: ConnectionQuality; self: boo
   );
 }
 
-/** Phones can't share their screen from a browser; don't offer a button that can only fail. */
-const canPresent = typeof navigator !== "undefined" && typeof navigator.mediaDevices?.getDisplayMedia === "function";
+/**
+ * Android browsers (phone and tablet) and iPadOS before 27 have no screen capture at all. The button
+ * stays on every device anyway, so a teacher on a tablet isn't left looking for it: there it explains.
+ */
+const canCaptureScreen = () => typeof navigator.mediaDevices?.getDisplayMedia === "function";
 
 function ControlButton({ label, shortcut, state = "default", onClick, disabled, children, badge }: {
   label: string; shortcut?: string; state?: "default" | "off" | "on"; onClick: () => void; disabled?: boolean; children: ReactNode; badge?: number;
@@ -597,7 +600,6 @@ interface Toast { id: number; text: string; icon: "join" | "hand" | "leave" }
 export interface NativeStageProps {
   api: NativeJitsiApi;
   mode: "teacher" | "student";
-  canShareScreen: boolean;
   /** Opens JitsiLive's own leave/end-class dialog. */
   onLeave: () => void;
   hideLeave?: boolean;
@@ -616,13 +618,14 @@ export interface NativeStageProps {
 }
 
 /** Meet-style call view for the native engine: layouts, people, chat, waiting room and controls. */
-export default function NativeStage({ api, mode, canShareScreen, onLeave, hideLeave, title, inClass, onPanelChange, onPhaseChange, mini, onMiniWindow }: NativeStageProps) {
+export default function NativeStage({ api, mode, onLeave, hideLeave, title, inClass, onPanelChange, onPhaseChange, mini, onMiniWindow }: NativeStageProps) {
   const s = useNativeState(api);
   const clock = useClock();
   const [panel, setPanel] = useState<"chat" | "people" | null>(null);
   useEffect(() => { if (!mini) onPhaseChange?.(s.phase); }, [mini, s.phase, onPhaseChange]);
   const [prefs, setPrefsState] = useState(readPrefs);
   const [layoutOpen, setLayoutOpen] = useState(false);
+  const [noShareOpen, setNoShareOpen] = useState(false);
   const [shortcutsOpen, setShortcutsOpen] = useState(false);
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [audioBlocked, setAudioBlocked] = useState(false);
@@ -1154,11 +1157,9 @@ export default function NativeStage({ api, mode, canShareScreen, onLeave, hideLe
                 <Hand className="h-5 w-5" />
               </ControlButton>
             )}
-            {canShareScreen && canPresent && (
-              <ControlButton label={local?.desktopTrack ? "Stop presenting" : "Present now"} state={local?.desktopTrack ? "on" : "default"} onClick={() => api.executeCommand("toggleShareScreen")} disabled={!joined}>
-                <MonitorUp className="h-5 w-5" />
-              </ControlButton>
-            )}
+            <ControlButton label={local?.desktopTrack ? "Stop presenting" : "Present now"} state={local?.desktopTrack ? "on" : "default"} onClick={() => (canCaptureScreen() ? api.executeCommand("toggleShareScreen") : setNoShareOpen(true))} disabled={!joined}>
+              <MonitorUp className="h-5 w-5" />
+            </ControlButton>
             {!mini && (<>
             <Popover>
               <Tooltip>
@@ -1243,6 +1244,18 @@ export default function NativeStage({ api, mode, canShareScreen, onLeave, hideLe
             </ControlButton>
           </div>
         </div>
+
+        <Dialog open={noShareOpen} onOpenChange={setNoShareOpen}>
+          <DialogContent className="max-w-sm">
+            <DialogHeader>
+              <DialogTitle>This device can't share its screen</DialogTitle>
+              <DialogDescription>
+                Its browser doesn't allow screen sharing. Join from a laptop or desktop computer to present, or use an iPad on iPadOS 27 or later with Safari.
+                {mode === "teacher" && " On this device you can still teach with Slides and the Board, which students see live."}
+              </DialogDescription>
+            </DialogHeader>
+          </DialogContent>
+        </Dialog>
 
         <Dialog open={layoutOpen} onOpenChange={setLayoutOpen}>
           <DialogContent className="max-w-sm">

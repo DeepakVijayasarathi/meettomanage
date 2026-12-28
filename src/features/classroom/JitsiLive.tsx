@@ -468,8 +468,8 @@ export default function JitsiLive({
     return () => clearInterval(t);
   }, [waitingForTeacher]);
   const waitedMinutes = waitingSince ? Math.floor((Date.now() - waitingSince) / 60_000) : 0;
-  // Phone/tablet browsers can't share a screen (no getDisplayMedia, or a touch-first device
-  // where it isn't offered); screen-share prompts are pointless clutter there.
+  // Gates only the "share your screen" banners: they describe the desktop picker ("This Tab") and
+  // are clutter on a phone or tablet. The share button itself shows everywhere (NativeStage).
   const [canShareScreen] = useState(
     () =>
       typeof navigator !== "undefined" &&
@@ -3289,7 +3289,6 @@ export default function JitsiLive({
                   <NativeStage
                     api={nativeApi}
                     mode={mode}
-                    canShareScreen={canShareScreen}
                     onLeave={() => {
                       // The confirm dialog lives in the page, not the mini window: bring the page forward.
                       if (mini) {
