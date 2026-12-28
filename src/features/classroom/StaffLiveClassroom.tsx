@@ -71,11 +71,7 @@ export default function StaffLiveClassroom() {
       mode="student"
       roleLabel="Monitor"
       displayName={userName}
-      joinOverride={{
-        domain: join.domain,
-        token: join.token,
-        scheduledStartAtUtc: join.scheduledStartAtUtc,
-      }}
+      joinOverride={{ domain: join.domain, token: join.token }}
       onLeave={leave}
     />
   );

@@ -76,6 +76,10 @@ interface InteractivePanelProps {
    *  slide change, the board, or board access for this student). The host keeps the panel
    *  closed by default, Meet/Zoom-style, and opens it on this. */
   onTeacherActivity?: (what: "quiz" | "slides" | "board") => void;
+  /** This person is inside the call, not still on the join screen or in the waiting room. */
+  inCall?: boolean;
+  /** Seconds the class timer has run, from the server. */
+  onClassTimer?: (elapsedSeconds: number) => void;
 }
 
 // Board ops replayed right after (re)connecting are history, not something happening now.
@@ -87,7 +91,7 @@ const BOARD_REPLAY_GRACE_MS = 5000;
  * board access — all synced through the classroom SignalR hub. If the hub is
  * unreachable everything still renders locally (the call itself is unaffected).
  */
-export default function InteractivePanel({ sessionId, mode, displayName, hubToken, onCelebrate, onLeaderboard, onReady, onAnnotation, onBoardMaximizedChange, onPinChanged, onMuteAllRequested, onReloadRequested, onStaffJoining, onParticipantArriving, onTeacherActivity }: InteractivePanelProps) {
+export default function InteractivePanel({ sessionId, mode, displayName, hubToken, onCelebrate, onLeaderboard, onReady, onAnnotation, onBoardMaximizedChange, onPinChanged, onMuteAllRequested, onReloadRequested, onStaffJoining, onParticipantArriving, onTeacherActivity, inCall, onClassTimer }: InteractivePanelProps) {
   const [tab, setTab] = useState<PanelTab>("board");
   const { toast } = useToast();
   const onTeacherActivityRef = useRef(onTeacherActivity);
@@ -151,6 +155,10 @@ export default function InteractivePanel({ sessionId, mode, displayName, hubToke
   const slideMarks = slideMarksRef.current;
 
   useEffect(() => {
+    if (mode === "student" && inCall && hubState === "connected") hubRef.current?.studentEntered();
+  }, [mode, inCall, hubState]);
+
+  useEffect(() => {
     const client = new ClassroomHubClient(sessionId, hubToken);
     hubRef.current = client;
     let disposed = false;
@@ -158,6 +166,7 @@ export default function InteractivePanel({ sessionId, mode, displayName, hubToke
     client
       .connect(displayName, {
         roster: (participants) => setRoster(participants),
+        classTimer: (seconds) => onClassTimer?.(seconds),
         board: (opJson) => {
           try {
             const op = JSON.parse(opJson) as BoardOp | SlideMarkOp;

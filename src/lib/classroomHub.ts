@@ -21,6 +21,9 @@ export interface HubLeaderboardEntry {
 }
 
 export interface ClassroomHubEvents {
+  /** How long the class timer has run, counted from the first student's join (negative until
+   *  the scheduled start). Not sent while no student has joined. */
+  classTimer?: (elapsedSeconds: number) => void;
   roster: (participants: HubParticipant[]) => void;
   board: (opJson: string) => void;
   annotation: (opJson: string) => void;
@@ -129,6 +132,7 @@ export class ClassroomHubClient {
       .build();
 
     if (handlers.roster) connection.on("Roster", handlers.roster);
+    if (handlers.classTimer) connection.on("ClassTimer", handlers.classTimer);
     if (handlers.board) connection.on("Board", handlers.board);
     if (handlers.annotation) connection.on("Annotation", handlers.annotation);
     if (handlers.slide) connection.on("Slide", handlers.slide);
@@ -209,6 +213,11 @@ export class ClassroomHubClient {
   private send(method: string, ...args: unknown[]): void {
     if (!this.connected) return;
     this.connection!.invoke(method, this.sessionId, ...args).catch(() => undefined);
+  }
+
+  /** A student is inside the call: starts the class timer if they are the first. */
+  studentEntered(): void {
+    this.send("StudentEntered");
   }
 
   sendBoard(opJson: string): void {

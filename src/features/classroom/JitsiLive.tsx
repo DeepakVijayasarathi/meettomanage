@@ -158,7 +158,7 @@ export default function JitsiLive({
   /** Skips the /jitsi-join session lookup and joins with this domain/token directly --
    *  for rooms with no backing ClassSession (e.g. a member's personal meeting room),
    *  where GetJitsiJoinAsync's session-participant/join-window checks don't apply. */
-  joinOverride?: { domain: string; token?: string | null; scheduledStartAtUtc?: string };
+  joinOverride?: { domain: string; token?: string | null };
   /** Shows an in-call "Invite" button that copies this link — a shareable short link
    *  (PersonalMeetingRoom.tsx fetches it via getMyMeetingRoomShortLink) with no personal
    *  name baked in, so anyone who opens it is asked their own name rather than joining
@@ -683,7 +683,8 @@ export default function JitsiLive({
   // False while Jitsi's own lobby screen is up: the iframe is loaded but this client has not been
   // let into the conference yet (videoConferenceJoined fires only on admission).
   const [inConference, setInConference] = useState(false);
-  const [scheduledStartAtUtc, setScheduledStartAtUtc] = useState<string | null>(joinOverride?.scheduledStartAtUtc ?? null);
+  // When the class timer started, on this device's clock; null until a student has joined.
+  const [classTimerStartAtUtc, setClassTimerStartAtUtc] = useState<string | null>(null);
   // A student/parent whose class the teacher just ended (kicked out of the room).
   const [classOver, setClassOver] = useState(false);
   const [recording, setRecording] = useState(false);
@@ -933,12 +934,12 @@ export default function JitsiLive({
   const hasClassSession = interactive && !isPersonalRoom;
   const [classClockNow, setClassClockNow] = useState(Date.now());
   useEffect(() => {
-    if (!hasClassSession || !scheduledStartAtUtc) return;
+    if (!hasClassSession || !classTimerStartAtUtc) return;
     setClassClockNow(Date.now());
     const timer = window.setInterval(() => setClassClockNow(Date.now()), 1000);
     return () => window.clearInterval(timer);
-  }, [hasClassSession, scheduledStartAtUtc]);
-  const classElapsedSeconds = scheduledElapsedSeconds(scheduledStartAtUtc, classClockNow);
+  }, [hasClassSession, classTimerStartAtUtc]);
+  const classElapsedSeconds = scheduledElapsedSeconds(classTimerStartAtUtc, classClockNow);
   // Who's already in, for the "Ready to join?" screen. Refreshed while it's up; guests and the
   // personal room have no class to ask about, and a failed lookup just leaves the list out.
   const [inClass, setInClass] = useState<ApiInClass | null>(null);
@@ -1429,7 +1430,6 @@ export default function JitsiLive({
           joinRoom = join.room;
           joinDomain = join.domain;
           joinToken = join.token ?? undefined;
-          setScheduledStartAtUtc(join.scheduledStartAtUtc);
           staffNamesRef.current = new Set((join.staffNames ?? []).map((n) => n.trim().toLowerCase()));
           // See effectiveSessionIdRef's own doc comment: this class may have been edited
           // since whatever gave this component its `sessionId` prop was fetched — join.sessionId
@@ -3623,6 +3623,12 @@ export default function JitsiLive({
                 mode={mode}
                 displayName={userName}
                 hubToken={hubToken}
+                inCall={inConference}
+                // The server sends elapsed seconds, so a tablet with a wrong clock still agrees.
+                onClassTimer={(seconds) => {
+                  setClassClockNow(Date.now());
+                  setClassTimerStartAtUtc(new Date(Date.now() - seconds * 1000).toISOString());
+                }}
                 onCelebrate={celebrate}
                 onLeaderboard={setLeaderboard}
                 onReady={({ celebrateAll, raiseHand, sendAnnotation, setPinned, muteAll }) => {

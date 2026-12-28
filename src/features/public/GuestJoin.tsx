@@ -74,7 +74,7 @@ export default function GuestJoin() {
         sessionId={join.sessionId}
         startUnmuted={join.isDemoGuest}
         displayName={join.skipPrejoin ? join.displayName : typedName.trim() || "Guest"}
-        joinOverride={{ domain: join.domain, token: join.token, scheduledStartAtUtc: join.scheduledStartAtUtc }}
+        joinOverride={{ domain: join.domain, token: join.token }}
         hubToken={join.hubToken}
         // A guest opens this link fresh (WhatsApp etc.), so there is no page behind it to go back to.
         onLeave={() => setPhase("left")}
