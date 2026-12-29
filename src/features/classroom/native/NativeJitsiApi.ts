@@ -131,7 +131,7 @@ export interface NativeReaction {
 }
 
 /** Reactions anyone can send. Anything else is ignored, so a crafted message can't inject text. */
-export const REACTIONS = ["👍", "❤️", "😂", "😮", "👏", "🎉"] as const;
+export const REACTIONS = ["👍", "❤️", "⭐", "🍫", "👏", "🎉"] as const;
 
 /** Messages sent between participants over the bridge's data channel. */
 type CallSignal =
@@ -225,8 +225,11 @@ export function messageTime(ts: unknown): number {
 }
 
 /** Jitsi Meet's own reaction names (its "endpoint-reaction" message), mapped to what we show. */
-const JITSI_REACTIONS: Record<string, string> = { like: "👍", love: "❤️", laugh: "😂", surprised: "😮", clap: "👏", boo: "🙁", silence: "😶" };
-const JITSI_REACTION_FOR: Record<string, string> = Object.fromEntries(Object.entries(JITSI_REACTIONS).map(([k, v]) => [v, k]));
+// Jitsi's smiley reactions (from someone on the older embedded page) show here as a star or a chocolate.
+const JITSI_REACTIONS: Record<string, string> = { like: "👍", love: "❤️", laugh: "⭐", surprised: "🍫", clap: "👏", boo: "🍫", silence: "⭐" };
+// Only the reactions both screens draw the same way are sent in Jitsi's format; a star or chocolate
+// sent as "laugh" would reach the embedded page as a smiley.
+const JITSI_REACTION_FOR: Record<string, string> = { "👍": "like", "❤️": "love", "👏": "clap" };
 /** Jitsi Meet's moderator "lower your hand" message (honoured only from a moderator). */
 const JITSI_LOWER_HAND = "lower-hand-message";
 /** Presence property marking participants on this app's own call screen. */

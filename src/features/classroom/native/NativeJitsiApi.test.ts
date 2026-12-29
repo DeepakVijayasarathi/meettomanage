@@ -460,7 +460,10 @@ describe("NativeJitsiApi", () => {
     conf.remoteSignal("r1", { type: "reaction", emoji: "🎉" }); // not ours
     // From the embedded page: known names only, at most three.
     conf.remoteSignal("r1", { name: "endpoint-reaction", reactions: ["love", "<script>", "boo"], timestamp: 1 });
-    expect(api.getSnapshot().reactions.map((r) => [r.from, r.emoji])).toEqual([["local1", "👏"], ["r1", "🎉"], ["r1", "❤️"], ["r1", "🙁"]]);
+    expect(api.getSnapshot().reactions.map((r) => [r.from, r.emoji])).toEqual([["local1", "👏"], ["r1", "🎉"], ["r1", "❤️"], ["r1", "🍫"]]);
+    // Smileys from the embedded page show as stars and chocolates.
+    conf.remoteSignal("r1", { name: "endpoint-reaction", reactions: ["laugh", "surprised"], timestamp: 2 });
+    expect(api.getSnapshot().reactions.slice(-2).map((r) => r.emoji)).toEqual(["⭐", "🍫"]);
   });
 
   it("reads hands from Jitsi's embedded page, which lowers them by setting 0", async () => {

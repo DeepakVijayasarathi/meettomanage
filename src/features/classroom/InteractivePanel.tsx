@@ -51,6 +51,8 @@ interface InteractivePanelProps {
    *  paint it. This panel owns the hub connection, so it's the only place that can
    *  actually receive "Annotation" broadcasts. */
   onAnnotation?: (opJson: string) => void;
+  /** Student side: the teacher gave or took back the pen (also used on slides and shared screens). */
+  onBoardAccessChange?: (allowed: boolean) => void;
   /** Whiteboard full-screen state, so the host can float the video above the board. */
   onBoardMaximizedChange?: (maximized: boolean) => void;
   /** Fires whenever the teacher's pinned/spotlighted participant changes (or clears), so
@@ -91,7 +93,7 @@ const BOARD_REPLAY_GRACE_MS = 5000;
  * board access — all synced through the classroom SignalR hub. If the hub is
  * unreachable everything still renders locally (the call itself is unaffected).
  */
-export default function InteractivePanel({ sessionId, mode, displayName, hubToken, onCelebrate, onLeaderboard, onReady, onAnnotation, onBoardMaximizedChange, onPinChanged, onMuteAllRequested, onReloadRequested, onStaffJoining, onParticipantArriving, onTeacherActivity, inCall, onClassTimer }: InteractivePanelProps) {
+export default function InteractivePanel({ sessionId, mode, displayName, hubToken, onCelebrate, onLeaderboard, onReady, onAnnotation, onBoardAccessChange, onBoardMaximizedChange, onPinChanged, onMuteAllRequested, onReloadRequested, onStaffJoining, onParticipantArriving, onTeacherActivity, inCall, onClassTimer }: InteractivePanelProps) {
   const [tab, setTab] = useState<PanelTab>("board");
   const { toast } = useToast();
   const onTeacherActivityRef = useRef(onTeacherActivity);
@@ -139,6 +141,11 @@ export default function InteractivePanel({ sessionId, mode, displayName, hubToke
   const [quizTally, setQuizTally] = useState<Record<number, number[]>>({});
   // Students draw only when the teacher grants access; teachers always can.
   const [boardAllowed, setBoardAllowed] = useState(false);
+  const onBoardAccessChangeRef = useRef(onBoardAccessChange);
+  onBoardAccessChangeRef.current = onBoardAccessChange;
+  useEffect(() => onBoardAccessChangeRef.current?.(boardAllowed), [boardAllowed]);
+  const tabRef = useRef(tab);
+  tabRef.current = tab;
   const [grantedIds, setGrantedIds] = useState<Set<string>>(new Set());
   // Brief "Given!" confirmation on the button just clicked — giving a star is otherwise
   // fire-and-forget (postAward never throws; the hub send is a no-op while disconnected),
@@ -208,7 +215,10 @@ export default function InteractivePanel({ sessionId, mode, displayName, hubToke
         celebrate: (message) => onCelebrate(message ?? undefined),
         boardAccess: (allowed) => {
           setBoardAllowed(allowed);
-          if (allowed) followTeacher("board");
+          if (!allowed) return;
+          toast({ title: "You have the pen", description: "You can draw on the board, the slides and the shared screen." });
+          // Someone following the slides stays on them: that is what they were given the pen for.
+          if (tabRef.current !== "slides") followTeacher("board");
         },
         annotation: (opJson) => onAnnotation?.(opJson),
         slide: (pageIndex) => {
@@ -558,6 +568,7 @@ export default function InteractivePanel({ sessionId, mode, displayName, hubToke
             sessionId={sessionId}
             canPresent={mode === "teacher"}
             onSlideChange={(pageIndex) => hubRef.current?.sendSlide(pageIndex)}
+            canDraw={canDraw}
             marks={slideMarks}
             onMarkOp={sendSlideMark}
             onMaximizedChange={onBoardMaximizedChange}
@@ -698,6 +709,7 @@ export default function InteractivePanel({ sessionId, mode, displayName, hubToke
                           : "text-call-ink/50 hover:bg-call-ink/10 hover:text-call-ink"
                       )}
                       onClick={() => toggleBoardAccess(participant)}
+                      title="The pen: lets them draw on the board, the slides and a shared screen"
                     >
                       <PencilRuler className="h-3 w-3" />
                       {grantedIds.has(participant.connectionId) ? "Board on" : "Allow board"}

@@ -63,6 +63,8 @@ interface PresentationViewerProps {
   sessionId: string;
   /** Only the teacher can upload a deck or change slides — students are view-only. */
   canPresent: boolean;
+  /** A student the teacher has given the pen: may draw on the slides, nothing else. */
+  canDraw?: boolean;
   /** Fires once per local Next/Previous click so the panel can broadcast it over the hub. */
   onSlideChange?: (pageIndex: number) => void;
   /** Everyone's view of the marks drawn on slides — owned by InteractivePanel, see slideMarks.ts. */
@@ -80,7 +82,7 @@ interface PresentationViewerProps {
  * instead of anyone re-uploading or re-rendering server-side per click.
  */
 const PresentationViewer = forwardRef<PresentationViewerHandle, PresentationViewerProps>(function PresentationViewer(
-  { sessionId, canPresent, onSlideChange, marks, onMarkOp, onMaximizedChange },
+  { sessionId, canPresent, canDraw = canPresent, onSlideChange, marks, onMarkOp, onMaximizedChange },
   ref
 ) {
   const { toast } = useToast();
@@ -133,6 +135,13 @@ const PresentationViewer = forwardRef<PresentationViewerHandle, PresentationView
   }
   // Re-render the toolbar's Undo/Clear enabled state whenever marks change.
   const marksOnSlide = useSyncExternalStore(marks.subscribe, () => marks.get(pageIndex));
+  // Undo takes back the teacher's last mark, but a student's only their own.
+  const myMarks = useRef(new Set<string>());
+  const undoable = canPresent ? marksOnSlide[marksOnSlide.length - 1] : [...marksOnSlide].reverse().find((s) => myMarks.current.has(s.id));
+  const sendMark = (op: SlideMarkOp) => {
+    if (op.kind === "slideStroke") myMarks.current.add(op.stroke.id);
+    onMarkOp(op);
+  };
 
   const docRef = useRef<pdfjsLib.PDFDocumentProxy | null>(null);
   const stageRef = useRef<HTMLDivElement>(null);
@@ -464,11 +473,11 @@ const PresentationViewer = forwardRef<PresentationViewerHandle, PresentationView
             <SlideAnnotationLayer
               slide={pageIndex}
               store={marks}
-              active={canPresent && drawOn}
+              active={canDraw && drawOn}
               tool={markTool}
               color={markColor}
               width={markWidth}
-              onOp={onMarkOp}
+              onOp={sendMark}
             />
           </div>
         </div>
@@ -478,7 +487,7 @@ const PresentationViewer = forwardRef<PresentationViewerHandle, PresentationView
           </div>
         )}
       </div>
-      {canPresent && drawOn && (
+      {canDraw && drawOn && (
         <div className="flex shrink-0 flex-wrap items-center gap-1.5 border-t border-call-ink/10 px-2 py-1.5">
           <div className="flex flex-wrap items-center gap-0.5 rounded-xl bg-call-ink/5 p-1">
             {MARK_TOOLS.map(({ id, label, icon: Icon }) => (
@@ -536,25 +545,26 @@ const PresentationViewer = forwardRef<PresentationViewerHandle, PresentationView
             className="h-7 w-7 text-call-ink/70 hover:bg-call-ink/10 hover:text-call-ink"
             title="Undo your last mark on this slide"
             aria-label="Undo"
-            disabled={marksOnSlide.length === 0}
+            disabled={!undoable}
             onClick={() => {
-              const last = marksOnSlide[marksOnSlide.length - 1];
-              if (last) onMarkOp({ kind: "slideUndo", slide: pageIndex, strokeId: last.id });
+              if (undoable) onMarkOp({ kind: "slideUndo", slide: pageIndex, strokeId: undoable.id });
             }}
           >
             <Undo2 className="h-3.5 w-3.5" />
           </Button>
-          <Button
-            size="icon"
-            variant="ghost"
-            className="h-7 w-7 text-call-ink/70 hover:bg-call-ink/10 hover:text-call-ink"
-            title="Clear all marks from this slide"
-            aria-label="Clear marks on this slide"
-            disabled={marksOnSlide.length === 0}
-            onClick={() => onMarkOp({ kind: "slideClear", slide: pageIndex })}
-          >
-            <Trash2 className="h-3.5 w-3.5" />
-          </Button>
+          {canPresent && (
+            <Button
+              size="icon"
+              variant="ghost"
+              className="h-7 w-7 text-call-ink/70 hover:bg-call-ink/10 hover:text-call-ink"
+              title="Clear all marks from this slide"
+              aria-label="Clear marks on this slide"
+              disabled={marksOnSlide.length === 0}
+              onClick={() => onMarkOp({ kind: "slideClear", slide: pageIndex })}
+            >
+              <Trash2 className="h-3.5 w-3.5" />
+            </Button>
+          )}
         </div>
       )}
       {/* flex-wrap: in the ~380px side panel, Draw pushed Update deck / Stop presenting off the
@@ -621,6 +631,18 @@ const PresentationViewer = forwardRef<PresentationViewerHandle, PresentationView
             <span className="flex-1 text-center text-xs text-call-ink/40">
               {pageIndex + 1} / {pageCount} — following the teacher
             </span>
+            {canDraw && (
+              <Button
+                size="sm"
+                variant="ghost"
+                aria-pressed={drawOn}
+                className={cn("gap-1.5 text-call-ink/70 hover:bg-call-ink/10 hover:text-call-ink", drawOn && "bg-brand-orange-deep text-white hover:bg-brand-orange-deep")}
+                onClick={() => setDrawOn((d) => !d)}
+              >
+                <Pencil className="h-3.5 w-3.5" />
+                {drawOn ? "Drawing" : "Draw"}
+              </Button>
+            )}
             {renderMaximizeButton()}
           </>
         )}

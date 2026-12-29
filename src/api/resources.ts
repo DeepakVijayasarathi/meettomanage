@@ -44,6 +44,7 @@ export function toFrontendResource(resource: ApiResource): Resource {
     courseId: resource.courseId ?? undefined,
     folderId: resource.folderId ?? undefined,
     batchName: resource.batchName ?? undefined,
+    mimeType: resource.mimeType ?? undefined,
     uploadedOn: resource.createdAtUtc.slice(0, 10),
     downloadable: resource.isDownloadable,
     // Real visibility is per-parent (ResourceAccess grants), not one flag on the
@@ -158,6 +159,30 @@ export async function openResourceInNewTab(id: string, title: string): Promise<v
     tab?.close();
     throw err;
   }
+}
+
+/** Staff: saves a copy of a resource to the computer, under its title. */
+export async function downloadResource(id: string, title: string): Promise<void> {
+  const response = await tenantFileFetch(`/api/resources/${id}/download`);
+  if (!response.ok) throw new ApiError(response.status, await readProblemMessage(response));
+
+  // A class recording filed into Resources by reference is a link, not a file of ours to save.
+  if (response.headers.get("content-type")?.includes("application/json")) {
+    const body = (await response.clone().json().catch(() => null)) as { externalUrl?: string } | null;
+    if (body?.externalUrl && /^https?:\/\//i.test(body.externalUrl)) {
+      window.open(body.externalUrl, "_blank", "noopener");
+      return;
+    }
+  }
+
+  const blob = await response.blob();
+  const url = URL.createObjectURL(blob);
+  const anchor = document.createElement("a");
+  anchor.href = url;
+  anchor.download = fileNameFor(title, blob.type);
+  anchor.click();
+  // Not at once: some browsers start reading the file after the click returns.
+  window.setTimeout(() => URL.revokeObjectURL(url), 60_000);
 }
 
 /** Teacher portal: download a resource the teacher owns. */

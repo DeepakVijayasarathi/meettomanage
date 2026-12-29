@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type PointerEvent as ReactPointerEvent } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type PointerEvent as ReactPointerEvent } from "react";
 import { useNavigate } from "react-router-dom";
 import { AlertTriangle, CheckCircle2, Clock3, DoorOpen, GripHorizontal, GripVertical, Loader2, Maximize2, Mic, MicOff, Minimize2, Pencil, PartyPopper, PhoneOff, PictureInPicture2, Pin, PinOff, Sparkles, UserPlus, Users, Video, Volume2, WifiOff, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -40,6 +40,8 @@ import { reportClassTelemetry, type TelemetryKind } from "./classTelemetry";
 import { detectPlatform, getMediaHelp } from "@/lib/mediaPermissionHelp";
 import GamificationOverlay from "./GamificationOverlay";
 import AnnotationOverlay, { type AnnotationOverlayHandle, type AnnotationOp } from "./AnnotationOverlay";
+import { isSlideMarkOp, SlideMarksStore, type SlideMarkOp } from "./slideMarks";
+import { openShareChannel, ShareMarksContext, type ShareChannelMessage, type ShareMarksValue } from "./shareMarks";
 import type { LeaderboardEntry } from "./classroomData";
 import { NativeJitsiApi } from "./native/NativeJitsiApi";
 import NativeStage from "./native/NativeStage";
@@ -606,6 +608,45 @@ export default function JitsiLive({
     for (const knockId of Array.from(knockingRef.current.keys())) admitIfExpectedStaff(knockId);
   }
   const annotationOverlayRef = useRef<AnnotationOverlayHandle>(null);
+
+  // Drawing over the shared screen (see shareMarks.ts). The pen is the same grant as the board.
+  const [penGranted, setPenGranted] = useState(false);
+  const [shareStore] = useState(() => new SlideMarksStore());
+  const shareChannelRef = useRef<BroadcastChannel | null>(null);
+  /** Applies a mark here and, on the teacher's page, in the tab she is presenting from. */
+  const applyShareMark = useCallback(
+    (op: SlideMarkOp) => {
+      shareStore.apply(op);
+      if (mode !== "teacher") return;
+      // The presentation tab's picture only lines up with the shared one when that tab itself is
+      // shared, not a window or the whole screen.
+      const own = (jitsiApiRef.current as Partial<NativeJitsiApi> | null)?.getSnapshot?.().participants.find((p) => p.isLocal);
+      const surface = (own?.desktopTrack as { getTrack?: () => MediaStreamTrack } | undefined)?.getTrack?.().getSettings().displaySurface;
+      if (surface === "monitor" || surface === "window") return;
+      shareChannelRef.current?.postMessage({ type: "op", op } satisfies ShareChannelMessage);
+    },
+    [shareStore, mode]
+  );
+  const sendShareMark = useCallback(
+    (op: SlideMarkOp) => {
+      applyShareMark(op);
+      sendAnnotationRef.current?.(JSON.stringify(op));
+    },
+    [applyShareMark]
+  );
+  useEffect(() => {
+    if (mode !== "teacher") return;
+    const channel = openShareChannel();
+    if (!channel) return;
+    shareChannelRef.current = channel;
+    channel.onmessage = (e: MessageEvent<ShareChannelMessage>) => {
+      if (e.data?.type === "clear") sendShareMark({ kind: "slideClearAll" });
+    };
+    return () => {
+      shareChannelRef.current = null;
+      channel.close();
+    };
+  }, [mode, sendShareMark]);
   // Teacher-only "mark on top of what's on screen" tool — off by default so it never
   // steals pointer events from Jitsi's own controls (screen-share picker, mute, etc.)
   // unless the teacher deliberately turns it on. See AnnotationOverlay for why it's
@@ -927,6 +968,14 @@ export default function JitsiLive({
 
   // The interactive layer needs a real session id for the hub group + engagement.
   const interactive = !!sessionId && GUID_RE.test(sessionId);
+  const shareMarks = useMemo<ShareMarksValue | null>(
+    () =>
+      interactive && !isRecordingObserver
+        ? // The teacher already draws in the tab being presented, and with "Mark on screen".
+          { store: shareStore, canDraw: mode !== "teacher" && penGranted, canClear: mode === "teacher", onOp: sendShareMark }
+        : null,
+    [interactive, isRecordingObserver, shareStore, mode, penGranted, sendShareMark]
+  );
   // Same panel, but a Personal Meeting Room's `sessionId` is the owner's own account id, not a
   // ClassSession -- session-completion, attendance and recording registration all need a REAL backing
   // session to act on, unlike the panel itself (see isPersonalRoom's own doc comment on the
@@ -2159,6 +2208,8 @@ export default function JitsiLive({
         if (jitsiApiRef.current !== sharingApi) return;
         const on = !!payload?.on;
         setScreenShareActive(on);
+        // The presentation tab must not keep a student's marks into the next share.
+        if (!on) applyShareMark({ kind: "slideClearAll" });
         if (on) {
           setShareScreenPromptOpen(false);
           setShareAttempted(false);
@@ -3284,6 +3335,7 @@ export default function JitsiLive({
                   <p className="text-sm">Getting your class ready…</p>
                 </div>
               )}
+              <ShareMarksContext.Provider value={shareMarks}>
               {engine === "native" && nativeApi && (() => {
                 const renderStage = (mini: boolean) => (
                   <NativeStage
@@ -3324,6 +3376,7 @@ export default function JitsiLive({
                   renderStage(false)
                 );
               })()}
+              </ShareMarksContext.Provider>
             </div>
             {boardMaximized && !floatHidden && (
               <div
@@ -3638,9 +3691,12 @@ export default function JitsiLive({
                   sendAnnotationRef.current = sendAnnotation;
                   setPinnedRef.current = setPinned;
                 }}
+                onBoardAccessChange={setPenGranted}
                 onAnnotation={(opJson) => {
                   try {
-                    annotationOverlayRef.current?.applyRemoteOp(JSON.parse(opJson) as AnnotationOp);
+                    const op = JSON.parse(opJson) as AnnotationOp | SlideMarkOp;
+                    if (isSlideMarkOp(op)) applyShareMark(op);
+                    else annotationOverlayRef.current?.applyRemoteOp(op);
                   } catch {
                     /* malformed op from a stale client — ignore */
                   }

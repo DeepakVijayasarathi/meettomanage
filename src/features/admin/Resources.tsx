@@ -5,6 +5,7 @@ import {
   BookOpen,
   ChevronRight,
   ClipboardList,
+  Download,
   Eye,
   Folder,
   FolderInput,
@@ -41,6 +42,8 @@ import {
   listResources,
   needsLargeUpload,
   openResourceInNewTab,
+  openResourceInViewer,
+  downloadResource,
   deleteResource,
   toFrontendResource,
   updateResource,
@@ -58,6 +61,7 @@ import {
 } from "@/api/resourceFolders";
 import { listBatches } from "@/api/batches";
 import { useSession } from "@/state/session";
+import { isInlineViewable } from "@/lib/fileName";
 import type { Resource } from "@/types";
 import { formatDate, cn } from "@/lib/utils";
 import { CHART_PALETTE } from "@/lib/roles";
@@ -363,9 +367,15 @@ export default function AdminResources() {
 
   const [openBusyId, setOpenBusyId] = useState<string | null>(null);
 
-  /** Opens the real file in a new tab so staff can check what they uploaded. Live mode only — demo rows have no file. */
+  /** Opens the real file in a new tab so staff can check what they uploaded. Live mode only — demo rows have no file.
+   *  Opening never saves a copy (that is the Download button): what a browser can't show by itself
+   *  (Word, Excel, PowerPoint...) opens in the platform's own viewer. */
   const openRow = useCallback(async (row: Resource) => {
     setToggleError(null);
+    if (!isInlineViewable(row.mimeType)) {
+      if (!openResourceInViewer(row)) setToggleError("Your browser blocked the new tab. Allow pop-ups for this site, then open the file again.");
+      return;
+    }
     setOpenBusyId(row.id);
     try {
       await openResourceInNewTab(row.id, row.title);
@@ -373,6 +383,19 @@ export default function AdminResources() {
       setToggleError(userMessage(err, `Could not open "${row.title}".`));
     } finally {
       setOpenBusyId(null);
+    }
+  }, []);
+
+  const [savingId, setSavingId] = useState<string | null>(null);
+  const downloadRow = useCallback(async (row: Resource) => {
+    setToggleError(null);
+    setSavingId(row.id);
+    try {
+      await downloadResource(row.id, row.title);
+    } catch (err) {
+      setToggleError(userMessage(err, `Could not download "${row.title}".`));
+    } finally {
+      setSavingId(null);
     }
   }, []);
 
@@ -515,6 +538,23 @@ export default function AdminResources() {
                 </Button>
               ),
             } satisfies DataTableColumn<Resource>,
+            {
+              key: "download",
+              header: "",
+              render: (row: Resource) => (
+                <Button
+                  size="icon"
+                  variant="ghost"
+                  className="h-8 w-8 text-muted-foreground hover:text-foreground"
+                  aria-label={`Download ${row.title}`}
+                  title="Download"
+                  disabled={savingId === row.id}
+                  onClick={() => void downloadRow(row)}
+                >
+                  {savingId === row.id ? <Loader2 className="h-4 w-4 animate-spin" /> : <Download className="h-4 w-4" />}
+                </Button>
+              ),
+            } satisfies DataTableColumn<Resource>,
           ]
         : []),
       ...(canEdit
@@ -562,7 +602,7 @@ export default function AdminResources() {
           ]
         : []),
     ],
-    [downloadBusyId, toggleDownloadable, batchNameById, viewMode, pathLabel, canEdit, canDelete, openBusyId, openRow]
+    [downloadBusyId, toggleDownloadable, batchNameById, viewMode, pathLabel, canEdit, canDelete, openBusyId, openRow, savingId, downloadRow]
   );
 
   const chain = chainOf(currentId);

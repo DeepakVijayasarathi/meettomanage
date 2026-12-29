@@ -269,6 +269,8 @@ export interface Resource {
   batchName?: string;
   uploadedOn: string;
   downloadable: boolean;
+  /** Live mode: the stored file's type, to decide how to open it. */
+  mimeType?: string;
   /**
    * Demo mode: a real, editable flag on the mock data. API mode: visibility is
    * actually granted per parent (ResourceAccess), not a single yes/no for the

@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { useParams, useSearchParams } from "react-router-dom";
 import * as pdfjsLib from "pdfjs-dist";
 import pdfjsWorker from "pdfjs-dist/build/pdf.worker.min.mjs?url";
@@ -11,6 +11,9 @@ import { useSession } from "@/state/session";
 import { drawCursor, drawStroke, isFreehand, type Stroke, type ToolId } from "./drawing";
 import { EraserIcon } from "./EraserIcon";
 import { paintSurround } from "./surround";
+import SlideAnnotationLayer from "./SlideAnnotationLayer";
+import { SlideMarksStore } from "./slideMarks";
+import { openShareChannel, type ShareChannelMessage } from "./shareMarks";
 
 /**
  * In-platform viewer for a file picked from Content & Resources during a class: it opens in its own
@@ -102,6 +105,35 @@ export default function ResourceViewer() {
   };
   const surround = useRef<HTMLCanvasElement>(null);
 
+  // Marks students make on the shared picture (the class tab passes them on, see shareMarks.ts).
+  // Drawn over the whole tab, which is exactly the picture being shared, so the teacher sees them too.
+  const [classMarks] = useState(() => new SlideMarksStore());
+  const shareChannel = useRef<BroadcastChannel | null>(null);
+  useEffect(() => {
+    const channel = openShareChannel();
+    if (!channel) return;
+    shareChannel.current = channel;
+    channel.onmessage = (e: MessageEvent<ShareChannelMessage>) => {
+      if (e.data?.type === "op") classMarks.apply(e.data.op);
+    };
+    return () => {
+      shareChannel.current = null;
+      channel.close();
+    };
+  }, [classMarks]);
+  const clearClassMarks = useCallback(() => {
+    classMarks.reset();
+    shareChannel.current?.postMessage({ type: "clear" } satisfies ShareChannelMessage);
+  }, [classMarks]);
+  // A new page or zoom level moves the file under the marks. Not on first open, and not from a
+  // background tab, which is not what the class is looking at.
+  const shown = useRef(`${page}:${zoom}`);
+  useEffect(() => {
+    if (shown.current === `${page}:${zoom}`) return;
+    shown.current = `${page}:${zoom}`;
+    if (document.visibilityState === "visible") clearClassMarks();
+  }, [page, zoom, clearClassMarks]);
+
   useEffect(() => {
     document.title = `${title} · Meet to Manage`;
   }, [title]);
@@ -120,7 +152,7 @@ export default function ResourceViewer() {
         }
         const { blob } = got;
         const detected: Kind | null = blob.type === "application/pdf" || /\.pdf$/i.test(title) ? "pdf" : /\.pptx$/i.test(title) || kind === "pptx" ? "pptx" : blob.type.startsWith("image/") ? "image" : blob.type.startsWith("video/") ? "video" : blob.type.startsWith("audio/") ? "audio" : kind;
-        if (!detected) throw new Error("This kind of file can't be shown in the viewer.");
+        if (!detected) throw new Error(role === "teacher" ? "This kind of file can't be shown in the viewer." : "This kind of file can't be shown in the browser. Close this tab and use Download.");
         setKind(detected);
         if (detected === "pdf") {
           await ensurePdfWorker();
@@ -163,9 +195,13 @@ export default function ResourceViewer() {
 
   const pageStrokes = strokes[page] ?? [];
   const undo = () => setStrokes((s) => ({ ...s, [page]: (s[page] ?? []).slice(0, -1) }));
-  const clearPage = () => setStrokes((s) => ({ ...s, [page]: [] }));
+  const clearPage = () => {
+    setStrokes((s) => ({ ...s, [page]: [] }));
+    clearClassMarks();
+  };
   const addStroke = useCallback((stroke: Stroke) => setStrokes((s) => ({ ...s, [page]: [...(s[page] ?? []), stroke] })), [page]);
 
+  const classMarkCount = useSyncExternalStore(classMarks.subscribe, () => classMarks.get(0).length);
   const chip = "h-9 w-9 shrink-0 p-0";
   const showTools = !toolsHidden;
 
@@ -205,6 +241,11 @@ export default function ResourceViewer() {
           />
         )}
       </main>
+      {classMarkCount > 0 && (
+        <div className="pointer-events-none fixed inset-0 z-[6]">
+          <SlideAnnotationLayer slide={0} store={classMarks} active={false} tool="pen" color={COLORS[0]} width={4} record={false} onOp={() => undefined} />
+        </div>
+      )}
       {offerFullScreen && !loading && !error && kind !== "video" && kind !== "audio" && (
         <button type="button" autoFocus onClick={startFullScreen} className="absolute inset-0 z-[5] flex cursor-pointer items-end justify-center pb-10 focus:outline-none">
           <span className="flex items-center gap-2 rounded-full bg-neutral-950/90 px-4 py-2 text-sm font-medium text-white shadow-2xl ring-1 ring-white/20">
@@ -248,7 +289,7 @@ export default function ResourceViewer() {
               </Button>
             ))}
             <Button size="sm" variant="ghost" className={chip} onClick={undo} disabled={pageStrokes.length === 0} aria-label="Undo" title="Undo (Ctrl+Z)"><Undo2 className="h-4 w-4" /></Button>
-            <Button size="sm" variant="ghost" className={chip} onClick={clearPage} disabled={pageStrokes.length === 0} aria-label="Clear marks on this page" title="Clear marks on this page"><Trash2 className="h-4 w-4" /></Button>
+            <Button size="sm" variant="ghost" className={chip} onClick={clearPage} disabled={pageStrokes.length === 0 && classMarkCount === 0} aria-label="Clear marks on this page" title="Clear marks on this page"><Trash2 className="h-4 w-4" /></Button>
           </div>
 
           <div className="grid w-full grid-cols-2 justify-items-center gap-2 border-t border-white/10 pt-2">

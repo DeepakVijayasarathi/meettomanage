@@ -137,7 +137,7 @@ export default function CallPreview() {
         for (let k = 0; k < Number(q.get("knock") ?? 0); k++) conf.emit(EVENTS.conference.LOBBY_USER_JOINED, `w${k}`, ["Aarav's Parent", "Guest Observer", "Neha Rao"][k % 3]);
         // Signals from the (simulated) teacher p0 in the student view, or from students in the teacher view.
         if (q.get("react") === "1") {
-          ["👏", "🎉", "❤️", "😂", "👍"].forEach((emoji, k) =>
+          ["👏", "🎉", "❤️", "⭐", "🍫"].forEach((emoji, k) =>
             timers.push(window.setTimeout(() => conf.remoteSignal(`p${k % n}`, { m2m: 1, type: "reaction", emoji }), 500 + k * 350)));
         }
         if (q.get("spot")) {

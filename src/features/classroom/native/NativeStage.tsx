@@ -1,4 +1,7 @@
-import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore, type FormEvent, type ReactNode } from "react";
+import { createPortal } from "react-dom";
+import ShareMarksOverlay, { OwnShareMarksNotice } from "../ShareMarksOverlay";
+import { ShareMarksContext } from "../shareMarks";
+import { useCallback, useContext, useEffect, useMemo, useRef, useState, useSyncExternalStore, type FormEvent, type ReactNode } from "react";
 import {
   Image as ImageIcon,
   Ban,
@@ -254,6 +257,18 @@ function useContentBox(video: HTMLVideoElement | null) {
   return box;
 }
 
+/** Whether the call stage (presentation and people) is in full screen. */
+function useStageFullscreen() {
+  const [on, setOn] = useState(false);
+  useEffect(() => {
+    const check = () => setOn(Boolean(document.fullscreenElement?.hasAttribute("data-stage-area")));
+    check();
+    document.addEventListener("fullscreenchange", check);
+    return () => document.removeEventListener("fullscreenchange", check);
+  }, []);
+  return on;
+}
+
 /** The shared screen: fills its tile, zoomed to the slide when the slide sits in a black frame. */
 function ShareVideo({ track }: { track: JitsiTrack }) {
   const [frameRef, frame] = useSize<HTMLDivElement>();
@@ -291,10 +306,11 @@ function ShareVideo({ track }: { track: JitsiTrack }) {
     const timer = window.setInterval(paint, 500);
     return () => window.clearInterval(timer);
   }, [video, box, whole, frame.width, frame.height]);
+  // Full screen takes the whole stage, not only the video, so everyone's tiles stay beside the presentation.
   const fullscreen = () => {
-    const el = video?.parentElement;
+    const el = video?.closest<HTMLElement>("[data-stage-area]") ?? video?.parentElement;
     if (!el) return;
-    if (el.ownerDocument.fullscreenElement) void el.ownerDocument.exitFullscreen();
+    if (el.ownerDocument.fullscreenElement === el) void el.ownerDocument.exitFullscreen();
     else void el.requestFullscreen?.().catch(() => undefined);
   };
   const chip = "flex h-8 items-center justify-center rounded-full bg-black/55 px-2 text-xs font-medium text-white hover:bg-black/75 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-orange";
@@ -302,6 +318,7 @@ function ShareVideo({ track }: { track: JitsiTrack }) {
     <div ref={frameRef} className="absolute inset-0 overflow-hidden bg-black" onDoubleClick={fullscreen}>
       <video ref={setVideo} autoPlay playsInline muted data-share="" className={cn("absolute max-w-none object-contain", !zoom && "inset-0 h-full w-full")} style={zoom ?? undefined} />
       <canvas ref={surround} aria-hidden className="pointer-events-none absolute inset-0 h-full w-full" />
+      <ShareMarksOverlay video={video} frame={frame} zoom={zoom} />
       <div className="absolute right-12 top-2 z-10 flex gap-1.5">
         {box && (
           <button type="button" onClick={() => setWhole((w) => !w)} className={cn(chip, "gap-1.5 px-3")}>
@@ -469,6 +486,7 @@ function Tile({ participant: p, screen, speaking, pinned, compact, handOrder, is
           <MonitorUp className={cn("text-brand-orange-ink", compact ? "h-6 w-6" : "h-10 w-10")} aria-hidden />
           <p className={cn("font-medium", compact ? "text-xs" : "text-base")}>You're presenting to everyone</p>
           {!compact && <p className="text-sm text-call-ink/60">Use the Present button below to stop.</p>}
+          {!compact && <OwnShareMarksNotice />}
         </div>
       ) : track && screen ? <ShareVideo key={p.id} track={track} /> : track ? <TrackVideo track={track} mirror={p.isLocal && !isRearCamera(track)} fallback={<Avatar p={p} size={compact ? "md" : "lg"} />} /> : <Avatar p={p} size={compact ? "md" : "lg"} />}
 
@@ -765,9 +783,21 @@ export default function NativeStage({ api, mode, onLeave, hideLeave, title, inCl
   const selfFloats = !mini && (prefs.hideSelf || oneToOne) && s.participants.length > 1;
   const gridItems = selfFloats ? items.filter((i) => !(i.participant.isLocal && !i.screen)) : items;
 
+  const stageFullscreen = useStageFullscreen();
+
+  // Marks belong to the picture that was being shared: gone when nobody is sharing.
+  const shareStore = useContext(ShareMarksContext)?.store;
+  const sharing = sharers.length > 0;
+  useEffect(() => {
+    if (!sharing) shareStore?.reset();
+  }, [sharing, shareStore]);
+
   // Main stage: a pin wins; a share or Speaker layout puts one person on stage; otherwise the gallery.
   const stage: Item | undefined = useMemo(() => {
     if (mini) return undefined;
+    // Presentation in full screen: it is the big picture, whatever the layout was.
+    const shown = stageFullscreen ? (sharers.find((p) => !p.isLocal) ?? sharers[0]) : undefined;
+    if (shown) return { key: `${shown.id}:screen`, participant: shown, screen: true };
     const pinned = s.pinnedId ? s.participants.find((p) => p.id === s.pinnedId) : undefined;
     if (pinned) return { key: pinned.desktopTrack ? `${pinned.id}:screen` : pinned.id, participant: pinned, screen: Boolean(pinned.desktopTrack) };
     // The teacher's spotlight puts one person on everyone's main screen (your own pin still wins).
@@ -780,7 +810,7 @@ export default function NativeStage({ api, mode, onLeave, hideLeave, title, inCl
     const speaker = s.participants.find((p) => p.id === s.dominantId && !p.isLocal) ?? s.participants.find((p) => !p.isLocal);
     if (speaker) return { key: speaker.id, participant: speaker, screen: false };
     return undefined;
-  }, [mini, s.pinnedId, s.spotlightId, s.tileView, s.participants, s.dominantId, sharers, prefs.layout]);
+  }, [mini, stageFullscreen, s.pinnedId, s.spotlightId, s.tileView, s.participants, s.dominantId, sharers, prefs.layout]);
 
   // The right-hand side is taken by the chat/people panel, or on a wide screen by the strip of small
   // tiles beside a presenter. Tell the page so its floating buttons keep clear instead of covering a tile.
@@ -882,10 +912,13 @@ export default function NativeStage({ api, mode, onLeave, hideLeave, title, inCl
   return (
     <TooltipProvider delayDuration={200}>
       <div className={cn("native-call-stage relative flex h-full w-full flex-col bg-call-bg text-call-ink", mini && "[&_[aria-label^='More options for']]:hidden")}>
-        <RemoteAudio participants={s.participants} speakerId={s.speakerId} onBlocked={setAudioBlocked} />
+        {/* Always in the main page, also while the call is drawn in the mini window: the mini window
+            opens by itself when the teacher switches to the tab she is sharing, and a browser may
+            refuse to start sound in that brand-new window, so students could not be heard. */}
+        {createPortal(<RemoteAudio participants={s.participants} speakerId={s.speakerId} onBlocked={setAudioBlocked} />, document.body)}
 
         <div className="relative flex min-h-0 flex-1">
-          <div ref={gridRef} className="relative min-h-0 min-w-0 flex-1">
+          <div ref={gridRef} data-stage-area="" className="relative min-h-0 min-w-0 flex-1 bg-call-bg">
             {s.phase === "connecting" && (
               <div className="absolute inset-0 z-10 flex flex-col items-center justify-center gap-3 text-call-ink/70">
                 <Loader2 className="h-8 w-8 animate-spin text-brand-orange-ink" aria-hidden />
@@ -915,7 +948,7 @@ export default function NativeStage({ api, mode, onLeave, hideLeave, title, inCl
               (stage ? (
                 <div className="flex h-full flex-col gap-2 p-2 md:flex-row">
                   <div className="min-h-0 flex-1"><Tile {...tileProps(stage)} /></div>
-                  <div className="flex h-28 shrink-0 gap-2 overflow-x-auto md:h-auto md:w-56 md:flex-col md:overflow-y-auto md:overflow-x-hidden">
+                  <div className={cn("flex h-28 shrink-0 gap-2 overflow-x-auto md:h-auto md:w-56 md:flex-col md:overflow-y-auto md:overflow-x-hidden", stageFullscreen && "h-24")}>
                     {gridItems.filter((i) => i.key !== stage.key).map((i) => (
                       <div key={i.key} className="aspect-video h-full shrink-0 md:h-auto md:w-full"><Tile {...tileProps(i, true)} /></div>
                     ))}

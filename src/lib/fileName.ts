@@ -15,6 +15,10 @@ const EXTENSION_BY_MIME: Record<string, string> = {
   "application/vnd.ms-excel": ".xls",
   "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet": ".xlsx",
   "application/zip": ".zip",
+  "application/x-zip-compressed": ".zip",
+  "application/epub+zip": ".epub",
+  "video/quicktime": ".mov",
+  "audio/wav": ".wav",
 };
 
 /**

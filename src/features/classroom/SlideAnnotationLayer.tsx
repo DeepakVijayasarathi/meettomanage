@@ -5,7 +5,8 @@ import type { SlideMarkOp, SlideMarksStore } from "./slideMarks";
 import { useRecordingSurface } from "./recording/surfaces";
 
 let uidCounter = 0;
-const nextId = () => `slidemark-${Date.now()}-${uidCounter++}`;
+// Random part: two people (teacher and a student with the pen) can draw at the same moment.
+const nextId = () => `slidemark-${Date.now()}-${uidCounter++}-${Math.random().toString(36).slice(2, 7)}`;
 
 /** Slide-relative stroke (see slideMarks.ts) → pixels on a canvas of this size. */
 function toPixels(stroke: Stroke, w: number, h: number): Stroke {
@@ -23,16 +24,19 @@ interface SlideAnnotationLayerProps {
   /** Pen width in on-screen pixels; stored relative to the slide's width. */
   width: number;
   onOp: (op: SlideMarkOp) => void;
+  /** Include in browser recordings as part of the slides. Off for layers that are not a slide. */
+  record?: boolean;
 }
 
 /**
  * Transparent drawing surface laid exactly over the rendered slide canvas (PresentationViewer).
  * Everyone renders the same marks from the shared SlideMarksStore; only the teacher draws.
  */
-export default function SlideAnnotationLayer({ slide, store, active, tool, color, width, onOp }: SlideAnnotationLayerProps) {
+export default function SlideAnnotationLayer({ slide, store, active, tool, color, width, onOp, record = true }: SlideAnnotationLayerProps) {
   const strokes = useSyncExternalStore(store.subscribe, () => store.get(slide));
   const canvasRef = useRef<HTMLCanvasElement>(null);
-  useRecordingSurface(canvasRef, "slides", 1);
+  const unrecorded = useRef<HTMLCanvasElement>(null);
+  useRecordingSurface(record ? canvasRef : unrecorded, "slides", 1);
   const [size, setSize] = useState({ w: 0, h: 0 });
   const draftRef = useRef<Stroke | null>(null);
   const lastSendRef = useRef(0);
