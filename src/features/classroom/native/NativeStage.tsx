@@ -1007,7 +1007,7 @@ export default function NativeStage({ api, mode, onLeave, hideLeave, title, inCl
             )}
             {s.shareSilent && local?.desktopTrack && !silentShareOk && !s.deviceError && !s.reconnecting && (
               <div role="status" className="absolute left-1/2 top-3 z-20 flex w-max max-w-[calc(100%-2rem)] -translate-x-1/2 items-center gap-3 rounded-2xl bg-call-surface px-4 py-2 text-xs leading-4 text-call-ink/80 shadow-lg">
-                <span>Others can't hear this share. Playing a video? Stop presenting, then present again with <b>Share tab audio</b> ticked.</span>
+                <span>Others can't hear this share. Playing a video? Stop presenting, then present the video's tab with <b>Share tab audio</b> ticked.</span>
                 <button type="button" onClick={() => setSilentShareOk(true)} className="shrink-0 font-semibold underline">OK</button>
               </div>
             )}

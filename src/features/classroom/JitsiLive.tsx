@@ -3068,7 +3068,7 @@ export default function JitsiLive({
           <div className="flex-1 space-y-1.5">
             <p>
               <span className="font-semibold">Share your screen?</span> Choose{" "}
-              <span className="font-semibold">This Tab</span> so the recording captures your whiteboard and quiz. Optional.
+              <span className="font-semibold">Window</span> and pick this one so the recording captures your whiteboard and quiz. Optional.
             </p>
             <details className="group">
               <summary className="cursor-pointer select-none font-semibold underline decoration-brand-orange/40 underline-offset-2">
@@ -3077,12 +3077,11 @@ export default function JitsiLive({
               <div className="mt-1.5 space-y-1.5">
             {/* Real parent complaint: a video played inside a shared PowerPoint/tab had no
                 sound for students. Root cause is a hard browser rule, not anything fixable
-                here -- Chrome only offers a "Share tab audio" checkbox for This Tab (and
-                "Share system audio" for Entire Screen on Windows only); a shared Window never
-                carries audio on any OS. Called out explicitly rather than assumed. */}
+                here -- only a shared browser tab carries sound we send: a Window never has any,
+                and the whole computer's sound is not offered (it echoes the class back). Called out explicitly rather than assumed. */}
             <p className="rounded-lg bg-call-ink/5 px-2.5 py-1.5 text-[11px]">
-              Playing a video with sound? Tick <span className="font-semibold">Share tab audio</span> in the picker that opens
-              next, or students won't hear it.
+              Playing a video with sound? In the picker that opens next, choose <span className="font-semibold">the video's tab</span> and
+              keep <span className="font-semibold">Share tab audio</span> ticked, or students won't hear it.
             </p>
             <p className="rounded-lg bg-call-ink/5 px-2.5 py-1.5 text-[11px]">
               Sharing slides from <span className="font-semibold">another tab</span> (e.g. Google Slides)? Chrome takes you to
@@ -3151,7 +3150,7 @@ export default function JitsiLive({
         <div className="mx-3 mt-3 flex shrink-0 items-start gap-2.5 rounded-xl border border-brand-orange/25 bg-brand-orange/10 px-4 py-3 text-xs text-brand-orange-ink shadow-lg shadow-black/10 backdrop-blur-md">
           <Sparkles className="h-4 w-4 shrink-0 translate-y-0.5" />
           <p className="flex-1">
-            Share your screen (choose <span className="font-semibold">This Tab</span>) so the recording includes your whiteboard and quiz. Playing a video? Tick <span className="font-semibold">Share tab audio</span> in the picker or students won't hear it.
+            Share your screen (choose <span className="font-semibold">Window</span> and pick this one) so the recording includes your whiteboard and quiz. Playing a video? Share <span className="font-semibold">the video's tab</span> with <span className="font-semibold">Share tab audio</span> ticked, or students won't hear it.
           </p>
           <button
             type="button"
