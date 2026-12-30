@@ -154,12 +154,15 @@ export const SHARE_CAPTURE = { width: { max: 1920 }, height: { max: 1080 }, fram
  * lib-jitsi-meet asks the browser to capture a screen at 99999 x 99999. Chrome takes that at its
  * word when a shared tab goes full screen (Google Slides "Present"): the slide reached students
  * as a cut-off square in a black frame. Ask for a real size while the library makes its request.
+ *
+ * Also never offer the whole computer's sound, or this classroom tab: both contain the voices of
+ * the others in the call, who would then hear themselves echoed back. A tab's own sound is kept.
  */
 export async function withShareCaptureSize<T>(run: () => Promise<T>): Promise<T> {
   const media = typeof navigator !== "undefined" ? navigator.mediaDevices : undefined;
   const original = media?.getDisplayMedia;
   if (!media || !original) return run();
-  media.getDisplayMedia = (options) => original.call(media, { ...options, video: SHARE_CAPTURE });
+  media.getDisplayMedia = (options) => original.call(media, { ...options, video: SHARE_CAPTURE, systemAudio: "exclude", selfBrowserSurface: "exclude" } as DisplayMediaStreamOptions);
   try {
     return await run();
   } finally {
