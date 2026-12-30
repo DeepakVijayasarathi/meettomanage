@@ -13,6 +13,7 @@ import { listResourceFolders } from "@/api/resourceFolders";
 import { useSession } from "@/state/session";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import SlideAnnotationLayer from "./SlideAnnotationLayer";
+import { ERASER_SIZE_LABELS, ERASER_SIZES } from "./drawing";
 import PdfLinks from "./PdfLinks";
 import type { ToolId } from "./drawing";
 import type { SlideMarkOp, SlideMarksStore } from "./slideMarks";
@@ -129,6 +130,7 @@ const PresentationViewer = forwardRef<PresentationViewerHandle, PresentationView
   const [markTool, setMarkTool] = useState<ToolId>("pen");
   const [markColor, setMarkColor] = useState(MARK_COLORS[0]);
   const [markWidth, setMarkWidth] = useState(4);
+  const [eraserSize, setEraserSize] = useState<number>(ERASER_SIZES[1]);
   function pickMarkTool(id: ToolId) {
     setMarkTool(id);
     // A red highlighter is rarely what anyone wants; switch to the classic yellow once.
@@ -477,7 +479,7 @@ const PresentationViewer = forwardRef<PresentationViewerHandle, PresentationView
               active={canDraw && drawOn}
               tool={markTool}
               color={markColor}
-              width={markWidth}
+              width={markTool === "eraser" ? eraserSize : markWidth}
               onOp={sendMark}
             />
             {/* deckVersion: a replaced deck keeps the same page number */}
@@ -528,7 +530,20 @@ const PresentationViewer = forwardRef<PresentationViewerHandle, PresentationView
             ))}
           </div>
           <div className="flex items-center gap-0.5 rounded-xl bg-call-ink/5 p-1">
-            {MARK_WIDTHS.map((w) => (
+            {markTool === "eraser" && ERASER_SIZES.map((size, i) => (
+              <button
+                key={size}
+                type="button"
+                title={ERASER_SIZE_LABELS[i]}
+                aria-label={ERASER_SIZE_LABELS[i]}
+                aria-pressed={eraserSize === size}
+                onClick={() => setEraserSize(size)}
+                className={cn("flex h-7 w-7 items-center justify-center rounded-lg transition-colors", eraserSize === size ? "bg-call-ink/15" : "hover:bg-call-ink/5")}
+              >
+                <span className="rounded-full border-2 border-call-ink/70" style={{ width: 9 + i * 6, height: 9 + i * 6 }} />
+              </button>
+            ))}
+            {markTool !== "eraser" && MARK_WIDTHS.map((w) => (
               <button
                 key={w}
                 type="button"

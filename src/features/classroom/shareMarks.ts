@@ -25,7 +25,9 @@ export const SHARE_CHANNEL = "trn-share-marks";
 export type ShareChannelMessage =
   | { type: "op"; op: SlideMarkOp }
   /** The presentation tab turned the page: old marks no longer match what is on screen. */
-  | { type: "clear" };
+  | { type: "clear" }
+  /** The teacher rubbed marks out on the presentation tab: the class must lose them too. */
+  | { type: "erase"; op: SlideMarkOp };
 
 export function openShareChannel(): BroadcastChannel | null {
   return typeof BroadcastChannel === "undefined" ? null : new BroadcastChannel(SHARE_CHANNEL);

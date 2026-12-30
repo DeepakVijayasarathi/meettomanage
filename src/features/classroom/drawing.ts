@@ -137,6 +137,10 @@ export function penCursor(color: string): string {
   return `url("data:image/svg+xml,${encodeURIComponent(svg).replace(/'/g, "%27")}") 2 30, crosshair`;
 }
 
+/** Eraser widths offered over slides and a shared screen, in on-screen pixels: big enough to wipe a word at once. */
+export const ERASER_SIZES = [24, 48, 90] as const;
+export const ERASER_SIZE_LABELS = ["Small eraser", "Medium eraser", "Big eraser"] as const;
+
 /** A ring the size of the eraser, centred on the point, so it is clear what will be rubbed out. */
 export function eraserCursor(size: number): string {
   const box = size + 4;

@@ -641,6 +641,7 @@ export default function JitsiLive({
     shareChannelRef.current = channel;
     channel.onmessage = (e: MessageEvent<ShareChannelMessage>) => {
       if (e.data?.type === "clear") sendShareMark({ kind: "slideClearAll" });
+      else if (e.data?.type === "erase") sendShareMark(e.data.op);
     };
     return () => {
       shareChannelRef.current = null;

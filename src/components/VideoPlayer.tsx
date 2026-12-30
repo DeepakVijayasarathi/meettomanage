@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { Download, Maximize, Minimize, Pause, Play, Volume2, VolumeX } from "lucide-react";
+import { Download, Loader2, Maximize, Minimize, Pause, Play, Volume2, VolumeX } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 function formatDuration(seconds: number): string {
@@ -43,6 +43,9 @@ export function VideoPlayer({ src, className, autoPlay, downloadable = false, do
   const [volume, setVolume] = useState(1);
   const [fullscreen, setFullscreen] = useState(false);
   const [speed, setSpeed] = useState(1);
+  // Until the player has read the file's length there is nothing to show: say so, not "0:00 / 0:00".
+  const [state, setState] = useState<"loading" | "ready" | "failed">("loading");
+  useEffect(() => setState("loading"), [src]);
 
   useEffect(() => {
     function onFullscreenChange() {
@@ -115,13 +118,30 @@ export function VideoPlayer({ src, className, autoPlay, downloadable = false, do
         onPlay={() => setPlaying(true)}
         onPause={() => setPlaying(false)}
         onEnded={() => setPlaying(false)}
-        onLoadedMetadata={(e) => setDuration(e.currentTarget.duration)}
+        onLoadedMetadata={(e) => {
+          setDuration(e.currentTarget.duration);
+          setState("ready");
+        }}
+        onError={() => setState("failed")}
         onTimeUpdate={(e) => setCurrentTime(e.currentTarget.currentTime)}
       />
 
       {/* Center play button — shown at rest and while paused, mirrors the paused state of
           most video players so it's obvious the frame is clickable, not a static thumbnail. */}
-      {!playing && (
+      {state !== "ready" && (
+        <div role="status" className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center gap-3 px-6 text-center text-sm text-white/85">
+          {state === "loading" ? (
+            <>
+              <Loader2 className="h-7 w-7 animate-spin" aria-hidden />
+              Loading recording… a long class can take a few minutes.
+            </>
+          ) : (
+            "This recording couldn't be loaded. Close it and try again."
+          )}
+        </div>
+      )}
+
+      {state === "ready" && !playing && (
         <button
           type="button"
           onClick={togglePlay}
@@ -148,7 +168,7 @@ export function VideoPlayer({ src, className, autoPlay, downloadable = false, do
         </button>
 
         <span className="shrink-0 font-mono text-xs tabular-nums text-white/90">
-          {formatDuration(currentTime)} / {formatDuration(duration)}
+          {state === "ready" ? `${formatDuration(currentTime)} / ${formatDuration(duration)}` : "–:–– / –:––"}
         </span>
 
         <input

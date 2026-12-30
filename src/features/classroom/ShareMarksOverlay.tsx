@@ -1,7 +1,8 @@
 import { useContext, useEffect, useRef, useState, useSyncExternalStore } from "react";
-import { Highlighter, PenTool, Pencil, Trash2, Undo2 } from "lucide-react";
+import { Eraser, Highlighter, PenTool, Pencil, Trash2, Undo2 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import SlideAnnotationLayer from "./SlideAnnotationLayer";
+import { ERASER_SIZE_LABELS, ERASER_SIZES } from "./drawing";
 import { ShareMarksContext, type ShareMarksValue } from "./shareMarks";
 
 const COLORS = ["#EF4444", "#1F6FE0", "#16A34A", "#FACC15"];
@@ -48,12 +49,18 @@ function Notice({ marks }: { marks: ShareMarksValue }) {
 function Overlay({ marks, video, frame, zoom }: Props & { marks: ShareMarksValue }) {
   const { store, canDraw, canClear, onOp } = marks;
   const [on, setOn] = useState(false);
-  const [tool, setTool] = useState<"pen" | "highlighter">("pen");
+  const [tool, setTool] = useState<"pen" | "highlighter" | "eraser">("pen");
+  const [eraserSize, setEraserSize] = useState<number>(ERASER_SIZES[1]);
+  // The teacher draws elsewhere (on the presentation itself) but can rub marks out from here.
+  const [erasing, setErasing] = useState(false);
   const [color, setColor] = useState(COLORS[0]);
   const mine = useRef(new Set<string>());
   const strokes = useSyncExternalStore(store.subscribe, () => store.get(PICTURE));
   const lastMine = [...strokes].reverse().find((s) => mine.current.has(s.id));
   const drawing = on && canDraw;
+  const teacherErasing = !canDraw && canClear && erasing && strokes.length > 0;
+  const active = drawing || teacherErasing;
+  const activeTool = teacherErasing ? "eraser" : tool;
 
   // The picture's own size, which decides where it sits inside the frame.
   const [natural, setNatural] = useState({ w: 0, h: 0 });
@@ -82,14 +89,14 @@ function Overlay({ marks, video, frame, zoom }: Props & { marks: ShareMarksValue
   return (
     <>
       {rect && (
-        <div data-share-marks="" className={cn("absolute z-[5]", !drawing && "pointer-events-none")} style={rect} onDoubleClick={(e) => drawing && e.stopPropagation()}>
+        <div data-share-marks="" className={cn("absolute z-[5]", !active && "pointer-events-none")} style={rect} onDoubleClick={(e) => active && e.stopPropagation()}>
           <SlideAnnotationLayer
             slide={PICTURE}
             store={store}
-            active={drawing}
-            tool={tool}
+            active={active}
+            tool={activeTool}
             color={color}
-            width={4}
+            width={activeTool === "eraser" ? eraserSize : 4}
             record={false}
             onOp={(op) => {
               if (op.kind === "slideStroke") mine.current.add(op.stroke.id);
@@ -113,7 +120,10 @@ function Overlay({ marks, video, frame, zoom }: Props & { marks: ShareMarksValue
               <button type="button" aria-label="Highlighter" title="Highlighter" aria-pressed={tool === "highlighter"} onClick={() => setTool("highlighter")} className={cn(chip, tool === "highlighter" && "ring-2 ring-white")}>
                 <Highlighter className="h-3.5 w-3.5" />
               </button>
-              {COLORS.map((c) => (
+              <button type="button" aria-label="Eraser" title="Eraser" aria-pressed={tool === "eraser"} onClick={() => setTool("eraser")} className={cn(chip, tool === "eraser" && "ring-2 ring-white")}>
+                <Eraser className="h-3.5 w-3.5" />
+              </button>
+              {tool !== "eraser" && COLORS.map((c) => (
                 <button key={c} type="button" aria-label={`Colour ${c}`} aria-pressed={color === c} onClick={() => setColor(c)} className={cn("h-6 w-6 rounded-full border-2", color === c ? "border-white ring-2 ring-white/60" : "border-white/40")} style={{ background: c }} />
               ))}
               <button type="button" aria-label="Undo my last mark" title="Undo my last mark" disabled={!lastMine} onClick={() => lastMine && onOp({ kind: "slideUndo", slide: PICTURE, strokeId: lastMine.id })} className={chip}>
@@ -121,6 +131,17 @@ function Overlay({ marks, video, frame, zoom }: Props & { marks: ShareMarksValue
               </button>
             </>
           )}
+          {!canDraw && canClear && strokes.length > 0 && (
+            <button type="button" aria-pressed={erasing} onClick={() => setErasing((v) => !v)} className={cn(chip, "px-3", erasing && "bg-brand-orange-deep hover:bg-brand-orange-deep")}>
+              <Eraser className="h-3.5 w-3.5" aria-hidden /> Eraser
+            </button>
+          )}
+          {((drawing && tool === "eraser") || teacherErasing) &&
+            ERASER_SIZES.map((size, i) => (
+              <button key={size} type="button" aria-label={ERASER_SIZE_LABELS[i]} title={ERASER_SIZE_LABELS[i]} aria-pressed={eraserSize === size} onClick={() => setEraserSize(size)} className={cn(chip, "w-8 px-0", eraserSize === size && "ring-2 ring-white")}>
+                <span className="rounded-full bg-white" style={{ width: 8 + i * 6, height: 8 + i * 6 }} />
+              </button>
+            ))}
           {canClear && strokes.length > 0 && (
             <button type="button" onClick={() => onOp({ kind: "slideClearAll" })} className={cn(chip, "px-3")}>
               <Trash2 className="h-3.5 w-3.5" aria-hidden /> Clear marks

@@ -76,7 +76,7 @@ export default function ResourceViewer() {
   const [tool, setTool] = useState<Tool>("pen");
   const [color, setColor] = useState(COLORS[0]);
   const [width, setWidth] = useState(4);
-  const [eraserSize, setEraserSize] = useState(30);
+  const [eraserSize, setEraserSize] = useState(60);
   const [strokes, setStrokes] = useState<Record<number, Stroke[]>>({});
   const [toolsHidden, setToolsHidden] = useState(false);
   // Shown briefly, then gone, so nothing sits over the file while it is being presented.
@@ -202,6 +202,13 @@ export default function ResourceViewer() {
   };
   const addStroke = useCallback((stroke: Stroke) => setStrokes((s) => ({ ...s, [page]: [...(s[page] ?? []), stroke] })), [page]);
 
+  // Students' marks are on their own layer, so the eraser has to rub them out there as well.
+  const eraseClassMarks = useCallback((stroke: Stroke) => {
+    if (classMarks.get(0).length === 0) return;
+    const op = { kind: "slideStroke", slide: 0, stroke } as const;
+    classMarks.apply(op);
+    shareChannel.current?.postMessage({ type: "erase", op } satisfies ShareChannelMessage);
+  }, [classMarks]);
   const classMarkCount = useSyncExternalStore(classMarks.subscribe, () => classMarks.get(0).length);
   const chip = "h-9 w-9 shrink-0 p-0";
   const showTools = !toolsHidden;
@@ -239,6 +246,7 @@ export default function ResourceViewer() {
             color={color}
             width={tool === "eraser" ? eraserSize : width}
             onStroke={addStroke}
+            onErase={eraseClassMarks}
           />
         )}
       </main>
@@ -302,7 +310,7 @@ export default function ResourceViewer() {
           <label className="flex w-full flex-col items-center gap-1 border-t border-white/10 pt-2 text-[11px] text-white/60">
             {tool === "eraser" ? `Eraser ${eraserSize}` : "Size"}
             {tool === "eraser" ? (
-              <input type="range" min={10} max={100} step={5} value={eraserSize} onChange={(e) => setEraserSize(Number(e.target.value))} className="w-full accent-orange-500" aria-label="Eraser size" />
+              <input type="range" min={10} max={150} step={5} value={eraserSize} onChange={(e) => setEraserSize(Number(e.target.value))} className="w-full accent-orange-500" aria-label="Eraser size" />
             ) : (
               <input type="range" min={2} max={14} value={width} onChange={(e) => setWidth(Number(e.target.value))} className="w-full accent-orange-500" aria-label="Pen size" />
             )}
@@ -321,9 +329,11 @@ export default function ResourceViewer() {
 }
 
 /** The file itself plus the transparent drawing canvas laid exactly over it. */
-function Stage({ kind, pdf, pptx, onSlideCount, page, zoom, surround, objectUrl, title, strokes, drawOn, tool, color, width, onStroke }: {
+function Stage({ kind, pdf, pptx, onSlideCount, page, zoom, surround, objectUrl, title, strokes, drawOn, tool, color, width, onStroke, onErase }: {
   kind: Kind; pdf: pdfjsLib.PDFDocumentProxy | null; pptx: ArrayBuffer | null; onSlideCount: (n: number) => void; page: number; zoom: number; surround: React.RefObject<HTMLCanvasElement | null>; objectUrl: string | null; title: string;
   strokes: Stroke[]; drawOn: boolean; tool: Tool; color: string; width: number; onStroke: (s: Stroke) => void;
+  /** An eraser stroke again, placed as fractions of the whole tab (where students' marks are). */
+  onErase: (s: Stroke) => void;
 }) {
   const hostRef = useRef<HTMLDivElement>(null);
   const pdfCanvas = useRef<HTMLCanvasElement>(null);
@@ -489,6 +499,11 @@ function Stage({ kind, pdf, pptx, onSlideCount, page, zoom, surround, objectUrl,
     draft.current = null;
     if (d && (d.points.length > 1 || isFreehand(d.tool))) onStroke(d);
     else repaint();
+    if (d?.tool === "eraser" && ink.current) {
+      const r = ink.current.getBoundingClientRect();
+      const points = d.points.map((p) => ({ x: (r.left + p.x * r.width) / window.innerWidth, y: (r.top + p.y * r.height) / window.innerHeight }));
+      onErase({ ...d, id: `teacher-${d.id}`, points, width: d.width / window.innerWidth });
+    }
   };
 
   const mediaClass = "absolute inset-0 h-full w-full";
