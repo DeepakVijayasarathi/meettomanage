@@ -14,7 +14,8 @@ export type ClassSessionEventType =
   | "ClassEnded"
   | "TeacherNoShow"
   | "StudentNoShow"
-  | "JoinDenied";
+  | "JoinDenied"
+  | "ClientTelemetry";
 
 export interface ApiClassSessionEventLog {
   id: string;

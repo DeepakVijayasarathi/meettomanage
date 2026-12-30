@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { AlertTriangle, CheckCircle2, Clock, Download, Loader2, LogIn, LogOut, Radar, RefreshCw, Search, ShieldAlert, type LucideIcon, UserPlus, Users, Video, WifiOff } from "lucide-react";
+import { Activity, AlertTriangle, CheckCircle2, Clock, Download, Loader2, LogIn, LogOut, Radar, RefreshCw, Search, ShieldAlert, type LucideIcon, UserPlus, Users, Video, WifiOff } from "lucide-react";
 import { PageHeader } from "@/components/PageHeader";
 import { KpiCard } from "@/components/KpiCard";
 import { EmptyState } from "@/components/EmptyState";
@@ -49,7 +49,34 @@ const EVENT_META: Record<ClassSessionEventType, { label: string; icon: LucideIco
   TeacherNoShow: { label: "Teacher no-show", icon: AlertTriangle },
   StudentNoShow: { label: "Student no-show", icon: AlertTriangle },
   JoinDenied: { label: "Join denied", icon: ShieldAlert },
+  ClientTelemetry: { label: "Connection report", icon: Activity },
 };
+
+/** Falls back to the raw type name, so an event the server adds later can't crash the page. */
+function eventMeta(type: ClassSessionEventType): { label: string; icon: LucideIcon } {
+  return EVENT_META[type] ?? { label: type, icon: Activity };
+}
+
+/** Connection reports store compact JSON in `detail`; turn it into a readable line. */
+function formatDetail(e: ApiClassSessionEventLog): string | null {
+  if (e.eventType !== "ClientTelemetry" || !e.detail) return e.detail;
+  try {
+    const t = JSON.parse(e.detail) as { k?: string; nt?: string; et?: string; dl?: number; rtt?: number; b?: string; o?: string; dc?: string; r?: boolean; d?: string };
+    return [
+      t.k?.replace(/_/g, " "),
+      [t.nt, t.et].filter(Boolean).join(" "),
+      t.dl != null ? `${t.dl} Mbps` : null,
+      t.rtt != null ? `${t.rtt} ms` : null,
+      [t.b, t.o, t.dc].filter(Boolean).join(", "),
+      t.r ? "relay used" : null,
+      t.d,
+    ]
+      .filter(Boolean)
+      .join(" · ");
+  } catch {
+    return e.detail;
+  }
+}
 
 const EVENT_TYPE_OPTIONS = Object.entries(EVENT_META).map(([value, meta]) => ({ value, label: meta.label }));
 
@@ -141,7 +168,8 @@ function EventTimelineDialog({ sessionId, onClose }: { sessionId: string | null;
           {!loading && events?.length === 0 && <p className="text-sm text-muted-foreground">No events logged for this class yet.</p>}
           {!loading &&
             events?.map((e) => {
-              const meta = EVENT_META[e.eventType];
+              const meta = eventMeta(e.eventType);
+              const detail = formatDetail(e);
               const Icon = meta.icon;
               return (
                 <div key={e.id} className="flex items-start gap-2.5 rounded-lg border border-border px-3 py-2.5">
@@ -165,7 +193,7 @@ function EventTimelineDialog({ sessionId, onClose }: { sessionId: string | null;
                     <p className="text-xs text-muted-foreground">
                       {e.participantName ?? "—"} · {formatTimestamp(e.occurredAtUtc)}
                     </p>
-                    {e.detail && <p className="mt-0.5 text-xs text-muted-foreground">{e.detail}</p>}
+                    {detail && <p className="mt-0.5 text-xs text-muted-foreground">{detail}</p>}
                   </div>
                 </div>
               );
@@ -201,7 +229,7 @@ const COLUMNS: DataTableColumn<ApiClassSessionEventLog>[] = [
     key: "event",
     header: "Event",
     render: (r) => {
-      const meta = EVENT_META[r.eventType];
+      const meta = eventMeta(r.eventType);
       const Icon = meta.icon;
       return (
         <span className="inline-flex items-center gap-1.5 text-sm text-foreground">
@@ -234,7 +262,7 @@ const COLUMNS: DataTableColumn<ApiClassSessionEventLog>[] = [
   {
     key: "detail",
     header: "Detail",
-    render: (r) => <span className="line-clamp-2 text-xs text-muted-foreground">{r.detail ?? "—"}</span>,
+    render: (r) => <span className="line-clamp-2 text-xs text-muted-foreground">{formatDetail(r) ?? "—"}</span>,
   },
 ];
 
@@ -245,10 +273,10 @@ function toCsv(rows: ApiClassSessionEventLog[]) {
       r.occurredAtUtc,
       r.batchName ?? (r.sessionType === "Demo" ? "Demo class" : "Class session"),
       r.teacherName,
-      EVENT_META[r.eventType].label,
+      eventMeta(r.eventType).label,
       r.participantName ?? "",
       r.isExpected ? "Expected" : "Unexpected",
-      r.detail ?? "",
+      formatDetail(r) ?? "",
     ])
   );
 }
