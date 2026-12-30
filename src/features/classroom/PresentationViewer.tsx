@@ -13,6 +13,7 @@ import { listResourceFolders } from "@/api/resourceFolders";
 import { useSession } from "@/state/session";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import SlideAnnotationLayer from "./SlideAnnotationLayer";
+import PdfLinks from "./PdfLinks";
 import type { ToolId } from "./drawing";
 import type { SlideMarkOp, SlideMarksStore } from "./slideMarks";
 import { useRecordingSurface } from "./recording/surfaces";
@@ -479,6 +480,8 @@ const PresentationViewer = forwardRef<PresentationViewerHandle, PresentationView
               width={markWidth}
               onOp={sendMark}
             />
+            {/* deckVersion: a replaced deck keeps the same page number */}
+            <PdfLinks key={deckVersion} pdf={docRef.current} page={pageIndex + 1} />
           </div>
         </div>
         {(rendering || uploading) && (

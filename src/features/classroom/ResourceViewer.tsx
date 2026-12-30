@@ -12,6 +12,7 @@ import { drawCursor, drawStroke, isFreehand, type Stroke, type ToolId } from "./
 import { EraserIcon } from "./EraserIcon";
 import { paintSurround } from "./surround";
 import SlideAnnotationLayer from "./SlideAnnotationLayer";
+import PdfLinks from "./PdfLinks";
 import { SlideMarksStore } from "./slideMarks";
 import { openShareChannel, type ShareChannelMessage } from "./shareMarks";
 
@@ -510,6 +511,7 @@ function Stage({ kind, pdf, pptx, onSlideCount, page, zoom, surround, objectUrl,
             style={{ width: box.w, height: box.h, cursor: drawOn ? drawCursor(tool, color, width) : undefined }}
           />
         )}
+        {kind === "pdf" && box.w > 0 && <PdfLinks pdf={pdf} page={page} />}
       </div>
     </div>
   );
