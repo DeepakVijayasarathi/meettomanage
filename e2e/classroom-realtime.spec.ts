@@ -335,7 +335,7 @@ test("a network outage reconnects everyone, keeping mute choices and the present
   const room = `qa-net-${Date.now()}`;
   const teacher = await join(baseURL!, "Teacher", "Priya Teacher", room);
   const student = await join(baseURL!, "Parent", "Avyaan", room);
-  await openSlides(teacher.context);
+  await openVideoTab(teacher.context);
   await teacher.page.bringToFront();
   await button(teacher.page, "Present now").click();
   await expect(shareVideo(student.page)).toBeVisible({ timeout: 20_000 });
@@ -356,6 +356,7 @@ test("a network outage reconnects everyone, keeping mute choices and the present
     await expect(student.page.getByText("Priya Teacher", { exact: true }), "one teacher tile").toHaveCount(1, { timeout: 20_000 });
     await expect(teacher.page.getByText("Avyaan", { exact: true }), "one student tile").toHaveCount(1, { timeout: 20_000 });
     await expect.poll(async () => (await contentShare(student.page)).lit, { timeout: 30_000, message: "the lesson picture is live" }).toBeGreaterThan(0.8);
+    await expectHeard(student.page, true, true, `voice and video sound after outage ${round}`);
     if (round === 1) {
       await expect(button(teacher.page, "Stop presenting")).toBeVisible();
       await expect(button(student.page, "Turn on camera")).toBeVisible();
@@ -365,4 +366,92 @@ test("a network outage reconnects everyone, keeping mute choices and the present
   await student.page.screenshot({ path: "test-results/realtime/student-after-outages.png" });
   await teacher.context.close();
   await student.context.close();
+});
+
+/** Which of the two test tones are in the sound this person's browser is playing for the others. */
+async function hears(page: Page) {
+  return page.evaluate(async () => {
+    const w = window as unknown as { __ears?: AudioContext };
+    const ctx = (w.__ears ??= new AudioContext());
+    await ctx.resume();
+    const analyser = ctx.createAnalyser();
+    analyser.fftSize = 8192;
+    analyser.smoothingTimeConstant = 0;
+    const sources = [...document.querySelectorAll("audio")]
+      .map((a) => a.srcObject as MediaStream | null)
+      .filter((s): s is MediaStream => !!s && s.getAudioTracks().length > 0)
+      .map((s) => ctx.createMediaStreamSource(s));
+    sources.forEach((s) => s.connect(analyser));
+    await new Promise((r) => setTimeout(r, 700));
+    const bins = new Float32Array(analyser.frequencyBinCount);
+    analyser.getFloatFrequencyData(bins);
+    sources.forEach((s) => s.disconnect());
+    const has = (hz: number) => {
+      const at = Math.round((hz * analyser.fftSize) / ctx.sampleRate);
+      return Math.max(...bins.slice(at - 3, at + 4)) > -70;
+    };
+    return { voice: has(440), video: has(1500) };
+  });
+}
+
+const expectHeard = (page: Page, voice: boolean, video: boolean, when: string) =>
+  expect.poll(() => hears(page), { message: when, timeout: 20_000 }).toEqual({ voice, video });
+
+/** A tab playing sound, standing in for the YouTube video (the teacher's fake voice is a 440 Hz tone). */
+async function openVideoTab(context: BrowserContext) {
+  const tab = await openSlides(context);
+  await tab.evaluate(async () => {
+    const ctx = new AudioContext();
+    const tone = ctx.createOscillator();
+    const gain = ctx.createGain();
+    tone.frequency.value = 1500;
+    gain.gain.value = 0.3;
+    tone.connect(gain).connect(ctx.destination);
+    tone.start();
+    await ctx.resume();
+  });
+  return tab;
+}
+
+test("students hear the sound of a video the teacher shares, also with the teacher's mic off", async ({ baseURL }) => {
+  test.setTimeout(240_000);
+  const room = `qa-sound-${Date.now()}`;
+  const teacher = await join(baseURL!, "Teacher", "Priya Teacher", room, null);
+  const student = await join(baseURL!, "Parent", "Avyaan", room);
+  await expectHeard(student.page, true, false, "before presenting: the teacher's voice only");
+
+  const video = await openVideoTab(teacher.context);
+  await teacher.page.bringToFront();
+  await button(teacher.page, "Present now").click();
+  await expect(shareVideo(student.page)).toBeVisible({ timeout: 20_000 });
+  await expectHeard(student.page, true, true, "presenting: voice and video sound");
+  await expect(teacher.page.getByText("Others can't hear this share")).toHaveCount(0);
+  await student.page.screenshot({ path: "test-results/realtime/student-hears-video.png" });
+
+  await button(teacher.page, "Turn off microphone").click();
+  await expectHeard(student.page, false, true, "teacher muted: the video is still heard");
+  await button(teacher.page, "Turn on microphone").click();
+  await expectHeard(student.page, true, true, "teacher unmuted again");
+
+  await button(teacher.page, "Stop presenting").click();
+  await expectHeard(student.page, true, false, "share stopped: the video's sound is gone");
+
+  // Muted before presenting must stay muted, with the video still audible.
+  await button(teacher.page, "Turn off microphone").click();
+  await expectHeard(student.page, false, false, "muted, not presenting");
+  await button(teacher.page, "Present now").click();
+  await expectHeard(student.page, false, true, "presenting while muted");
+
+  // Someone who joins while the video is playing hears it too.
+  const late = await join(baseURL!, "Parent", "Diya", room);
+  await expectHeard(late.page, false, true, "late joiner");
+
+  await video.close(); // ends the capture the way the browser's own "Stop sharing" does
+  await expectHeard(student.page, false, false, "shared tab closed: silence, mic still off");
+  await button(teacher.page, "Turn on microphone").click();
+  await expectHeard(student.page, true, false, "voice back after the share");
+
+  await teacher.context.close();
+  await student.context.close();
+  await late.context.close();
 });

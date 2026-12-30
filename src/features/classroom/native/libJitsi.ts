@@ -24,6 +24,10 @@ export interface JitsiTrack {
   mute?(): Promise<void>;
   unmute?(): Promise<void>;
   dispose?(): Promise<void>;
+  /** The browser track being sent (the mixed one while an effect is on). */
+  getTrack?(): MediaStreamTrack;
+  /** Local tracks: process the stream before it is sent; undefined removes the effect. */
+  setEffect?(effect: unknown): Promise<void>;
   addEventListener(event: string, handler: (...args: any[]) => void): void;
   removeEventListener?(event: string, handler: (...args: any[]) => void): void;
 }

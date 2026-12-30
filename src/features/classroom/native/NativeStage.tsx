@@ -644,6 +644,8 @@ export default function NativeStage({ api, mode, onLeave, hideLeave, title, inCl
   const [prefs, setPrefsState] = useState(readPrefs);
   const [layoutOpen, setLayoutOpen] = useState(false);
   const [noShareOpen, setNoShareOpen] = useState(false);
+  // "This share has no sound" is said once per share; OK puts it away until the next one.
+  const [silentShareOk, setSilentShareOk] = useState(false);
   const [shortcutsOpen, setShortcutsOpen] = useState(false);
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [audioBlocked, setAudioBlocked] = useState(false);
@@ -661,6 +663,9 @@ export default function NativeStage({ api, mode, onLeave, hideLeave, title, inCl
   const joined = s.phase === "joined";
   useWakeLock(joined);
   const local = s.participants.find((p) => p.isLocal);
+  useEffect(() => {
+    if (!local?.desktopTrack) setSilentShareOk(false);
+  }, [local?.desktopTrack]);
   const sharers = s.participants.filter((p) => p.desktopTrack);
   const unread = panel === "chat" ? 0 : s.messages.filter((m) => !m.self).length - seen;
   const isModerator = s.isModerator;
@@ -999,6 +1004,12 @@ export default function NativeStage({ api, mode, onLeave, hideLeave, title, inCl
               <p role="status" className="absolute left-1/2 top-3 z-20 flex -translate-x-1/2 items-center gap-2 rounded-full bg-call-surface px-4 py-2 text-xs text-call-ink/80 shadow-lg">
                 <SignalLow className="h-4 w-4 text-call-danger" aria-hidden /> Your connection is weak. Turning off your camera may help.
               </p>
+            )}
+            {s.shareSilent && local?.desktopTrack && !silentShareOk && !s.deviceError && !s.reconnecting && (
+              <div role="status" className="absolute left-1/2 top-3 z-20 flex w-max max-w-[calc(100%-2rem)] -translate-x-1/2 items-center gap-3 rounded-2xl bg-call-surface px-4 py-2 text-xs leading-4 text-call-ink/80 shadow-lg">
+                <span>Others can't hear this share. Playing a video? Stop presenting, then present again with <b>Share tab audio</b> ticked.</span>
+                <button type="button" onClick={() => setSilentShareOk(true)} className="shrink-0 font-semibold underline">OK</button>
+              </div>
             )}
             {s.deviceError && joined && !s.reconnecting && (
               <p className="absolute left-1/2 top-3 z-20 w-max max-w-[calc(100%-6rem)] -translate-x-1/2 rounded-2xl bg-call-surface px-4 py-2 text-center text-xs leading-4 text-call-ink/80 shadow-lg">{s.deviceError}</p>

@@ -1,5 +1,6 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import { VirtualBackgroundEffect, type BackgroundChoice } from "./virtualBackground";
+import { ShareAudioEffect } from "./shareAudio";
 import {
   loadLibJitsiMeet,
   serviceUrlFor,
@@ -95,6 +96,8 @@ export interface NativeState {
   messages: NativeChatMessage[];
   /** Why the local camera/mic couldn't be opened, if they couldn't. */
   deviceError: string | null;
+  /** We are presenting, but nothing from the shared tab/screen can be heard by the others. */
+  shareSilent: boolean;
   /** True while the media connection has dropped and the library is trying to restore it. */
   reconnecting: boolean;
   /** Recent emoji reactions (kept a few seconds for the floating animation). */
@@ -266,6 +269,7 @@ export class NativeJitsiApi {
     recording: false,
     messages: [],
     deviceError: null,
+    shareSilent: false,
     reconnecting: false,
     reactions: [],
     spotlightId: null,
@@ -286,6 +290,12 @@ export class NativeJitsiApi {
   private localVideo: JitsiTrack | null = null;
   private bgEffect: VirtualBackgroundEffect | null = null;
   private localDesktop: JitsiTrack | null = null;
+  /** The shared tab/screen's sound, when the teacher ticked "Share tab audio". */
+  private shareAudio: JitsiTrack | null = null;
+  /** How that sound is being sent: mixed into this mic, or on its own when there is no mic. */
+  private shareMix: JitsiTrack | null = null;
+  private shareAlone: JitsiTrack | null = null;
+  private shareAudioQueue: Promise<void> = Promise.resolve();
   /** True while a share is being started (the browser's picker is open). */
   private shareStarting = false;
   /** Weak-connection saver: true while we are sending and asking for small video only. */
@@ -461,7 +471,7 @@ export class NativeJitsiApi {
     if (this.disposed) return;
     this.disposed = true;
     if (this.bandwidthTimer) clearTimeout(this.bandwidthTimer);
-    for (const t of [this.localAudio, this.localVideo, this.localDesktop]) t?.dispose?.().catch(() => undefined);
+    for (const t of [this.localAudio, this.localVideo, this.localDesktop, this.shareAudio]) t?.dispose?.().catch(() => undefined);
     this.conference?.leave().catch(() => undefined);
     Promise.resolve(this.connection?.disconnect()).catch(() => undefined);
     navigator.mediaDevices?.removeEventListener?.("devicechange", this.onDeviceChange);
@@ -747,7 +757,8 @@ export class NativeJitsiApi {
     await Promise.race([leaving, new Promise((r) => setTimeout(r, 3000))]);
     // A track keeps the name it had in the old room (which carries our old id), and others can't
     // match that to the new us: their picture of our camera and screen stayed blank.
-    for (const t of [this.localAudio, this.localVideo, this.localDesktop]) t?.setSourceName?.(null);
+    for (const t of [this.localAudio, this.localVideo, this.localDesktop, this.shareAudio]) t?.setSourceName?.(null);
+    this.shareAlone = null;
     if (!this.disposed && !this.connection) this.connect();
   }
 
@@ -842,6 +853,7 @@ export class NativeJitsiApi {
     // Still presenting from before a reconnect: send the screen again. (Read now, before any wait.)
     const share = this.localDesktop;
     if (!share) return;
+    void Promise.all([audio, video]).then(() => this.sendShareAudio());
     conf.setLocalParticipantProperty(SHARE_PROP, "1");
     await Promise.all([audio, video]);
     if (this.conference !== conf || this.localDesktop !== share) return;
@@ -870,7 +882,7 @@ export class NativeJitsiApi {
         isLocal: true,
         name: this.displayName,
         role: conf.isModerator() ? "moderator" : "participant",
-        audioTrack: this.localAudio ?? undefined,
+        audioTrack: this.localAudio ?? this.shareAudio ?? undefined,
         videoTrack: this.localVideo ?? undefined,
         audioMuted: !this.localAudio || this.localAudio.isMuted(),
         videoMuted: !this.localVideo || this.localVideo.isMuted(),
@@ -1139,11 +1151,14 @@ export class NativeJitsiApi {
       try {
         const [created] = await this.lib.createLocalTracks({ devices: [kind], constraints: this.options.configOverwrite?.constraints });
         track = created;
+        // A shared video's sound may be holding the one audio slot: free it for the mic.
+        if (kind === "audio") await this.releaseShareAudio();
         if (kind === "audio") this.localAudio = created;
         else this.localVideo = created;
         await this.conference?.addTrack(created);
         this.patchParticipant(this.state.localId, kind === "audio" ? { audioTrack: created, audioMuted: false } : { videoTrack: created, videoMuted: false });
         this.emit(kind === "audio" ? "audioMuteStatusChanged" : "videoMuteStatusChanged", { muted: false });
+        if (kind === "audio") await this.sendShareAudio();
         this.update({ deviceError: null });
         this.refreshPreview();
         if (kind === "video") void this.reapplyBackground();
@@ -1165,9 +1180,11 @@ export class NativeJitsiApi {
     this.shareStarting = true;
     const fps = this.options.configOverwrite?.desktopSharingFrameRate;
     let desktop: JitsiTrack;
+    let sound: JitsiTrack | undefined;
     try {
       const tracks = await withShareCaptureSize(() => this.lib.createLocalTracks({ devices: ["desktop"], desktopSharingFrameRate: fps }));
       desktop = tracks.find((t) => t.getType() === "video") ?? tracks[0];
+      sound = tracks.find((t) => t.getType() === "audio");
       // The library then sets its own frame-rate rule, which replaces ours: put the size back.
       await (desktop as any)?.getTrack?.()?.applyConstraints?.(SHARE_CAPTURE)?.catch?.(() => undefined);
     } catch {
@@ -1178,9 +1195,12 @@ export class NativeJitsiApi {
     }
     if (!desktop || this.disposed) {
       void desktop?.dispose?.().catch(() => undefined);
+      void sound?.dispose?.().catch(() => undefined);
       return;
     }
     this.localDesktop = desktop;
+    this.shareAudio = sound ?? null;
+    this.update({ shareSilent: !sound });
     desktop.addEventListener(this.lib.events.track.LOCAL_TRACK_STOPPED, () => void this.stopScreenShare());
     try {
       // Multi-stream (current Jitsi): the share is a second video source beside the camera.
@@ -1195,13 +1215,66 @@ export class NativeJitsiApi {
     this.patchParticipant(this.state.localId, { desktopTrack: desktop });
     this.recomputeSharing();
     this.emit("screenSharingStatusChanged", { on: true });
+    await this.sendShareAudio();
+  }
+
+  /** Makes the shared sound part of what this person sends. */
+  private sendShareAudio() {
+    return this.queueShareAudio(() => this.routeShareAudio(this.shareAudio));
+  }
+
+  /** Takes it out again, leaving the mic as it was (before the mic changes, or the share ends). */
+  private releaseShareAudio() {
+    return this.queueShareAudio(() => this.routeShareAudio(null));
+  }
+
+  private queueShareAudio(step: () => Promise<void>) {
+    this.shareAudioQueue = this.shareAudioQueue.then(step).catch((err: unknown) => {
+      console.warn("[classroom] couldn't send the shared sound", err);
+      if (this.shareAudio) this.update({ shareSilent: true });
+    });
+    return this.shareAudioQueue;
+  }
+
+  private async routeShareAudio(sound: JitsiTrack | null) {
+    const mic = this.localAudio;
+    if (this.shareMix && (this.shareMix !== mic || !sound)) {
+      const mixed = this.shareMix;
+      this.shareMix = null;
+      await mixed.setEffect?.(undefined);
+    }
+    if (this.shareAlone && (mic || this.shareAlone !== sound)) {
+      const alone = this.shareAlone;
+      this.shareAlone = null;
+      await this.conference?.removeTrack(alone);
+      this.patchParticipant(this.state.localId, { audioTrack: mic ?? undefined });
+    }
+    const source = sound?.getTrack?.();
+    if (!sound || !source) return;
+    if (mic) {
+      if (this.shareMix) return;
+      if (!mic.setEffect) throw new Error("This video server can't mix in shared sound.");
+      await mic.setEffect(new ShareAudioEffect(source));
+      this.shareMix = mic;
+      // Same track object, new sound inside it: tell anyone reading it (the recorder).
+      this.patchParticipant(this.state.localId, { audioTrack: mic });
+    } else if (this.conference && !this.shareAlone) {
+      await this.conference.addTrack(sound);
+      this.shareAlone = sound;
+      this.patchParticipant(this.state.localId, { audioTrack: sound });
+    }
   }
 
   private async stopScreenShare() {
     const desktop = this.localDesktop;
     if (!desktop) return;
     this.localDesktop = null;
+    const sound = this.shareAudio;
+    this.shareAudio = null;
+    this.update({ shareSilent: false });
     this.conference?.setLocalParticipantProperty(SHARE_PROP, "0");
+    await this.releaseShareAudio();
+    await sound?.dispose?.().catch(() => undefined);
     if (this.shareReplacedCamera) {
       // Put the (possibly newly chosen) camera back where the share was.
       await this.conference?.replaceTrack(desktop, this.localVideo).catch(() => undefined);
@@ -1336,6 +1409,7 @@ export class NativeJitsiApi {
     // Keep the mute state: switching device must never switch someone's mic on.
     const wasMuted = old ? old.isMuted() : false;
     if (wasMuted) await created.mute?.();
+    if (kind === "audio") await this.releaseShareAudio();
     if (this.conference) {
       // On an older server the share took the camera's place: swap the camera quietly and put it
       // back when the share stops. On current servers the camera is sent beside the share.
@@ -1353,6 +1427,7 @@ export class NativeJitsiApi {
     else this.localVideo = created;
     void old?.dispose?.().catch(() => undefined);
     if (kind === "video") void this.reapplyBackground();
+    else await this.sendShareAudio();
     this.patchParticipant(this.state.localId, kind === "audio" ? { audioTrack: created, audioMuted: wasMuted } : { videoTrack: created, videoMuted: wasMuted });
     this.update(kind === "audio" ? { micId: deviceId, deviceError: notice ?? null } : { cameraId: deviceId, deviceError: notice ?? null });
     this.refreshPreview();
