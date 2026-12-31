@@ -6,6 +6,8 @@ import { Sparkles,
 } from "lucide-react";
 
 import PlatformShell, { usePlatformAdmin } from "./PlatformShell";
+import EnrollmentFieldsEditor from "./EnrollmentFieldsEditor";
+import type { EnrollmentField } from "@/api/enrollmentFields";
 import { platformRequest as request, type PlatformTenant as Tenant } from "@/api/platform";
 import { saasPlatform, formatDay, formatMoney, type PlanView, type SubscriptionRow } from "@/api/saas";
 import { tenantLoginUrl } from "@/lib/tenantDiscovery";
@@ -63,6 +65,8 @@ function TenantManagement() {
   const [draft, setDraft] = useState<Draft>(empty);
   const [retry, setRetry] = useState<string | null>(null);
   const [formError, setFormError] = useState("");
+  // Null until the defaults load; the server applies the same defaults when none are sent.
+  const [enrollmentFields, setEnrollmentFields] = useState<EnrollmentField[] | null>(null);
   const [deleting, setDeleting] = useState<Tenant | null>(null);
   const [confirmCode, setConfirmCode] = useState("");
 
@@ -84,7 +88,12 @@ function TenantManagement() {
     } catch { setError("Could not copy the URL to the clipboard."); }
   };
 
-  function openCreate() { setRetry(null); setDraft(empty); setFormError(""); setDialogOpen(true); }
+  function openCreate() {
+    setRetry(null); setDraft(empty); setFormError(""); setDialogOpen(true); setEnrollmentFields(null);
+    void request<EnrollmentField[]>("/enrollment-form/defaults", token)
+      .then(result => setEnrollmentFields(result.length ? result : null))
+      .catch(() => setEnrollmentFields(null));
+  }
   function openRetry(tenant: Tenant) { setRetry(tenant.id); setDraft({ ...empty, code: tenant.code, name: tenant.name }); setFormError(""); setDialogOpen(true); }
 
   async function submit(event: FormEvent) {
@@ -93,6 +102,8 @@ function TenantManagement() {
       const body = {
         ...draft, databaseName: draft.databaseName.trim() || undefined, adminEmail: draft.adminEmail.trim() || undefined,
         adminPin: draft.adminPin || undefined, planCode: draft.planCode || undefined,
+        // A linked or retried database keeps the form it already has.
+        enrollmentFields: newDatabase ? enrollmentFields ?? undefined : undefined,
       };
       const created = await request<{ status?: string }>(retry ? `/tenants/${retry}/retry` : "/tenants", token, "POST", body);
       setNotice(created?.status === "Suspended"
@@ -293,6 +304,12 @@ function TenantManagement() {
               <p className="text-xs text-muted-foreground">A paid plan chosen here is complimentary until you invoice it from Subscriptions &amp; invoices.</p>
             </div>}
           </div>
+          {newDatabase && enrollmentFields && <details className="rounded-xl border border-border p-4">
+            <summary className="cursor-pointer text-sm font-semibold">
+              Enrollment form fields ({enrollmentFields.filter(f => f.enabled).length} shown, {enrollmentFields.filter(f => f.required).length} required)
+            </summary>
+            <div className="mt-3"><EnrollmentFieldsEditor fields={enrollmentFields} onChange={setEnrollmentFields} disabled={busy} /></div>
+          </details>}
           <DialogFooter>
             <Button type="button" variant="ghost" disabled={busy} onClick={() => setDialogOpen(false)}>Cancel</Button>
             <Button disabled={busy}>{busy && <Loader2 className="animate-spin" />}{busy ? "Setting up tenant…" : retry ? "Retry setup" : "Create tenant"}</Button>

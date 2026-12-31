@@ -21,6 +21,14 @@ import { useApiData } from "@/api/hooks";
 import { listCourseOptions } from "@/api/courses";
 import { submitEnrollmentForm } from "@/api/parentPortal";
 import { getMyAccount } from "@/api/account";
+import {
+  LEGACY_ENROLLMENT_FIELDS,
+  ageFromDob,
+  getEnrollmentFields,
+  optionLabel,
+  type EnrollmentField,
+  type EnrollmentSection,
+} from "@/api/enrollmentFields";
 import { realEmail } from "@/lib/parentLogin";
 import {
   DAYS_PER_WEEK_OPTIONS,
@@ -52,6 +60,18 @@ function phoneError(value: string, label: string): string | undefined {
   return undefined;
 }
 
+const PLACEHOLDERS: Record<string, string> = {
+  childName: "e.g. Aarav Kapoor",
+  grade: "e.g. Pre-K, Grade 2",
+  schoolName: "e.g. Green Valley School",
+  parentName: "e.g. Priya Kapoor",
+  parentEmail: "you@email.com",
+  emergencyContactName: "Another guardian / relative",
+  address: "Street, city, state, PIN",
+  allergies: "e.g. None, or specify allergies",
+  notes: "Learning style, prior experience, goals…",
+};
+
 interface EnrollmentForm {
   // Student
   childName: string;
@@ -68,6 +88,10 @@ interface EnrollmentForm {
   emergencyContactName: string;
   emergencyContactPhone: string;
   address: string;
+  alternatePhone: string;
+  city: string;
+  /** Extra questions the platform admin added for this academy. */
+  [custom: `custom_${string}`]: string;
   // Course & consent
   courseInterest: string;
   batchType: "group" | "individual" | "";
@@ -123,8 +147,9 @@ export default function ParentEnrollment() {
   // Parent/contact fields carry over between children on the same account (same
   // parent, same address); everything else is this specific child's own answers and
   // must start blank for each one.
-  function buildInitialForm(prev?: EnrollmentForm): EnrollmentForm {
+  function buildInitialForm(prev?: EnrollmentForm, carried: string[] = []): EnrollmentForm {
     return {
+      ...Object.fromEntries(carried.map((key) => [key, (prev as unknown as Record<string, string>)?.[key] ?? ""])),
       childName: child?.name ?? "",
       dob: "",
       grade: child?.grade ?? "",
@@ -138,6 +163,8 @@ export default function ParentEnrollment() {
       emergencyContactName: prev?.emergencyContactName ?? "",
       emergencyContactPhone: prev?.emergencyContactPhone ?? "",
       address: prev?.address ?? "",
+      alternatePhone: prev?.alternatePhone ?? "",
+      city: prev?.city ?? "",
       courseInterest: child?.courseId ?? "",
       batchType: "",
       daysPerWeek: null,
@@ -153,6 +180,14 @@ export default function ParentEnrollment() {
 
   const [form, setForm] = useState<EnrollmentForm>(() => buildInitialForm());
 
+  // Which questions this academy asks (chosen by the platform admin).
+  const { data: apiFields, loading: fieldsLoading } = useApiData(() => getEnrollmentFields(), LEGACY_ENROLLMENT_FIELDS, []);
+  const fields = usingApi
+    ? apiFields.length > 0 ? apiFields : fieldsLoading ? [] : LEGACY_ENROLLMENT_FIELDS
+    : LEGACY_ENROLLMENT_FIELDS;
+  const fieldsFor = (section: EnrollmentSection) => fields.filter((f) => f.enabled && f.section === section);
+  const valueOf = (key: string) => String((form as unknown as Record<string, unknown>)[key] ?? "");
+
   // useState's initializer above only ever runs on this component's first mount — but
   // switching to a different child (e.g. right after "Add Child") reuses this same
   // route/component instance with just a new childId, not a fresh one. Without this,
@@ -162,7 +197,7 @@ export default function ParentEnrollment() {
   useEffect(() => {
     if (previousChildIdRef.current === childId) return;
     previousChildIdRef.current = childId;
-    setForm((prev) => buildInitialForm(prev));
+    setForm((prev) => buildInitialForm(prev, fieldsFor("parent").map((f) => f.key)));
     setStep(0);
     setErrors({});
     setError(null);
@@ -220,7 +255,7 @@ export default function ParentEnrollment() {
   // fallback when the first isn't free; an individual batch keeps one.
   const slotsPerDay = form.batchType === "group" ? GROUP_SLOTS_PER_DAY : 1;
 
-  type FieldErrors = Partial<Record<keyof EnrollmentForm | "schedule", string>>;
+  type FieldErrors = Record<string, string | undefined>;
   const [errors, setErrors] = useState<FieldErrors>({});
 
   function update<K extends keyof EnrollmentForm>(key: K, value: EnrollmentForm[K]) {
@@ -229,36 +264,42 @@ export default function ParentEnrollment() {
     setErrors((e) => (e[key] ? { ...e, [key]: undefined } : e));
   }
 
+  function fieldError(field: EnrollmentField): string | undefined {
+    const value = valueOf(field.key).trim();
+    const label = field.label;
+    if (field.key === "childName") return value.length < 2 ? "Enter the student's full name." : undefined;
+    if (field.key === "dob") {
+      if (!value) return `${label} is required.`;
+      const dob = new Date(value);
+      const ageYears = (Date.now() - dob.getTime()) / (365.25 * 86400_000);
+      if (Number.isNaN(dob.getTime()) || ageYears < 0) return `${label} must be in the past.`;
+      return ageYears < 1 || ageYears > 18 ? "The student's age must be between 1 and 18." : undefined;
+    }
+    if (!value) {
+      if (!field.required) return undefined;
+      return field.type === "select" ? `Select ${label.toLowerCase()}.` : `${label} is required.`;
+    }
+    if (field.type === "phone") return phoneError(value, label);
+    if (field.type === "email" && !EMAIL_RE.test(value)) return "Enter a valid email address.";
+    if (field.key === "parentName" && value.length < 2) return `${label} is required.`;
+    if (field.key === "emergencyContactName" && value.length < 2) return `${label} is required.`;
+    if (field.key === "address" && value.length < 10) return "Enter the full home address (street, city, PIN), or leave it blank.";
+    return undefined;
+  }
+
   function validateStep(target: number): FieldErrors {
     const next: FieldErrors = {};
-    if (target === 0) {
-      if (form.childName.trim().length < 2) next.childName = "Enter the student's full name.";
-      if (!form.dob) {
-        next.dob = "Date of birth is required.";
-      } else {
-        const dob = new Date(form.dob);
-        const ageYears = (Date.now() - dob.getTime()) / (365.25 * 86400_000);
-        if (Number.isNaN(dob.getTime()) || ageYears < 0) next.dob = "Date of birth must be in the past.";
-        else if (ageYears < 1 || ageYears > 18) next.dob = "The student's age must be between 1 and 18.";
-      }
-      if (!form.gender) next.gender = "Select a gender.";
-      if (!form.grade.trim()) next.grade = "Grade / class is required.";
-      if (!form.schoolName.trim()) next.schoolName = "Current school is required.";
-    } else if (target === 1) {
-      if (form.parentName.trim().length < 2) next.parentName = "Parent / guardian name is required.";
-      if (!form.relationship) next.relationship = "Select your relationship to the student.";
-      const parentPhoneError = phoneError(form.parentPhone, "Contact number");
-      if (parentPhoneError) next.parentPhone = parentPhoneError;
-      // Optional: WhatsApp-only parents have none (they sign in with their mobile number).
-      if (form.parentEmail.trim() && !EMAIL_RE.test(form.parentEmail.trim())) next.parentEmail = "Enter a valid email address.";
-      if (form.emergencyContactName.trim().length < 2) next.emergencyContactName = "Emergency contact name is required.";
-      const emergencyPhoneError = phoneError(form.emergencyContactPhone, "Emergency contact number");
-      if (emergencyPhoneError) next.emergencyContactPhone = emergencyPhoneError;
-      else if (!parentPhoneError && phoneDigits(form.emergencyContactPhone) === phoneDigits(form.parentPhone))
+    const sections: EnrollmentSection[] = target === 0 ? ["student"] : target === 1 ? ["parent"] : ["other"];
+    for (const field of sections.flatMap(fieldsFor)) {
+      const message = fieldError(field);
+      if (message) next[field.key] = message;
+    }
+    if (target === 1) {
+      const asked = (key: string) => fieldsFor("parent").some((f) => f.key === key);
+      if (asked("parentPhone") && asked("emergencyContactPhone") && !next.parentPhone && !next.emergencyContactPhone
+        && form.emergencyContactPhone && phoneDigits(form.emergencyContactPhone) === phoneDigits(form.parentPhone))
         next.emergencyContactPhone = "The emergency contact should be a different number from your own.";
-      if (form.address.trim().length > 0 && form.address.trim().length < 10)
-        next.address = "Enter the full home address (street, city, PIN), or leave it blank.";
-    } else {
+    } else if (target === 2) {
       if (!form.courseInterest) next.courseInterest = "Select a course to continue.";
       if (!form.batchType) next.batchType = "Select group or individual batch.";
       if (!form.daysPerWeek) next.schedule = "Select how many days a week you'd like classes.";
@@ -289,6 +330,8 @@ export default function ParentEnrollment() {
   }
 
   function handleNext() {
+    // The questions are still loading: nothing can be checked yet.
+    if (fields.length === 0) return;
     const stepErrors = validateStep(step);
     setErrors(stepErrors);
     if (Object.values(stepErrors).some(Boolean)) return;
@@ -347,6 +390,7 @@ export default function ParentEnrollment() {
 
   function handleSubmit(e: FormEvent) {
     e.preventDefault();
+    if (fields.length === 0) return;
     // Re-validate every step on submit — Back-and-edit can invalidate an earlier one.
     for (const target of [0, 1, 2]) {
       const stepErrors = validateStep(target);
@@ -363,7 +407,10 @@ export default function ParentEnrollment() {
       // Answers travel as a JSON document keyed by field id (client-configurable schema).
       const orderedDays = SCHEDULE_DAYS.filter((d) => form.preferredDays.includes(d));
       const earliest = orderedDays.flatMap((d) => splitSlots(form.dayTimes[d])).sort()[0] ?? "";
-      submitEnrollmentForm({ ...form, preferredDays: orderedDays, preferredTime: timeBucket(earliest), timeZoneId: parentZone }, existingChildId ?? undefined)
+      // Send only the questions this academy asks.
+      const notAsked = new Set(fields.filter((f) => !f.enabled).map((f) => f.key));
+      const answers = Object.fromEntries(Object.entries(form).filter(([key]) => !notAsked.has(key)));
+      submitEnrollmentForm({ ...answers, preferredDays: orderedDays, preferredTime: timeBucket(earliest), timeZoneId: parentZone }, existingChildId ?? undefined)
         .then(() => {
           markEnrollmentComplete(childId);
           setActiveChildId(childId);
@@ -382,6 +429,52 @@ export default function ParentEnrollment() {
     markEnrollmentComplete(childId);
     setActiveChildId(childId);
     setSubmitted(true);
+  }
+
+  function renderField(field: EnrollmentField) {
+    const { key, type } = field;
+    const value = valueOf(key);
+    const set = (next: string) => update(key as keyof EnrollmentForm, next as never);
+    const age = key === "dob" ? ageFromDob(value) : null;
+    const wide = type === "textarea" || key === "childName" || key === "priorExperience";
+    return (
+      <div key={key} className={cn("flex flex-col gap-1.5", wide && "sm:col-span-2")}>
+        <Field
+          label={field.required ? field.label : `${field.label} (optional)`}
+          htmlFor={key}
+          required={field.required}
+          error={errors[key]}
+        >
+          {type === "select" ? (
+            <Select required={field.required} value={value} onValueChange={set}>
+              <SelectTrigger id={key}>
+                <SelectValue placeholder={`Select ${field.label.toLowerCase()}`} />
+              </SelectTrigger>
+              <SelectContent>
+                {(field.options ?? []).map((option) => (
+                  <SelectItem key={option} value={option}>
+                    {optionLabel(key, option)}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          ) : type === "textarea" ? (
+            <Textarea id={key} value={value} onChange={(e) => set(e.target.value)} placeholder={PLACEHOLDERS[key]} />
+          ) : (
+            <Input
+              id={key}
+              type={type === "date" || type === "email" ? type : "text"}
+              inputMode={type === "phone" ? "tel" : undefined}
+              required={field.required}
+              value={value}
+              onChange={(e) => set(e.target.value)}
+              placeholder={PLACEHOLDERS[key] ?? (type === "phone" ? "+91 98765 43210" : undefined)}
+            />
+          )}
+        </Field>
+        {age !== null && <p className="text-xs text-muted-foreground">Age: {age} year{age === 1 ? "" : "s"}</p>}
+      </div>
+    );
   }
 
   if (!usingApi && !child) {
@@ -484,144 +577,14 @@ export default function ParentEnrollment() {
         </CardHeader>
         <CardContent>
           <form onSubmit={handleSubmit} className="flex flex-col gap-5">
-            {step === 0 && (
-              <div className="flex flex-col gap-4">
-                <Field label="Student's full name" htmlFor="childName" required error={errors.childName}>
-                  <Input
-                    id="childName"
-                    required
-                    value={form.childName}
-                    onChange={(e) => update("childName", e.target.value)}
-                    placeholder="e.g. Aarav Kapoor"
-                  />
-                </Field>
-                <div className="grid gap-4 sm:grid-cols-2">
-                  <Field label="Date of birth" htmlFor="dob" required error={errors.dob}>
-                    <Input id="dob" type="date" required value={form.dob} onChange={(e) => update("dob", e.target.value)} />
-                  </Field>
-                  <Field label="Gender" htmlFor="gender" required error={errors.gender}>
-                    <Select required value={form.gender} onValueChange={(v) => update("gender", v)}>
-                      <SelectTrigger id="gender">
-                        <SelectValue placeholder="Select gender" />
-                      </SelectTrigger>
-                      <SelectContent>
-                        <SelectItem value="female">Female</SelectItem>
-                        <SelectItem value="male">Male</SelectItem>
-                        <SelectItem value="other">Other</SelectItem>
-                      </SelectContent>
-                    </Select>
-                  </Field>
-                </div>
-                <div className="grid gap-4 sm:grid-cols-2">
-                  <Field label="Grade / class" htmlFor="grade" required error={errors.grade}>
-                    <Input
-                      id="grade"
-                      required
-                      value={form.grade}
-                      onChange={(e) => update("grade", e.target.value)}
-                      placeholder="e.g. Pre-K, Grade 2"
-                    />
-                  </Field>
-                  <Field label="Current school" htmlFor="schoolName" required error={errors.schoolName}>
-                    <Input
-                      id="schoolName"
-                      required
-                      value={form.schoolName}
-                      onChange={(e) => update("schoolName", e.target.value)}
-                      placeholder="e.g. Green Valley School"
-                    />
-                  </Field>
-                </div>
-                <Field label="Prior experience in this subject" htmlFor="priorExperience">
-                  <Select value={form.priorExperience} onValueChange={(v) => update("priorExperience", v)}>
-                    <SelectTrigger id="priorExperience">
-                      <SelectValue placeholder="Select level (optional)" />
-                    </SelectTrigger>
-                    <SelectContent>
-                      <SelectItem value="none">Complete beginner</SelectItem>
-                      <SelectItem value="some">Some exposure</SelectItem>
-                      <SelectItem value="confident">Confident / advanced</SelectItem>
-                    </SelectContent>
-                  </Select>
-                </Field>
-              </div>
-            )}
-
-            {step === 1 && (
-              <div className="flex flex-col gap-4">
-                <div className="grid gap-4 sm:grid-cols-2">
-                  <Field label="Parent / guardian name" htmlFor="parentName" required error={errors.parentName}>
-                    <Input
-                      id="parentName"
-                      required
-                      value={form.parentName}
-                      onChange={(e) => update("parentName", e.target.value)}
-                      placeholder="e.g. Priya Kapoor"
-                    />
-                  </Field>
-                  <Field label="Relationship to student" htmlFor="relationship" required error={errors.relationship}>
-                    <Select required value={form.relationship} onValueChange={(v) => update("relationship", v)}>
-                      <SelectTrigger id="relationship">
-                        <SelectValue placeholder="Select relationship" />
-                      </SelectTrigger>
-                      <SelectContent>
-                        <SelectItem value="mother">Mother</SelectItem>
-                        <SelectItem value="father">Father</SelectItem>
-                        <SelectItem value="guardian">Guardian</SelectItem>
-                        <SelectItem value="other">Other</SelectItem>
-                      </SelectContent>
-                    </Select>
-                  </Field>
-                </div>
-                <div className="grid gap-4 sm:grid-cols-2">
-                  <Field label="Contact number" htmlFor="parentPhone" required error={errors.parentPhone}>
-                    <Input
-                      id="parentPhone"
-                      required
-                      value={form.parentPhone}
-                      onChange={(e) => update("parentPhone", e.target.value)}
-                      placeholder="+91 98765 43210"
-                    />
-                  </Field>
-                  <Field label="Email (optional)" htmlFor="parentEmail" error={errors.parentEmail}>
-                    <Input
-                      id="parentEmail"
-                      type="email"
-                      value={form.parentEmail}
-                      onChange={(e) => update("parentEmail", e.target.value)}
-                      placeholder="you@email.com"
-                    />
-                  </Field>
-                </div>
-                <div className="grid gap-4 sm:grid-cols-2">
-                  <Field label="Emergency contact name" htmlFor="emergencyContactName" required error={errors.emergencyContactName}>
-                    <Input
-                      id="emergencyContactName"
-                      required
-                      value={form.emergencyContactName}
-                      onChange={(e) => update("emergencyContactName", e.target.value)}
-                      placeholder="Another guardian / relative"
-                    />
-                  </Field>
-                  <Field label="Emergency contact number" htmlFor="emergencyContactPhone" required error={errors.emergencyContactPhone}>
-                    <Input
-                      id="emergencyContactPhone"
-                      required
-                      value={form.emergencyContactPhone}
-                      onChange={(e) => update("emergencyContactPhone", e.target.value)}
-                      placeholder="+91 98765 43210"
-                    />
-                  </Field>
-                </div>
-                <Field label="Home address (optional)" htmlFor="address" error={errors.address}>
-                  <Textarea
-                    id="address"
-                    value={form.address}
-                    onChange={(e) => update("address", e.target.value)}
-                    placeholder="Street, city, state, PIN"
-                  />
-                </Field>
-              </div>
+            {step < 2 && (
+              fields.length === 0 ? (
+                <p role="status" className="flex items-center gap-2 text-sm text-muted-foreground">
+                  <Loader2 className="h-4 w-4 animate-spin" /> Loading the form…
+                </p>
+              ) : (
+                <div key={step} className="grid gap-4 sm:grid-cols-2">{fieldsFor(step === 0 ? "student" : "parent").map(renderField)}</div>
+              )
             )}
 
             {step === 2 && (
@@ -778,22 +741,7 @@ export default function ParentEnrollment() {
                   />
                 </Field>
 
-                <Field label="Allergies or medical notes (optional)" htmlFor="allergies">
-                  <Textarea
-                    id="allergies"
-                    value={form.allergies}
-                    onChange={(e) => update("allergies", e.target.value)}
-                    placeholder="e.g. None, or specify allergies"
-                  />
-                </Field>
-                <Field label="Anything else we should know? (optional)" htmlFor="notes">
-                  <Textarea
-                    id="notes"
-                    value={form.notes}
-                    onChange={(e) => update("notes", e.target.value)}
-                    placeholder="Learning style, prior experience, goals…"
-                  />
-                </Field>
+                <div className="grid gap-4 sm:grid-cols-2">{fieldsFor("other").map(renderField)}</div>
 
                 <label
                   className={cn(
