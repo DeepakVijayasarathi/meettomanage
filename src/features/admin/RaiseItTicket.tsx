@@ -2,6 +2,7 @@ import { useState } from "react";
 import { LifeBuoy, Loader2, MessageSquarePlus } from "lucide-react";
 import { PageHeader } from "@/components/PageHeader";
 import { EmptyState } from "@/components/EmptyState";
+import { TicketImageGallery, TicketImagePicker } from "@/components/TicketImages";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
@@ -12,7 +13,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { useApiData } from "@/api/hooks";
 import {
-  IT_TICKET_PRIORITIES, IT_TICKET_TYPES, itTicketStatusLabel, itTicketTypeLabel, tenantItTickets,
+  IT_TICKET_PRIORITIES, IT_TICKET_TYPES, attachTicketImages, itTicketStatusLabel, itTicketTypeLabel, tenantItTickets,
   type ItTicket, type ItTicketPriority, type ItTicketType,
 } from "@/api/itTickets";
 import { toast } from "@/hooks/use-toast";
@@ -30,6 +31,7 @@ export default function RaiseItTicket() {
   const [priority, setPriority] = useState<ItTicketPriority>("Medium");
   const [title, setTitle] = useState("");
   const [description, setDescription] = useState("");
+  const [images, setImages] = useState<File[]>([]);
   const [submitting, setSubmitting] = useState(false);
   const [openId, setOpenId] = useState<string | null>(null);
 
@@ -37,8 +39,11 @@ export default function RaiseItTicket() {
     setSubmitting(true);
     try {
       const created = await tenantItTickets.create({ type, priority, title: title.trim(), description: description.trim() });
-      toast({ title: `Ticket ${created.reference} sent to IT`, description: "You can follow its status here." });
-      setCreating(false); setTitle(""); setDescription(""); setType("Bug"); setPriority("Medium");
+      const failed = await attachTicketImages(images, (file) => tenantItTickets.addImage(created.id, file));
+      toast(failed
+        ? { title: `Ticket ${created.reference} sent, but ${failed} image(s) did not upload`, description: "The IT team has your ticket.", variant: "error" }
+        : { title: `Ticket ${created.reference} sent to IT`, description: "You can follow its status here." });
+      setCreating(false); setImages([]); setTitle(""); setDescription(""); setType("Bug"); setPriority("Medium");
       reload();
     } catch (err) {
       toast({ title: "Could not raise the ticket", description: userMessage(err), variant: "error" });
@@ -68,6 +73,7 @@ export default function RaiseItTicket() {
                 {openId === t.id && (
                   <div className="mt-3 space-y-3 border-t pt-3 text-sm">
                     <p className="whitespace-pre-wrap">{t.description}</p>
+                    <TicketImageGallery count={t.imageCount ?? 0} load={(i) => tenantItTickets.image(t.id, i)} />
                     {t.resolution
                       ? <div className="rounded-lg bg-muted p-3"><p className="mb-1 text-xs font-semibold text-muted-foreground">Reply from IT</p><p className="whitespace-pre-wrap">{t.resolution}</p></div>
                       : <p className="text-xs text-muted-foreground">No reply yet.</p>}
@@ -109,6 +115,7 @@ export default function RaiseItTicket() {
               <Label htmlFor="it-desc">Details</Label>
               <Textarea id="it-desc" rows={5} value={description} maxLength={4000} onChange={(e) => setDescription(e.target.value)} placeholder="Describe the problem or request…" />
             </div>
+            <TicketImagePicker files={images} onChange={setImages} />
           </div>
           <DialogFooter>
             <Button variant="outline" onClick={() => setCreating(false)} disabled={submitting}>Cancel</Button>

@@ -15,13 +15,7 @@ pipeline {
         GITHUB_REPO    = 'https://github.com/DeepakVijayasarathi/meettomanage.git'
     }
 
-    triggers {
-        githubPush()
-        // Blog posts are published from the API on a schedule. Rebuild shortly after the
-        // final daily publishing slot so every new article gets crawler-ready HTML instead
-        // of temporarily falling back to the homepage SPA shell.
-        cron('TZ=Asia/Kolkata\nH 14 * * *')
-    }
+    // No triggers on purpose: a push never deploys. Deploy by hand with "Build Now" in Jenkins.
 
     stages {
 

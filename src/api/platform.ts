@@ -11,6 +11,13 @@ export function clearPlatformSession() {
   window.dispatchEvent(new Event(PLATFORM_SESSION_EVENT));
 }
 
+/** A file behind the operator sign-in (platformRequest only reads JSON). */
+export async function platformFile(path: string, token: string): Promise<Blob> {
+  const response = await fetch(`${base}/api/platform${path}`, { headers: { Authorization: `Bearer ${token}` } });
+  if (!response.ok) throw new Error("The file could not be loaded.");
+  return response.blob();
+}
+
 /** Separate operator credentials; never reads or overwrites a client's access token. */
 export async function platformRequest<T>(path: string, token: string, method = "GET", body?: unknown, signal?: AbortSignal): Promise<T> {
   const multipart = body instanceof FormData;

@@ -1,8 +1,9 @@
 import { useCallback, useState } from "react";
 import { Loader2, Plus, Trash2 } from "lucide-react";
 import PlatformShell, { usePlatformAdmin } from "./PlatformShell";
+import { TicketImageGallery, TicketImagePicker } from "@/components/TicketImages";
 import {
-  IT_TICKET_PRIORITIES, IT_TICKET_STATUSES, IT_TICKET_TYPES, itTicketStatusLabel, itTicketTypeLabel, platformItTickets,
+  IT_TICKET_PRIORITIES, IT_TICKET_STATUSES, IT_TICKET_TYPES, attachTicketImages, itTicketStatusLabel, itTicketTypeLabel, platformItTickets,
   type ItTicket, type ItTicketCounts, type ItTicketPriority, type ItTicketType, type ItTicketUpdate, type ItTicketStatus,
 } from "@/api/itTickets";
 import { ConsoleHeader, Notices, Pill, Segmented, StatStrip, inputClass, labelClass, panel, primaryButton, smallButton, td, th, useLoader } from "./saasUi";
@@ -28,6 +29,7 @@ function Board() {
   const [open, setOpen] = useState<string | null>(null);
   const [adding, setAdding] = useState(false);
   const [draft, setDraft] = useState(emptyNew);
+  const [images, setImages] = useState<File[]>([]);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
@@ -47,8 +49,10 @@ function Board() {
   }
 
   const add = () => run(async () => {
-    await platformItTickets.create(token, { ...draft, contactName: draft.contactName || undefined, contactEmail: draft.contactEmail || undefined });
-    setDraft(emptyNew); setAdding(false);
+    const created = await platformItTickets.create(token, { ...draft, contactName: draft.contactName || undefined, contactEmail: draft.contactEmail || undefined });
+    const failed = await attachTicketImages(images, file => platformItTickets.addImage(token, created.id, file));
+    setDraft(emptyNew); setImages([]); setAdding(false);
+    if (failed) { await tickets.reload(); throw new Error(`${created.reference} was added, but ${failed} image(s) did not upload.`); }
   }, "Ticket added.");
 
   return <div className="space-y-6">
@@ -71,6 +75,7 @@ function Board() {
         <label className={`${labelClass} sm:col-span-2`}><span>Details / customer feedback</span><textarea rows={4} maxLength={4000} className={inputClass} value={draft.description} onChange={e => setDraft({ ...draft, description: e.target.value })} /></label>
         <label className={labelClass}><span>Customer name (optional)</span><input className={inputClass} value={draft.contactName} onChange={e => setDraft({ ...draft, contactName: e.target.value })} /></label>
         <label className={labelClass}><span>Customer email (optional)</span><input className={inputClass} value={draft.contactEmail} onChange={e => setDraft({ ...draft, contactEmail: e.target.value })} /></label>
+        <div className="sm:col-span-2"><TicketImagePicker files={images} onChange={setImages} /></div>
       </div>
       <div className="flex gap-4"><button disabled={busy || !draft.title.trim() || !draft.description.trim()} className={primaryButton} onClick={() => { void add(); }}>{busy && <Loader2 className="h-4 w-4 animate-spin" />}Save ticket</button>
         <button className="text-sm font-medium text-muted-foreground underline-offset-4 hover:underline" onClick={() => setAdding(false)}>Cancel</button></div>
@@ -84,15 +89,15 @@ function Board() {
 
     <section className={`${panel} overflow-hidden`}><div className="overflow-x-auto"><table className="w-full text-left text-sm">
       <thead className="bg-muted/40 text-xs text-muted-foreground"><tr><th className={th}>Ticket</th><th className={th}>Type</th><th className={th}>Priority</th><th className={th}>Tenant</th><th className={th}>Status</th><th className={th}>Raised</th></tr></thead>
-      <tbody className="divide-y divide-border">{tickets.data.map(t => <TicketRows key={t.id} t={t} expanded={open === t.id} onToggle={() => setOpen(open === t.id ? null : t.id)} busy={busy}
+      <tbody className="divide-y divide-border">{tickets.data.map(t => <TicketRows key={t.id} t={t} loadImage={(i) => platformItTickets.image(token, t.id, i)} expanded={open === t.id} onToggle={() => setOpen(open === t.id ? null : t.id)} busy={busy}
         onSave={(body) => run(() => platformItTickets.update(token, t.id, body), `${t.reference} updated.`)}
         onDelete={() => { if (window.confirm(`Delete ${t.reference}? This cannot be undone.`)) void run(() => platformItTickets.remove(token, t.id), `${t.reference} deleted.`); }} />)}</tbody></table></div>
       {tickets.loaded && tickets.data.length === 0 && <p className="p-8 text-center text-sm text-muted-foreground">No tickets match.</p>}</section>
   </div>;
 }
 
-function TicketRows({ t, expanded, onToggle, busy, onSave, onDelete }: {
-  t: ItTicket; expanded: boolean; onToggle: () => void; busy: boolean; onSave: (body: ItTicketUpdate) => void; onDelete: () => void;
+function TicketRows({ t, loadImage, expanded, onToggle, busy, onSave, onDelete }: {
+  t: ItTicket; loadImage: (index: number) => Promise<Blob>; expanded: boolean; onToggle: () => void; busy: boolean; onSave: (body: ItTicketUpdate) => void; onDelete: () => void;
 }) {
   const [resolution, setResolution] = useState(t.resolution ?? "");
   const [assignedTo, setAssignedTo] = useState(t.assignedTo ?? "");
@@ -107,6 +112,7 @@ function TicketRows({ t, expanded, onToggle, busy, onSave, onDelete }: {
     </tr>
     {expanded && <tr><td colSpan={6} className="bg-muted/20 px-5 py-4"><div className="space-y-4">
       <p className="whitespace-pre-wrap text-sm">{t.description}</p>
+      <TicketImageGallery count={t.imageCount ?? 0} load={loadImage} />
       {t.raisedByEmail && <p className="text-xs text-muted-foreground">Contact: {t.raisedByName} · {t.raisedByEmail}</p>}
       <div className="grid gap-4 sm:grid-cols-3">
         <label className={labelClass}><span>Status</span><select className={inputClass} value={t.status} disabled={busy} onChange={e => onSave({ status: e.target.value as ItTicketStatus })}>{IT_TICKET_STATUSES.map(s => <option key={s.value} value={s.value}>{s.label}</option>)}</select></label>
