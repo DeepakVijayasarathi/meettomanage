@@ -34,6 +34,7 @@ import { withSavedPreferences } from "@/lib/enrollmentPreferences";
 import { listCourseOptions, type ApiCourseOption } from "@/api/courses";
 import { listPackagePlans, type ApiPackagePlan } from "@/api/billing";
 import { listBatches, type ApiBatch } from "@/api/batches";
+import { getEnrollmentFields, optionLabel } from "@/api/enrollmentFields";
 import type { Child } from "@/types";
 import { formatCurrency, formatDate, getInitials } from "@/lib/utils";
 
@@ -70,6 +71,22 @@ type EnrollmentRow = Child & {
   allergies?: string;
   notes?: string;
 };
+
+// Answers with their own place in the dialogs below. Everything else the parent answered (city,
+// alternative number, the academy's own questions) is listed from the configured fields.
+const DEDICATED_KEYS = new Set([
+  "childName", "dob", "grade", "gender", "schoolName", "priorExperience", "parentName", "relationship", "parentPhone",
+  "parentEmail", "emergencyContactName", "emergencyContactPhone", "address", "allergies", "notes", "courseInterest",
+  "batchType", "daysPerWeek", "preferredDays", "preferredTime", "dayTimes", "startDate", "consent", "timeZoneId",
+]);
+
+function readAnswers(formJson?: string): Record<string, unknown> {
+  try {
+    return formJson ? (JSON.parse(formJson) as Record<string, unknown>) : {};
+  } catch {
+    return {};
+  }
+}
 
 // Same set the parent enrollment form offers (features/parent/Enrollment.tsx) — the Edit
 // dialog corrects into the exact same value space the parent picked from.
@@ -225,6 +242,23 @@ export default function AdminEnrollments({ delegated = false }: { delegated?: bo
   );
   const [approveBatchId, setApproveBatchId] = useState<string>("");
 
+  const { data: fieldData } = useApiData(() => getEnrollmentFields(), [], []);
+  const formFields = Array.isArray(fieldData) ? fieldData : [];
+  const [editExtra, setEditExtra] = useState<Record<string, string>>({});
+
+  /** The non-dedicated answers of one form: every configured question, plus answers to removed ones. */
+  function extraAnswers(formJson?: string) {
+    const answers = readAnswers(formJson);
+    const keys = new Set([
+      ...formFields.filter((f) => f.enabled && !DEDICATED_KEYS.has(f.key)).map((f) => f.key),
+      ...Object.keys(answers).filter((k) => !DEDICATED_KEYS.has(k)),
+    ]);
+    return [...keys].map((key) => {
+      const field = formFields.find((f) => f.key === key);
+      return { key, field, label: field?.label ?? labelizeKey(key), value: String(answers[key] ?? "") };
+    });
+  }
+
   function openDetail(row: EnrollmentRow) {
     // Pre-select the plan when the child's course-of-interest has exactly one —
     // the common case approves with billing in a single click.
@@ -263,6 +297,7 @@ export default function AdminEnrollments({ delegated = false }: { delegated?: bo
     setEditPreferredTime(row.preferredTime ?? "");
     setEditAllergies(row.allergies ?? "");
     setEditNotes(row.notes ?? "");
+    setEditExtra(Object.fromEntries(extraAnswers(row.formJson).map((a) => [a.key, a.value])));
     setEditError(null);
   }
 
@@ -305,6 +340,7 @@ export default function AdminEnrollments({ delegated = false }: { delegated?: bo
     answers.daysPerWeek = editPreferredDays.length > 0 ? editPreferredDays.length : undefined;
     answers.allergies = editAllergies.trim() || undefined;
     answers.notes = editNotes.trim() || undefined;
+    for (const [key, value] of Object.entries(editExtra)) answers[key] = value.trim() || undefined;
 
     if (!apiEnabled()) {
       setBanner(`"${editName.trim() || "Enrollment"}" updated. (Demo only — not persisted.)`);
@@ -378,6 +414,8 @@ export default function AdminEnrollments({ delegated = false }: { delegated?: bo
 
   /** Turns a camelCase/snake_case form key into a readable label, e.g. "childName" -> "Child name". */
   function labelizeKey(key: string): string {
+    const configured = formFields.find((f) => f.key === key);
+    if (configured) return configured.label;
     const spaced = key.replace(/([A-Z])/g, " $1").replace(/_/g, " ").trim();
     return spaced.charAt(0).toUpperCase() + spaced.slice(1);
   }
@@ -583,6 +621,12 @@ export default function AdminEnrollments({ delegated = false }: { delegated?: bo
                   <p className="text-xs font-medium text-muted-foreground">Parent Contact</p>
                   <p className="mt-1 font-medium text-foreground">{detail.parentPhone ?? getParentById(detail.parentId)?.phone ?? "—"}</p>
                 </div>
+                {extraAnswers(detail.formJson).map((a) => (
+                  <div key={a.key}>
+                    <p className="text-xs font-medium text-muted-foreground">{a.label}</p>
+                    <p className="mt-1 break-words font-medium text-foreground">{a.value ? optionLabel(a.key, a.value) : "—"}</p>
+                  </div>
+                ))}
                 <div>
                   <p className="text-xs font-medium text-muted-foreground">Fee Status</p>
                   <p className="mt-1 font-medium capitalize text-foreground">{detail.feeStatus}</p>
@@ -870,6 +914,41 @@ export default function AdminEnrollments({ delegated = false }: { delegated?: bo
                 </div>
               </div>
             </div>
+
+            {Object.keys(editExtra).length > 0 && (
+              <div className="border-t border-border pt-4">
+                <p className="mb-3 text-xs font-medium text-muted-foreground">Other answers</p>
+                <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                  {extraAnswers(editRow?.formJson).map(({ key, field, label }) => {
+                    const value = editExtra[key] ?? "";
+                    const set = (next: string) => setEditExtra((prev) => ({ ...prev, [key]: next }));
+                    return (
+                      <div key={key} className="flex flex-col gap-1.5">
+                        <Label htmlFor={`edit-${key}`}>{label}</Label>
+                        {field?.type === "select" ? (
+                          <Select value={value || "__unset"} onValueChange={(v) => set(v === "__unset" ? "" : v)}>
+                            <SelectTrigger id={`edit-${key}`}>
+                              <SelectValue />
+                            </SelectTrigger>
+                            <SelectContent>
+                              <SelectItem value="__unset">Not set</SelectItem>
+                              {(field.options ?? []).map((o) => (
+                                <SelectItem key={o} value={o}>{optionLabel(key, o)}</SelectItem>
+                              ))}
+                            </SelectContent>
+                          </Select>
+                        ) : field?.type === "textarea" ? (
+                          <Textarea id={`edit-${key}`} value={value} onChange={(e) => set(e.target.value)} />
+                        ) : (
+                          <Input id={`edit-${key}`} type={field?.type === "date" || field?.type === "email" ? field.type : "text"}
+                            value={value} onChange={(e) => set(e.target.value)} />
+                        )}
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
+            )}
 
             {editError && <p className="text-sm font-medium text-destructive">{editError}</p>}
           </div>

@@ -2,6 +2,7 @@ import { useEffect, useState, type FormEvent } from "react";
 import { useSearchParams } from "react-router-dom";
 import { CheckCircle2, Loader2, Plus, Save, Settings2 } from "lucide-react";
 import { ConsoleHeader as PageHeader } from "./saasUi";
+import TenantEnrollmentForm from "./TenantEnrollmentForm";
 import PlatformShell from "./PlatformShell";
 import { platformRequest } from "@/api/platform";
 import type { ApiSetting, SettingCategory } from "@/api/settings";
@@ -35,14 +36,14 @@ const withWidgetDefaults = (list: ApiSetting[]): ApiSetting[] => [
     .map(([key, value]): ApiSetting => ({ key, value, category: "Branding", isPublic: true })),
 ];
 
-// "App" and "Mito" are virtual tabs: their keys are ordinary settings edited in their own editors.
-type Tab = SettingCategory | "App" | "Mito";
-const isVirtual = (tab: Tab): tab is "App" | "Mito" => tab === "App" || tab === "Mito";
+// "App", "Mito" and "Enrollment" are virtual tabs: their keys are settings edited in their own editors.
+type Tab = SettingCategory | "App" | "Mito" | "Enrollment";
+const isVirtual = (tab: Tab): tab is "App" | "Mito" | "Enrollment" => tab === "App" || tab === "Mito" || tab === "Enrollment";
 // Keys with their own editor, and the left-overs of the retired native app, stay out of the generic rows.
 // app.webBaseUrl is the one "app." key the website still reads.
-const isHiddenKey = (key: string) => key.startsWith("pwa.") || (key.startsWith("app.") && key !== "app.webBaseUrl");
-const categories: Tab[] = ["General", "Branding", "App", "Mito", "Notifications", "Integrations", "Widgets", "Seo"];
-const categoryLabel = (category: Tab) => category === "Seo" ? "SEO" : category === "App" ? "Academy app" : category === "Mito" ? "Mito AI" : category;
+const isHiddenKey = (key: string) => key === "enrollment.formFields" || key.startsWith("pwa.") || (key.startsWith("app.") && key !== "app.webBaseUrl");
+const categories: Tab[] = ["General", "Enrollment", "Branding", "App", "Mito", "Notifications", "Integrations", "Widgets", "Seo"];
+const categoryLabel = (category: Tab) => category === "Seo" ? "SEO" : category === "App" ? "Academy app" : category === "Mito" ? "Mito AI" : category === "Enrollment" ? "Enrollment form" : category;
 const labelFor = (key: string) => key.split(".").slice(1).join(" · ").replace(/([a-z])([A-Z])/g, "$1 $2").replace(/^./, s => s.toUpperCase()) || key;
 
 export default function Configuration() {
@@ -79,7 +80,11 @@ function ConfigurationEditor({ tenantId, tenantCode, token, onDirty, onSaving }:
   const [newKeys, setNewKeys] = useState<Set<string>>(new Set());
   const endpoint = `/tenants/${tenantId}/configuration`;
   const changed = settings.filter(setting => newKeys.has(setting.key) || draft[setting.key] !== (setting.value ?? ""));
-  useEffect(() => { onDirty(changed.length > 0); }, [changed.length, onDirty]);
+  // The enrollment form saves on its own; once opened it stays mounted so switching tabs keeps unsaved choices.
+  const [enrollmentDirty, setEnrollmentDirty] = useState(false);
+  const [enrollmentOpened, setEnrollmentOpened] = useState(false);
+  useEffect(() => { if (category === "Enrollment") setEnrollmentOpened(true); }, [category]);
+  useEffect(() => { onDirty(changed.length > 0 || enrollmentDirty); }, [changed.length, enrollmentDirty, onDirty]);
   useEffect(() => {
     const controller = new AbortController();
     // seo.* settings are served from their own endpoint (hidden from the general list on purpose).
@@ -140,7 +145,8 @@ function ConfigurationEditor({ tenantId, tenantCode, token, onDirty, onSaving }:
     {error && <p role="alert" className="rounded-xl bg-destructive/10 p-4 text-sm text-destructive">{error}</p>}
     {notice && <p role="status" className="flex items-center gap-2 rounded-xl bg-success/10 p-4 text-sm text-success"><CheckCircle2 className="h-4 w-4" />{notice}</p>}
     <div className="overflow-hidden rounded-xl border border-border bg-card shadow-[0_1px_2px_rgba(31,41,55,0.04)]"><div className="flex flex-wrap gap-1 border-b p-3" role="tablist" aria-label="Configuration categories">{categories.map(item => <button key={item} role="tab" type="button" aria-selected={category === item} onClick={() => setCategory(item)} className={`rounded-lg px-4 py-2 text-sm font-medium ${category === item ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:bg-muted hover:text-foreground"}`}>{categoryLabel(item)}</button>)}</div>
-      {category === "Integrations" ? <div className="flex flex-col gap-4 p-4"><TenantStorage tenantId={tenantId} token={token} /><TenantIntegrations tenantId={tenantId} token={token} /></div> :
+      {enrollmentOpened && <div hidden={category !== "Enrollment"}><TenantEnrollmentForm tenantId={tenantId} token={token} onDirty={setEnrollmentDirty} /></div>}
+      {category === "Enrollment" ? null : category === "Integrations" ? <div className="flex flex-col gap-4 p-4"><TenantStorage tenantId={tenantId} token={token} /><TenantIntegrations tenantId={tenantId} token={token} /></div> :
       <form onSubmit={save}><div className="flex items-center justify-between gap-4 border-b p-5"><div className="flex items-center gap-3"><Settings2 className="h-5 w-5 text-muted-foreground" /><div><h2 className="font-semibold">{categoryLabel(category)} settings</h2><p className="mt-1 text-xs text-muted-foreground">Changes affect the selected tenant only.</p></div></div><button type="button" onClick={() => setAdding(!adding)} className="inline-flex items-center gap-1 rounded-lg border px-3 py-2 text-sm"><Plus className="h-4 w-4" />Add setting</button></div>
         {category === "App" && <AcademyAppEditor values={draft} set={setDraftKey} disabled={saving} tenantId={tenantId} tenantCode={tenantCode} token={token} onIconChanged={iconChanged} />}
         {category === "Mito" && <MitoEditor values={draft} set={setDraftKey} disabled={saving} />}
