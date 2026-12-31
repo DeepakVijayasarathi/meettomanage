@@ -968,7 +968,7 @@ export default function AdminSettings() {
                   onChange={(e) => setValue("payroll.noShowGraceMinutes", e.target.value)}
                 />
                 <p className="text-xs text-muted-foreground">
-                  How long after a session's scheduled start with nobody joined before it's auto-marked a no-show.
+                  How long after a session's scheduled start with no student joined before it's auto-marked. A teacher no-show is only marked at midnight (India time) on the day of the class.
                 </p>
               </div>
             </CardContent>

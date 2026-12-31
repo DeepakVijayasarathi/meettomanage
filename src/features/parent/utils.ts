@@ -65,6 +65,19 @@ function withinJoinWindow(session: ClassSession): boolean {
   return minutesUntilStart(session) > -(session.duration + JOIN_WINDOW_GRACE_HOURS * 60);
 }
 
+/** The midnight (academy time, India: UTC+5:30, no daylight saving) that ends the day `at` falls on.
+ *  A class nobody has started stays open until then (backend: ClassDay.EndOfDayUtc). */
+export function endOfClassDay(at: Date): number {
+  const offset = 330 * 60_000;
+  const day = 24 * 60 * 60_000;
+  return (Math.floor((at.getTime() + offset) / day) + 1) * day - offset;
+}
+
+/** Not started yet, but its day isn't over, so it can still be taken. */
+function openForItsDay(session: ClassSession): boolean {
+  return now().getTime() < endOfClassDay(sessionStart(session));
+}
+
 /** The class has already started or been ended, so entering it again is a "Rejoin". */
 export function isRejoin(session: ClassSession): boolean {
   return session.status === "completed" || !!session.inProgress;
@@ -80,24 +93,27 @@ export function isJoinable(session: ClassSession): boolean {
   // Client: Join is open at all times -- no "opens 10 minutes before" wait any more.
   if (session.status === "completed") return withinJoinWindow(session);
   if (!JOINABLE_STATUSES.includes(session.status)) return false;
-  return minutesUntilStart(session) > -(JOIN_WINDOW_GRACE_HOURS * 60) || (!!session.inProgress && withinJoinWindow(session));
+  if (session.inProgress) return withinJoinWindow(session);
+  return minutesUntilStart(session) > -(JOIN_WINDOW_GRACE_HOURS * 60) || openForItsDay(session);
 }
 
 /** Belongs in an "Upcoming" list: not over yet, or ended or running and still open to rejoin. */
 export function isCurrent(session: ClassSession): boolean {
   if (isRejoin(session)) return isJoinable(session);
-  return JOINABLE_STATUSES.includes(session.status) && minutesUntilStart(session) > -session.duration;
+  return JOINABLE_STATUSES.includes(session.status) && (minutesUntilStart(session) > -session.duration || openForItsDay(session));
 }
 
 /**
- * The teacher's own "Start Class" / "Rejoin" -- open any time before the class, and until 3 hours
- * after its scheduled end, even once it was ended or auto-marked (No-Show, or Completed because
- * nobody had joined yet). Only a cancelled/moved class is closed.
+ * The teacher's own "Start Class" / "Rejoin" -- open any time before the class. A class not yet
+ * started stays open until midnight of its day (or 3 hours after its end, if later), then a teacher
+ * no-show closes it. An ended class can be rejoined until 3 hours after its end.
  * Mirrors SessionService.GetJitsiJoinAsync's teacher rule.
  */
 export function isTeacherJoinable(session: ClassSession): boolean {
-  if (!JOINABLE_STATUSES.includes(session.status) && session.status !== "noshow" && session.status !== "completed") return false;
-  return withinJoinWindow(session);
+  if (session.status === "noshow" && session.noShowParty === "teacher") return openForItsDay(session);
+  if (session.status === "noshow" || session.status === "completed") return withinJoinWindow(session);
+  if (!JOINABLE_STATUSES.includes(session.status)) return false;
+  return withinJoinWindow(session) || (!session.inProgress && openForItsDay(session));
 }
 
 export function teacherJoinLabel(session: ClassSession): string {
@@ -106,8 +122,7 @@ export function teacherJoinLabel(session: ClassSession): string {
 }
 
 export function joinHint(session: ClassSession): string {
-  const minsUntil = minutesUntilStart(session);
-  if (minsUntil <= -(JOIN_WINDOW_GRACE_HOURS * 60)) return "This class has ended";
+  if (minutesUntilStart(session) <= -(JOIN_WINDOW_GRACE_HOURS * 60) && !openForItsDay(session)) return "This class has ended";
   return "Ready to join";
 }
 
