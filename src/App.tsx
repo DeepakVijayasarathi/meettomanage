@@ -135,6 +135,7 @@ const AdminDepartments = lazy(() => import("@/features/admin/Departments"));
 const AdminQuizQuestions = lazy(() => import("@/features/admin/QuizQuestions"));
 const AdminActivityBank = lazy(() => import("@/features/admin/ActivityBank"));
 const LearningPlugins = lazy(() => import("@/features/shared/LearningPlugins"));
+const PhonicsQuest = lazy(() => import("@/features/quest/PhonicsQuest"));
 const AdminBatches = lazy(() => import("@/features/admin/Batches"));
 const AdminAcademicCalendar = lazy(() => import("@/features/admin/AcademicCalendar"));
 const AdminSessions = lazy(() => import("@/features/admin/Sessions"));
@@ -886,6 +887,7 @@ export default function App() {
               <Route index element={<StudentDashboard />} />
               <Route path="mito" element={<Mito />} />
               <Route path="games" element={<LearningPlugins family />} />
+              <Route path="quest" element={<PhonicsQuest />} />
               <Route path="leaderboard" element={<StudentLeaderboard />} />
             </Route>
 

@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useState, type FormEvent } from "react";
 import { Link } from "react-router-dom";
-import { Sparkles,
+import { Gamepad2, Sparkles,
   AtSign, Building2, Check, Copy, CreditCard, Database, ExternalLink, ListTree, Loader2,
   MoreHorizontal, PauseCircle, Play, Plus, RefreshCw, RotateCcw, Search, Settings2, Smartphone, Trash2, Users,
 } from "lucide-react";
@@ -122,6 +122,8 @@ function TenantManagement() {
   }
   const toggleAi = (t: Tenant) => run(() => request(`/tenants/${t.id}/ai-access`, token, "PUT", { enabled: t.aiEnabled === false }), "Could not change AI features.",
     `${t.name}: AI features turned ${t.aiEnabled === false ? "on" : "off"}. Signed-in users see the change when they reload.`);
+  const toggleGiveTurn = (t: Tenant) => run(() => request(`/tenants/${t.id}/give-turn`, token, "PUT", { enabled: !t.giveTurnEnabled }), "Could not change the kids' games.",
+    `${t.name}: kids' games turned ${t.giveTurnEnabled ? "off" : "on"}. People see the change when they reload or rejoin.`);
   const toggle = (t: Tenant) => run(() => request(`/tenants/${t.id}/status`, token, "PUT", { suspended: t.status === "Active" }), "Could not change tenant status.");
   const synchronize = (t: Tenant) => run(async () => {
     const result = await request<{ skippedPhones?: string[] }>(`/tenants/${t.id}/synchronize-logins`, token, "POST");
@@ -242,6 +244,7 @@ function TenantManagement() {
                   <DropdownMenuItem onSelect={() => { void copyUrl(t); }}><Copy className="h-4 w-4" />Copy sign-in URL</DropdownMenuItem>
                   {isLive(t) && <DropdownMenuItem asChild><Link to={`/platform/configuration?tenant=${t.id}&tab=app`}><Smartphone className="h-4 w-4" />App name, icon &amp; install link</Link></DropdownMenuItem>}
                   {isLive(t) && <DropdownMenuItem disabled={busy} onSelect={() => { void toggleAi(t); }}><Sparkles className="h-4 w-4" />{t.aiEnabled === false ? "Turn AI features on" : "Turn AI features off"}</DropdownMenuItem>}
+                  {isLive(t) && <DropdownMenuItem disabled={busy} onSelect={() => { void toggleGiveTurn(t); }}><Gamepad2 className="h-4 w-4" />{t.giveTurnEnabled ? "Turn kids' games off" : "Turn kids' games on"}</DropdownMenuItem>}
                   {isLive(t) && <DropdownMenuItem disabled={busy} onSelect={() => { void toggle(t); }}>
                     {t.status === "Active" ? <><PauseCircle className="h-4 w-4" />Suspend tenant</> : <><Play className="h-4 w-4" />Activate tenant</>}</DropdownMenuItem>}
                   {t.status === "Suspended" && <DropdownMenuItem disabled={busy} onSelect={() => { void synchronize(t); }}><RefreshCw className="h-4 w-4" />Sync imported logins</DropdownMenuItem>}

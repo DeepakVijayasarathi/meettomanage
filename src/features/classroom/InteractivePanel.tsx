@@ -4,7 +4,8 @@ import { Button } from "@/components/ui/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { cn } from "@/lib/utils";
 import { CHART_PALETTE } from "@/lib/roles";
-import { ClassroomHubClient, type ClassroomHubState, type HubParticipant } from "@/lib/classroomHub";
+import { ClassroomHubClient, type ClassroomHubState, type HubGameTurn, type HubParticipant } from "@/lib/classroomHub";
+import { parseGameState, type GameShare, type GameState } from "./gameTurn";
 import { postEngagement } from "@/api/engagement";
 import { getLeaderboard, postAward } from "@/api/gamification";
 import { getQuizQuestionsForSession } from "@/api/quizQuestions";
@@ -153,6 +154,10 @@ export default function InteractivePanel({ sessionId, mode, displayName, hubToke
   const [justAwardedId, setJustAwardedId] = useState<string | null>(null);
 
   const hubRef = useRef<ClassroomHubClient | null>(null);
+  const [gameTurn, setGameTurn] = useState<HubGameTurn | null>(null);
+  const [gameState, setGameState] = useState<GameState | null>(null);
+  // Off until the server says this academy has it.
+  const [giveTurnEnabled, setGiveTurnEnabled] = useState(false);
   const boardHandlers = useRef(new Set<(op: BoardOp) => void>());
   const presentationRef = useRef<PresentationViewerHandle>(null);
   // Marks on presented slides live here, not in the Slides tab (which unmounts when another tab
@@ -173,6 +178,13 @@ export default function InteractivePanel({ sessionId, mode, displayName, hubToke
     client
       .connect(displayName, {
         roster: (participants) => setRoster(participants),
+        gameFeatures: (enabled) => setGiveTurnEnabled(enabled),
+        gameState: (json) => setGameState(parseGameState(json)),
+        gameTurn: (turn) => {
+          setGameTurn(turn);
+          if (!turn) setGameState(null);
+          else followTeacher("board");
+        },
         classTimer: (seconds) => onClassTimer?.(seconds),
         board: (opJson) => {
           try {
@@ -232,6 +244,9 @@ export default function InteractivePanel({ sessionId, mode, displayName, hubToke
         staffJoining: (name, isTeacher) => onStaffJoining?.(name, isTeacher),
         participantArriving: (name) => onParticipantArriving?.(name),
         resync: () => {
+          // Sent again on re-join if a game is still being shared.
+          setGameTurn(null);
+          setGameState(null);
           boardHandlers.current.forEach((handler) => handler({ kind: "reset" }));
           // Rebuilt from the same Board history replay as the whiteboard.
           slideMarks.reset();
@@ -428,6 +443,24 @@ export default function InteractivePanel({ sessionId, mode, displayName, hubToke
 
   const canDraw = mode === "teacher" || boardAllowed;
 
+  const gameShare: GameShare = {
+    turn: gameTurn,
+    state: gameState,
+    myTurn: !!gameTurn?.connectionId && gameTurn.connectionId === hubRef.current?.connectionId,
+    players: roster.filter((p) => p.role === "student"),
+    connected: hubState === "connected",
+    give: (connectionId, state) => {
+      hubRef.current?.setGameTurn(true, connectionId);
+      hubRef.current?.sendGameState(JSON.stringify(state));
+      setGameState(state);
+    },
+    stop: () => hubRef.current?.setGameTurn(false, null),
+    update: (state) => {
+      setGameState(state);
+      hubRef.current?.sendGameState(JSON.stringify(state));
+    },
+  };
+
   return (
     <div className="flex h-full min-h-0 flex-col">
       {/* Panel title bar: gives the Interactive panel its own identity (matching the
@@ -545,6 +578,7 @@ export default function InteractivePanel({ sessionId, mode, displayName, hubToke
             canDraw={canDraw}
             mode={mode}
             activities={activityBank}
+            gameShare={giveTurnEnabled ? gameShare : undefined}
             onBoardOp={broadcastBoardOp}
             subscribeBoardOps={subscribeBoardOps}
             onMaximizedChange={onBoardMaximizedChange}

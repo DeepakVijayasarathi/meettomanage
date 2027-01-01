@@ -25,6 +25,7 @@ import { Button } from "@/components/ui/button";
 import { ConfirmDialog } from "@/components/ConfirmDialog";
 import WhiteboardActivity, { type WhiteboardActivitySelection } from "./WhiteboardActivity";
 import type { ApiWhiteboardActivity } from "@/api/whiteboardActivities";
+import type { GameShare } from "./gameTurn";
 import { drawCursor, drawStroke, isFreehand, type Point, type Stroke, type ToolId } from "./drawing";
 import { EraserIcon } from "./EraserIcon";
 import { useRecordingSurface } from "./recording/surfaces";
@@ -108,6 +109,8 @@ interface WhiteboardProps {
    *  by InteractivePanel — see WhiteboardActivity's own doc comment. */
   activities: ApiWhiteboardActivity[];
   onActivityComplete?: () => void;
+  /** "Give turn": the learning game being played together, if any. */
+  gameShare?: GameShare;
   /** Engagement tracking: fired for every committed stroke/text/sticky. */
   onInteraction?: () => void;
   /** Real-time sync: local board ops broadcast to the class via the hub. */
@@ -118,7 +121,7 @@ interface WhiteboardProps {
   onMaximizedChange?: (maximized: boolean) => void;
 }
 
-export default function Whiteboard({ canDraw, mode, activities, onActivityComplete, onInteraction, onBoardOp, subscribeBoardOps, onMaximizedChange }: WhiteboardProps) {
+export default function Whiteboard({ canDraw, mode, activities, gameShare, onActivityComplete, onInteraction, onBoardOp, subscribeBoardOps, onMaximizedChange }: WhiteboardProps) {
   const [pages, setPages] = useState<Page[]>([{ id: nextId(), strokes: [] }]);
   // Mirrors `pages` for the remote-ops subscription below, which deliberately only
   // subscribes once ([subscribeBoardOps], not [pages]) — its closure over `pages` would
@@ -845,8 +848,9 @@ export default function Whiteboard({ canDraw, mode, activities, onActivityComple
           />
         )}
 
-        {showActivity && (
+        {(showActivity || gameShare?.turn) && (
           <WhiteboardActivity
+            share={gameShare}
             activities={activities}
             mode={mode}
             selection={activitySelection}

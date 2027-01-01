@@ -2,6 +2,7 @@ import { act, fireEvent, render, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 import WhiteboardActivity from "./WhiteboardActivity";
 import type { LearningGame } from "@/features/shared/learningGameCatalog";
+import { freshState, type GameShare } from "./gameTurn";
 
 const choice = (slug: string, title: string, category: LearningGame["category"], sortOrder: number): LearningGame => ({
   slug, title, category, description: "", ageLabel: "Ages 5–8", durationLabel: "3 min", skill: "Skill", gameType: "choice", isActive: true, sortOrder,
@@ -63,7 +64,7 @@ describe("in-class learning game picker", () => {
     fireEvent.click(screen.getByRole("button", { name: "cates" })); // wrong first
     expect(screen.getByRole("status").textContent).toMatch(/almost/i);
     fireEvent.click(screen.getByRole("button", { name: "cats" }));
-    act(() => { vi.advanceTimersByTime(700); });
+    act(() => { vi.advanceTimersByTime(1300); });
     fireEvent.click(screen.getByRole("button", { name: "dogs" })); // right first time
     expect(screen.getByText(/1 of 2 right first time/)).toBeTruthy();
     expect(onAllMatched).toHaveBeenCalledTimes(1);
@@ -81,5 +82,54 @@ describe("in-class learning game picker", () => {
     expect(screen.getByText(/0 of 1 right first time/)).toBeTruthy();
     expect(onAllMatched).toHaveBeenCalledTimes(1);
     vi.useRealTimers();
+  });
+});
+
+describe("give turn", () => {
+  const players = [
+    { connectionId: "a", name: "Asha", role: "student" as const, handRaised: false },
+    { connectionId: "r", name: "Ravi", role: "student" as const, handRaised: false },
+  ];
+  const share = (over: Partial<GameShare> = {}): GameShare => ({
+    turn: { connectionId: "a", name: "Asha" }, state: freshState("plurals"), myTurn: false, players, connected: true,
+    give: vi.fn(), stop: vi.fn(), update: vi.fn(), ...over,
+  });
+
+  it("lets the teacher give the turn to a named child", () => {
+    const shared = share({ turn: null, state: null });
+    open("teacher", { selection: { source: "plugins", pluginId: "plurals" }, share: shared });
+    fireEvent.click(screen.getByRole("button", { name: "Ravi" }));
+    expect(shared.give).toHaveBeenCalledWith("r", expect.objectContaining({ slug: "plurals", round: 0 }));
+  });
+
+  it("only lets a watching child watch", () => {
+    const shared = share();
+    open("student", { share: shared });
+    expect(screen.getByText(/Asha is playing/)).toBeTruthy();
+    const answer = screen.getByRole("button", { name: "cats" }) as HTMLButtonElement;
+    expect(answer.disabled).toBe(true);
+    fireEvent.click(answer);
+    expect(shared.update).not.toHaveBeenCalled();
+  });
+
+  it("sends the move of the child whose turn it is", () => {
+    const shared = share({ myTurn: true });
+    open("student", { share: shared });
+    expect(screen.getByText(/Your turn, Asha/)).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "cates" }));
+    expect(shared.update).toHaveBeenCalledWith(expect.objectContaining({ wrong: ["cates"], slipped: true }));
+  });
+
+  it("gives the star only to the child who had the turn", () => {
+    const done = { ...freshState("plurals"), round: 1, score: 2, solved: true, done: true };
+    const watching = open("student", { share: share({ state: done }) });
+    expect(watching.onAllMatched).not.toHaveBeenCalled();
+  });
+
+  it("shows the classic screens and no turn picker when the academy doesn't have it", () => {
+    open("teacher", { selection: { source: "plugins", pluginId: "plurals" } });
+    expect(screen.queryByText(/Give turn to/)).toBeNull();
+    expect(screen.queryByRole("img", { name: /lanterns/ })).toBeNull();
+    expect(screen.getByRole("button", { name: "cats" })).toBeTruthy();
   });
 });

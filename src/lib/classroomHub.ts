@@ -20,7 +20,18 @@ export interface HubLeaderboardEntry {
   stars: number;
 }
 
+/** A learning game being played together; a null holder means no child has the turn yet. */
+export interface HubGameTurn {
+  connectionId: string | null;
+  name: string | null;
+}
+
 export interface ClassroomHubEvents {
+  /** The teacher shared a game, moved the turn, or (null) went back to everyone playing their own. */
+  gameTurn: (turn: HubGameTurn | null) => void;
+  gameState: (stateJson: string) => void;
+  /** Sent on every join: whether this academy has "Give turn" switched on. */
+  gameFeatures: (giveTurnEnabled: boolean) => void;
   /** How long the class timer has run, counted from the first student's join (negative until
    *  the scheduled start). Not sent while no student has joined. */
   classTimer?: (elapsedSeconds: number) => void;
@@ -132,6 +143,9 @@ export class ClassroomHubClient {
       .build();
 
     if (handlers.roster) connection.on("Roster", handlers.roster);
+    if (handlers.gameTurn) connection.on("GameTurn", handlers.gameTurn);
+    if (handlers.gameState) connection.on("GameState", handlers.gameState);
+    if (handlers.gameFeatures) connection.on("GameFeatures", handlers.gameFeatures);
     if (handlers.classTimer) connection.on("ClassTimer", handlers.classTimer);
     if (handlers.board) connection.on("Board", handlers.board);
     if (handlers.annotation) connection.on("Annotation", handlers.annotation);
@@ -208,6 +222,19 @@ export class ClassroomHubClient {
 
   get connected(): boolean {
     return this.connection?.state === HubConnectionState.Connected;
+  }
+
+  /** This connection's id, as it appears in the roster. */
+  get connectionId(): string | null {
+    return this.connection?.connectionId ?? null;
+  }
+
+  setGameTurn(shared: boolean, connectionId: string | null): void {
+    this.send("SetGameTurn", shared, connectionId);
+  }
+
+  sendGameState(stateJson: string): void {
+    this.send("SendGameState", stateJson);
   }
 
   private send(method: string, ...args: unknown[]): void {
