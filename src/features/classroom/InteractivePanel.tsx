@@ -20,6 +20,12 @@ import type { LeaderboardEntry, QuizQuestion } from "./classroomData";
 type PanelTab = "board" | "slides" | "quiz" | "stars" | "people";
 
 interface InteractivePanelProps {
+  /** The panel is closed but still mounted: its games must not be heard. */
+  hidden?: boolean;
+  /** Goes up by one each time the header's Games button is pressed. */
+  gamesRequest?: number;
+  /** Whether this academy has the kids' games, so the header can offer the button. */
+  onGamesAvailable?: (available: boolean) => void;
   sessionId: string;
   mode: "teacher" | "student";
   displayName: string;
@@ -94,7 +100,7 @@ const BOARD_REPLAY_GRACE_MS = 5000;
  * board access — all synced through the classroom SignalR hub. If the hub is
  * unreachable everything still renders locally (the call itself is unaffected).
  */
-export default function InteractivePanel({ sessionId, mode, displayName, hubToken, onCelebrate, onLeaderboard, onReady, onAnnotation, onBoardAccessChange, onBoardMaximizedChange, onPinChanged, onMuteAllRequested, onReloadRequested, onStaffJoining, onParticipantArriving, onTeacherActivity, inCall, onClassTimer }: InteractivePanelProps) {
+export default function InteractivePanel({ sessionId, mode, displayName, hubToken, onCelebrate, onLeaderboard, onReady, onAnnotation, onBoardAccessChange, onBoardMaximizedChange, onPinChanged, onMuteAllRequested, onReloadRequested, onStaffJoining, onParticipantArriving, onTeacherActivity, inCall, onClassTimer, gamesRequest, onGamesAvailable, hidden }: InteractivePanelProps) {
   const [tab, setTab] = useState<PanelTab>("board");
   const { toast } = useToast();
   const onTeacherActivityRef = useRef(onTeacherActivity);
@@ -158,6 +164,14 @@ export default function InteractivePanel({ sessionId, mode, displayName, hubToke
   const [gameState, setGameState] = useState<GameState | null>(null);
   // Off until the server says this academy has it.
   const [giveTurnEnabled, setGiveTurnEnabled] = useState(false);
+  const [openGames, setOpenGames] = useState(false);
+  useEffect(() => { onGamesAvailable?.(giveTurnEnabled); }, [giveTurnEnabled, onGamesAvailable]);
+  useEffect(() => {
+    if (!gamesRequest) return;
+    setTab("board");
+    hubRef.current?.setTeacherActivity("board");
+    setOpenGames(true);
+  }, [gamesRequest]);
   const boardHandlers = useRef(new Set<(op: BoardOp) => void>());
   const presentationRef = useRef<PresentationViewerHandle>(null);
   // Marks on presented slides live here, not in the Slides tab (which unmounts when another tab
@@ -582,6 +596,9 @@ export default function InteractivePanel({ sessionId, mode, displayName, hubToke
             onBoardOp={broadcastBoardOp}
             subscribeBoardOps={subscribeBoardOps}
             onMaximizedChange={onBoardMaximizedChange}
+            hidden={hidden}
+            openGames={openGames}
+            onGamesOpened={() => setOpenGames(false)}
             onInteraction={() => postEngagement(sessionId, displayName, "WhiteboardInteraction")}
             onActivityComplete={() => {
               onCelebrate();

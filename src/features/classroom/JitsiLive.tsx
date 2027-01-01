@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type PointerEvent as ReactPointerEvent } from "react";
 import { useNavigate } from "react-router-dom";
-import { AlertTriangle, CheckCircle2, Clock3, DoorOpen, GripHorizontal, GripVertical, Loader2, Maximize2, Mic, MicOff, Minimize2, Pencil, PartyPopper, PhoneOff, PictureInPicture2, Pin, PinOff, Sparkles, UserPlus, Users, Video, Volume2, WifiOff, X } from "lucide-react";
+import { Gamepad2, AlertTriangle, CheckCircle2, Clock3, DoorOpen, GripHorizontal, GripVertical, Loader2, Maximize2, Mic, MicOff, Minimize2, Pencil, PartyPopper, PhoneOff, PictureInPicture2, Pin, PinOff, Sparkles, UserPlus, Users, Video, Volume2, WifiOff, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { ConfirmDialog } from "@/components/ConfirmDialog";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
@@ -363,6 +363,8 @@ export default function JitsiLive({
   // <aside> below), so the classroom hub keeps running; a student's opens by itself when the
   // teacher starts a quiz, changes a slide, uses or maximizes the board (onTeacherActivity).
   const [panelOpen, setPanelOpen] = useState(false);
+  const [gamesAvailable, setGamesAvailable] = useState(false);
+  const [gamesRequest, setGamesRequest] = useState(0);
   // Teacher-reported live (2026-09-17): "whiteboard itself is too small to be able to
   // annotate or write the whole thing" -- the docked Interactive panel had one fixed
   // width (380px) baked into the layout, with no way to make it bigger short of the
@@ -2733,13 +2735,19 @@ export default function JitsiLive({
                   <span className="sr-only lg:hidden">{miniWindowState === "open" ? "Close mini window" : "Mini window"}</span>
                 </Button>
               )}
-              {interactive && (
+              {interactive && (<>
+                {mode === "teacher" && gamesAvailable && (
+                  <Button size="pill" variant="secondary" className={headerToggleClass} title="Play a game with the class" aria-label="Games" onClick={() => { setPanelOpen(true); setGamesRequest((n) => n + 1); }}>
+                    <Gamepad2 className="h-4 w-4" />
+                    <span className="hidden lg:inline">Games</span>
+                  </Button>
+                )}
                 <Button size="pill" variant="secondary" aria-pressed={panelOpen} className={headerToggleClass} onClick={() => setPanelOpen((o) => !o)}>
                   <Sparkles className="h-3.5 w-3.5" />
                   <span className="hidden lg:inline">Interactive</span>
                   <span className="sr-only lg:hidden">Interactive panel</span>
                 </Button>
-              )}
+              </>)}
             </div>
           )}
           {!isRecordingObserver && <CallThemeToggle className="h-9 w-9" />}
@@ -3673,6 +3681,9 @@ export default function JitsiLive({
               )}
             >
               <InteractivePanel
+                gamesRequest={gamesRequest}
+                hidden={!panelOpen}
+                onGamesAvailable={setGamesAvailable}
                 sessionId={effectiveSessionId!}
                 mode={mode}
                 displayName={userName}

@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { Volume2, X } from "lucide-react";
 import { cn } from "@/lib/utils";
-import { Owl, say } from "@/features/classroom/KidsGame";
+import { stopSpeaking, Owl, say } from "@/features/classroom/KidsGame";
 import type { QuestAnswer } from "@/api/quest";
 import type { Question } from "./content";
 
@@ -35,6 +35,7 @@ export default function QuestStep({ title, questions, onFinish, onLeave }: Quest
   const hint = wrong.length >= 2;
 
   useEffect(() => { say(question.say); }, [question]);
+  useEffect(() => () => stopSpeaking(), []);
 
   const finishRef = useRef(onFinish);
   finishRef.current = onFinish;

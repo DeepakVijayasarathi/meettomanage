@@ -12,13 +12,29 @@ import { checkBeads, chooseAnswer, nextRound, targetsOf, toggleBead, totalRounds
  * The player holds no state of its own, so a shared game looks the same on every screen.
  */
 
+let waiting: number | undefined;
+let muted = false;
+
+/** Cuts off whatever is being read out, including a line that has not started yet. */
+export function stopSpeaking() {
+  window.clearTimeout(waiting);
+  window.speechSynthesis?.cancel();
+}
+
+/** While muted, nothing new is read out: for a game that is still open behind a closed panel. */
+export function muteSpeech(value: boolean) {
+  muted = value;
+  if (value) stopSpeaking();
+}
+
 export function say(text: string) {
-  if (!("speechSynthesis" in window)) return;
+  if (muted || !("speechSynthesis" in window)) return;
   const synthesizer = window.speechSynthesis;
+  window.clearTimeout(waiting);
   synthesizer.cancel();
   synthesizer.resume();
   const selected = bestVoice(synthesizer.getVoices(), "en-IN", "", "female");
-  window.setTimeout(() => {
+  waiting = window.setTimeout(() => {
     const speech = new SpeechSynthesisUtterance(text);
     speech.lang = "en-IN"; speech.voice = selected ?? null; speech.rate = .9; speech.pitch = 1.03; speech.volume = 1;
     speech.onerror = (event) => {

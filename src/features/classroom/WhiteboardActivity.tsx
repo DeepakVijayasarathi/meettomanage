@@ -5,7 +5,7 @@ import type { ApiWhiteboardActivity, ApiWhiteboardActivityItem } from "@/api/whi
 import { useLearningCatalog } from "@/features/shared/useLearningCatalog";
 import type { GameCategory, LearningGame } from "@/features/shared/learningGameCatalog";
 import { primeAudioUnlock, startGameMusic } from "@/lib/sounds";
-import { Owl, GamePlayer, TurnBanner, TurnPicker } from "./KidsGame";
+import { muteSpeech, stopSpeaking, Owl, GamePlayer, TurnBanner, TurnPicker } from "./KidsGame";
 import { freshState, type GameShare, type GameState } from "./gameTurn";
 import { ClassicGamePlayer, Complete } from "./ClassicGame";
 
@@ -30,8 +30,10 @@ interface WhiteboardActivityProps {
   onSelectionChange?: (selection: WhiteboardActivitySelection) => void;
   /** Set only when the academy has "Give turn" switched on; without it the classic game screens show. */
   share?: GameShare;
-  /** True while the learning games want the whole screen. Only for academies with the kids' games on. */
+  /** True while an activity wants the whole screen. Only for academies with the kids' games on. */
   onStageChange?: (stage: boolean) => void;
+  /** Still mounted but not on screen, so it must stay silent. */
+  hidden?: boolean;
 }
 
 export interface WhiteboardActivitySelection {
@@ -47,7 +49,7 @@ export interface WhiteboardActivitySelection {
  * one hardcoded fruit/letter set (and a fixed "sh" sound hotspot game) every class shared
  * regardless of subject or grade.
  */
-export default function WhiteboardActivity({ activities, mode, onClose, onAllMatched, selection, onSelectionChange, share, onStageChange }: WhiteboardActivityProps) {
+export default function WhiteboardActivity({ activities, mode, onClose, onAllMatched, selection, onSelectionChange, share, onStageChange, hidden }: WhiteboardActivityProps) {
   const [activeId, setActiveId] = useState(activities[0]?.id);
   const { games, subjects } = useLearningCatalog();
   const [source, setSource] = useState<"class" | "plugins">("class");
@@ -62,7 +64,7 @@ export default function WhiteboardActivity({ activities, mode, onClose, onAllMat
   const shownSource = shared ? "plugins" : source;
   const state = shared ?? (playing && ownState?.slug === playing.slug ? ownState : playing ? freshState(playing.slug) : null);
   const active = activities.find((a) => a.id === activeId) ?? activities[0];
-  const stage = !!share && shownSource === "plugins";
+  const stage = !!share;
   useEffect(() => {
     onStageChange?.(stage);
     return () => onStageChange?.(false);
@@ -70,9 +72,15 @@ export default function WhiteboardActivity({ activities, mode, onClose, onAllMat
 
   useEffect(() => primeAudioUnlock(), []);
   useEffect(() => {
-    if (source !== "plugins" || !plugin || !gameMusicEnabled) return;
+    if (source !== "plugins" || !plugin || !gameMusicEnabled || hidden) return;
     return startGameMusic();
-  }, [source, plugin, gameMusicEnabled]);
+  }, [source, plugin, gameMusicEnabled, hidden]);
+  // Reading aloud carries on by itself: stop it when the game is closed, changed or hidden.
+  useEffect(() => () => stopSpeaking(), [playing?.slug]);
+  useEffect(() => {
+    muteSpeech(!!hidden);
+    return () => muteSpeech(false);
+  }, [hidden]);
 
   useEffect(() => {
     if (!selection) return;
@@ -116,11 +124,11 @@ export default function WhiteboardActivity({ activities, mode, onClose, onAllMat
             </button>
           ))}
         </div>
-        <button onClick={() => { leaveShared(); onClose(); }} disabled={mode !== "teacher" && !!shared} aria-label="Close activity" className="rounded-md p-1 text-muted-foreground hover:bg-accent hover:text-foreground"><X className="h-4 w-4" /></button>
+        <button onClick={() => { leaveShared(); onClose(); }} disabled={mode !== "teacher" && !!shared} aria-label="Close activity" className={cn("rounded-md text-muted-foreground hover:bg-accent hover:text-foreground disabled:hidden", stage ? "inline-flex shrink-0 items-center gap-1.5 border-2 px-4 py-2 text-sm font-bold text-foreground" : "p-1")}><X className="h-4 w-4" />{stage && "Back to class"}</button>
       </div>
 
       <div className="min-h-0 flex-1 overflow-y-auto">
-      {shownSource === "class" && <>
+      {shownSource === "class" && <div className={cn(stage && "mx-auto max-w-3xl")}>
         {activities.length > 1 ? (
           <div className="flex flex-1 items-center gap-1 overflow-x-auto rounded-xl bg-muted p-1">
             {activities.map((a) => (
@@ -160,7 +168,7 @@ export default function WhiteboardActivity({ activities, mode, onClose, onAllMat
       ) : (
         <HotspotActivity key={active.id} prompt={active.prompt} items={active.items} onComplete={onAllMatched} />
       )}
-      </>}
+      </div>}
 
       {shownSource === "plugins" && (playing && state ? (
         <div className={cn(stage && "mx-auto max-w-3xl [@media(min-width:1700px)_and_(min-height:860px)]:[zoom:1.3]")}>

@@ -21,8 +21,8 @@ vi.mock("@/lib/speech", () => ({ bestVoice: () => null }));
 function open(mode: "teacher" | "student", extra: Partial<React.ComponentProps<typeof WhiteboardActivity>> = {}) {
   const onSelectionChange = vi.fn();
   const onAllMatched = vi.fn();
-  render(<WhiteboardActivity activities={[]} mode={mode} onClose={() => undefined} onAllMatched={onAllMatched} selection={{ source: "plugins" }} onSelectionChange={onSelectionChange} {...extra} />);
-  return { onSelectionChange, onAllMatched };
+  const { unmount } = render(<WhiteboardActivity activities={[]} mode={mode} onClose={() => undefined} onAllMatched={onAllMatched} selection={{ source: "plugins" }} onSelectionChange={onSelectionChange} {...extra} />);
+  return { onSelectionChange, onAllMatched, unmount };
 }
 
 describe("in-class learning game picker", () => {
@@ -54,6 +54,17 @@ describe("in-class learning game picker", () => {
     expect(screen.getByRole("status").textContent).toMatch(/your teacher is choosing a game/i);
     expect(screen.queryByText("One or Many?")).toBeNull();
     expect(screen.queryByRole("textbox", { name: "Search learning games" })).toBeNull();
+  });
+
+  it("stops reading aloud when the game is closed", () => {
+    const cancel = vi.fn();
+    vi.stubGlobal("speechSynthesis", { cancel, resume: vi.fn(), speak: vi.fn(), getVoices: () => [] });
+    vi.stubGlobal("SpeechSynthesisUtterance", class {});
+    const { unmount } = open("student", { selection: { source: "plugins", pluginId: "plurals" } });
+    cancel.mockClear();
+    unmount();
+    expect(cancel).toHaveBeenCalled();
+    vi.unstubAllGlobals();
   });
 
   it("follows the teacher's chosen game and plays it to the end", () => {

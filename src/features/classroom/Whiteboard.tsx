@@ -119,9 +119,14 @@ interface WhiteboardProps {
   subscribeBoardOps?: (handler: (op: BoardOp) => void) => () => void;
   /** Lets the host (JitsiLive) float the video above the full-screen board instead of leaving it hidden behind. */
   onMaximizedChange?: (maximized: boolean) => void;
+  /** The header's Games button was pressed: open the learning games for the class, then report back. */
+  openGames?: boolean;
+  onGamesOpened?: () => void;
+  /** The panel holding this board is closed. */
+  hidden?: boolean;
 }
 
-export default function Whiteboard({ canDraw, mode, activities, gameShare, onActivityComplete, onInteraction, onBoardOp, subscribeBoardOps, onMaximizedChange }: WhiteboardProps) {
+export default function Whiteboard({ canDraw, mode, activities, gameShare, onActivityComplete, onInteraction, onBoardOp, subscribeBoardOps, onMaximizedChange, openGames, onGamesOpened, hidden }: WhiteboardProps) {
   const [pages, setPages] = useState<Page[]>([{ id: nextId(), strokes: [] }]);
   // Mirrors `pages` for the remote-ops subscription below, which deliberately only
   // subscribes once ([subscribeBoardOps], not [pages]) — its closure over `pages` would
@@ -501,6 +506,15 @@ export default function Whiteboard({ canDraw, mode, activities, gameShare, onAct
     if (canDraw) onBoardOp?.({ kind: "activity", open });
   }
 
+  useEffect(() => {
+    if (!openGames) return;
+    const selection: WhiteboardActivitySelection = { source: "plugins" };
+    setActivitySelection(selection);
+    toggleActivity(true);
+    if (canDraw) onBoardOp?.({ kind: "activitySelection", selection });
+    onGamesOpened?.();
+  }, [openGames]); // eslint-disable-line react-hooks/exhaustive-deps
+
   // Apply remote board ops from classmates (relayed through the classroom hub).
   useEffect(() => {
     if (!subscribeBoardOps) return;
@@ -804,7 +818,7 @@ export default function Whiteboard({ canDraw, mode, activities, gameShare, onAct
           is a genuine class-wide fix now (see the BoardOp "maximize" broadcast above); a
           student's own maximize only resizes their own view, a smaller win not worth
           nagging every viewer about. */}
-      {canDraw && mode === "teacher" && !maximized && !expandHintDismissed && (
+      {canDraw && mode === "teacher" && !fullScreen && !expandHintDismissed && (
         <div className="flex shrink-0 items-start gap-2.5 rounded-xl border border-brand-orange/25 bg-brand-orange/10 px-3 py-2 text-xs text-brand-orange-ink [@media(max-height:820px)]:hidden">
           <Maximize2 className="mt-0.5 h-3.5 w-3.5 shrink-0" />
           <p className="flex-1">
@@ -865,6 +879,7 @@ export default function Whiteboard({ canDraw, mode, activities, gameShare, onAct
             }}
             onClose={() => toggleActivity(false)}
             onStageChange={setGameStage}
+            hidden={hidden}
             onAllMatched={onActivityComplete}
           />
         )}
