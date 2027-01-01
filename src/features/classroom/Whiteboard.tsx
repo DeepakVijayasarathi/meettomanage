@@ -144,6 +144,9 @@ export default function Whiteboard({ canDraw, mode, activities, gameShare, onAct
   // (below) picks up the new, much larger container size automatically; nothing here touches
   // canvas pixels directly.
   const [maximized, setMaximized] = useState(false);
+  // Learning games take the whole classroom, on this screen only: in the side panel they were too small to use.
+  const [gameStage, setGameStage] = useState(false);
+  const fullScreen = maximized || gameStage;
   // The one button that actually changes what the WHOLE CLASS sees, not just the local
   // drawer's own view — see the BoardOp "maximize" case's own doc comment above. Only the
   // teacher's toggle broadcasts; a student expanding their own cramped view (e.g. on a
@@ -186,9 +189,9 @@ export default function Whiteboard({ canDraw, mode, activities, gameShare, onAct
   // Reports on every change, and resets on unmount (the tab unmounting while maximized
   // would otherwise leave the video stuck floating).
   useEffect(() => {
-    onMaximizedChange?.(maximized);
+    onMaximizedChange?.(fullScreen);
     return () => onMaximizedChange?.(false);
-  }, [maximized, onMaximizedChange]);
+  }, [fullScreen, onMaximizedChange]);
   const [clearConfirmOpen, setClearConfirmOpen] = useState(false);
   const [lastCleared, setLastCleared] = useState<{ pageIndex: number; strokes: Stroke[] } | null>(null);
   const [textDraft, setTextDraft] = useState<{ x: number; y: number; value: string; sticky?: boolean } | null>(null);
@@ -197,7 +200,9 @@ export default function Whiteboard({ canDraw, mode, activities, gameShare, onAct
 
   const canvasRef = useRef<HTMLCanvasElement>(null);
   // A teacher's browser recording shows the board when it's maximized (see recording/surfaces).
-  useRecordingSurface(canvasRef, "board");
+  // Not while a game covers it: the recording would show an empty board instead of the class.
+  const coveredRef = useRef<HTMLCanvasElement>(null);
+  useRecordingSurface(gameStage ? coveredRef : canvasRef, "board");
   const containerRef = useRef<HTMLDivElement>(null);
   const drawingRef = useRef(false);
   const draftRef = useRef<Stroke | null>(null);
@@ -612,7 +617,7 @@ export default function Whiteboard({ canDraw, mode, activities, gameShare, onAct
     // the escape hatch a teacher would reach for to fight a too-small board, so it landing
     // on the same viewport bug undermined the one workaround that should have fixed it.
     <div
-      className={cn("flex h-full flex-col gap-2 p-3", maximized && "fixed inset-x-0 bottom-0 z-40 bg-call-surface p-4")}
+      className={cn("flex h-full flex-col gap-2 p-3", fullScreen && "fixed inset-x-0 bottom-0 z-40 bg-call-surface p-4", gameStage && "p-0 sm:p-0")}
       // Offset below the classroom header (a CSS var JitsiLive measures and exposes —
       // falls back to a close-enough constant for the demo-mode classroom, which doesn't
       // set it) instead of `inset-0`/`h-dvh` covering the whole viewport. The header holds
@@ -620,9 +625,9 @@ export default function Whiteboard({ canDraw, mode, activities, gameShare, onAct
       // just below it — all of that used to be completely hidden behind the maximized
       // board with no way back except Escape or hunting for the Shrink button, on a
       // currently-live classroom where "get out of this view" should never be a puzzle.
-      style={maximized ? { top: "var(--classroom-header-h, 64px)" } : undefined}
+      style={fullScreen ? { top: "var(--classroom-header-h, 64px)" } : undefined}
     >
-      {canDraw ? (
+      {gameStage ? null : canDraw ? (
         // Dark toolbar chrome matches the rest of the interactive panel (tabs, roster,
         // quiz) — only the canvas below stays a light "paper" surface, so this reads
         // as one dark product with a sheet of paper on it, not two stitched-together UIs.
@@ -859,6 +864,7 @@ export default function Whiteboard({ canDraw, mode, activities, gameShare, onAct
               if (canDraw) onBoardOp?.({ kind: "activitySelection", selection });
             }}
             onClose={() => toggleActivity(false)}
+            onStageChange={setGameStage}
             onAllMatched={onActivityComplete}
           />
         )}

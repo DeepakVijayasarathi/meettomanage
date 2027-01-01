@@ -5,7 +5,7 @@ import type { ApiWhiteboardActivity, ApiWhiteboardActivityItem } from "@/api/whi
 import { useLearningCatalog } from "@/features/shared/useLearningCatalog";
 import type { GameCategory, LearningGame } from "@/features/shared/learningGameCatalog";
 import { primeAudioUnlock, startGameMusic } from "@/lib/sounds";
-import { GamePlayer, TurnBanner, TurnPicker } from "./KidsGame";
+import { Owl, GamePlayer, TurnBanner, TurnPicker } from "./KidsGame";
 import { freshState, type GameShare, type GameState } from "./gameTurn";
 import { ClassicGamePlayer, Complete } from "./ClassicGame";
 
@@ -30,6 +30,8 @@ interface WhiteboardActivityProps {
   onSelectionChange?: (selection: WhiteboardActivitySelection) => void;
   /** Set only when the academy has "Give turn" switched on; without it the classic game screens show. */
   share?: GameShare;
+  /** True while the learning games want the whole screen. Only for academies with the kids' games on. */
+  onStageChange?: (stage: boolean) => void;
 }
 
 export interface WhiteboardActivitySelection {
@@ -45,7 +47,7 @@ export interface WhiteboardActivitySelection {
  * one hardcoded fruit/letter set (and a fixed "sh" sound hotspot game) every class shared
  * regardless of subject or grade.
  */
-export default function WhiteboardActivity({ activities, mode, onClose, onAllMatched, selection, onSelectionChange, share }: WhiteboardActivityProps) {
+export default function WhiteboardActivity({ activities, mode, onClose, onAllMatched, selection, onSelectionChange, share, onStageChange }: WhiteboardActivityProps) {
   const [activeId, setActiveId] = useState(activities[0]?.id);
   const { games, subjects } = useLearningCatalog();
   const [source, setSource] = useState<"class" | "plugins">("class");
@@ -60,6 +62,11 @@ export default function WhiteboardActivity({ activities, mode, onClose, onAllMat
   const shownSource = shared ? "plugins" : source;
   const state = shared ?? (playing && ownState?.slug === playing.slug ? ownState : playing ? freshState(playing.slug) : null);
   const active = activities.find((a) => a.id === activeId) ?? activities[0];
+  const stage = !!share && shownSource === "plugins";
+  useEffect(() => {
+    onStageChange?.(stage);
+    return () => onStageChange?.(false);
+  }, [stage, onStageChange]);
 
   useEffect(() => primeAudioUnlock(), []);
   useEffect(() => {
@@ -99,12 +106,13 @@ export default function WhiteboardActivity({ activities, mode, onClose, onAllMat
   }, [activities, activeId]);
 
   return (
-    <div className="absolute inset-3 z-20 flex flex-col overflow-hidden rounded-2xl border border-border bg-card/95 p-4 shadow-pop backdrop-blur animate-pop-in sm:inset-6">
+    // On the stage, wide screens keep the right-hand side free for the floating class video.
+    <div className={cn("absolute z-20 flex flex-col overflow-hidden border-border p-4", stage ? "inset-0 bg-card lg:pr-[392px]" : "inset-3 rounded-2xl border bg-card/95 shadow-pop backdrop-blur animate-pop-in sm:inset-6")}>
       <div className="mb-3 flex items-center justify-between gap-2">
         <div className="flex min-w-0 flex-1 items-center gap-1 overflow-x-auto rounded-xl bg-muted p-1">
           {(["class", "plugins"] as const).map((item) => (
             <button key={item} onClick={() => chooseSource(item)} className={cn("shrink-0 rounded-lg px-3 py-1.5 text-xs font-semibold capitalize", shownSource === item ? "bg-card text-primary shadow-soft" : "text-muted-foreground hover:text-foreground")}>
-              {item === "class" ? "Class activities" : `Learning games (${games.length})`}
+              {item === "class" ? "Class activities" : mode === "teacher" ? `Learning games (${games.length})` : "Learning games"}
             </button>
           ))}
         </div>
@@ -155,7 +163,7 @@ export default function WhiteboardActivity({ activities, mode, onClose, onAllMat
       </>}
 
       {shownSource === "plugins" && (playing && state ? (
-        <div>
+        <div className={cn(stage && "mx-auto max-w-3xl [@media(min-width:1700px)_and_(min-height:860px)]:[zoom:1.3]")}>
           <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
             {mode === "teacher" || !shared
               ? <button onClick={() => choosePlugin(null)} className="flex items-center gap-1 text-xs font-semibold text-primary"><ArrowLeft className="h-3.5 w-3.5" /> All learning games</button>
@@ -174,22 +182,29 @@ export default function WhiteboardActivity({ activities, mode, onClose, onAllMat
             onComplete={!shared || share!.myTurn ? onAllMatched : undefined}
           />}
         </div>
+      ) : mode === "student" ? (
+        // Only the teacher picks, so a child gets one clear message instead of a list they can't tap.
+        <div role="status" className="flex h-full flex-col items-center justify-center gap-3 text-center">
+          <Owl className="h-32 w-32 motion-safe:animate-bounce" />
+          <p className="text-2xl font-extrabold">Get ready! 🎈</p>
+          <p className="text-base font-semibold text-muted-foreground">Your teacher is choosing a game.</p>
+        </div>
       ) : (
         <div>
           <div className="mb-4 flex items-start gap-3 rounded-2xl border bg-primary/5 p-4">
             <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-primary/10 text-primary"><Gamepad2 className="h-5 w-5" /></span>
-            <div><p className="text-sm font-bold">{mode === "teacher" ? "Present a learning game" : "Learning games"}</p><p className="mt-0.5 text-xs leading-relaxed text-muted-foreground">{mode === "teacher" ? (share ? "Pick a game. It opens for everyone. Then let each child play their own, or give one child the turn while the others watch." : "Your pick opens for everyone in the meeting. Students hear the prompts and tap their answers, or move the abacus beads.") : "Your teacher picks a game and it opens here for everyone."}</p></div>
+            <div><p className="text-sm font-bold">Present a learning game</p><p className="mt-0.5 text-xs leading-relaxed text-muted-foreground">{share ? "Pick a game. It opens for everyone. Then let each child play their own, or give one child the turn while the others watch." : "Your pick opens for everyone in the meeting. Students hear the prompts and tap their answers, or move the abacus beads."}</p></div>
           </div>
           <label className="relative mb-3 block"><Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" /><input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Search games, e.g. plurals or sounds" aria-label="Search learning games" className="h-10 w-full rounded-lg border bg-background pl-9 pr-3 text-sm" /></label>
           <div role="tablist" aria-label="Subject" className="mb-4 flex gap-1.5 overflow-x-auto pb-1">
             {(["All", ...subjects] as const).map((name) => <button key={name} role="tab" aria-selected={subject === name} onClick={() => setSubject(name)} className={cn("shrink-0 rounded-full border px-3 py-1 text-xs font-semibold transition", subject === name ? "border-primary bg-primary text-primary-foreground" : "bg-background text-muted-foreground hover:text-foreground")}>{name}{name !== "All" && <span className="ml-1 opacity-70">{games.filter((game) => game.category === name).length}</span>}</button>)}
           </div>
           {shown.length === 0 ? <p className="rounded-xl border border-dashed p-6 text-center text-sm text-muted-foreground">No games match. Try another subject or search.</p> : (
-            <div className="grid grid-cols-[repeat(auto-fill,minmax(10.5rem,1fr))] gap-3">
+            <div className={cn("grid gap-3", stage ? "grid-cols-[repeat(auto-fill,minmax(13rem,1fr))]" : "grid-cols-[repeat(auto-fill,minmax(10.5rem,1fr))]")}>
               {shown.map((game) => (
                 <button key={game.slug} onClick={() => mode === "teacher" ? choosePlugin(game) : undefined} disabled={mode !== "teacher"} className="group flex flex-col gap-3 rounded-2xl border bg-background p-4 text-left transition hover:-translate-y-0.5 hover:border-primary hover:shadow-md disabled:cursor-default disabled:hover:translate-y-0 disabled:hover:border-border disabled:hover:shadow-none">
                   <span className="flex items-start justify-between gap-2"><span className={cn("grid h-12 w-12 place-items-center rounded-xl text-2xl", SUBJECT_STYLES[game.category].tile)} aria-hidden="true">{emojiOf(game)}</span><span className={cn("rounded-full px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide", SUBJECT_STYLES[game.category].chip)}>{game.category}</span></span>
-                  <span><b className="line-clamp-2 text-sm leading-snug">{game.title}</b><span className="mt-1 line-clamp-2 block text-xs text-muted-foreground">{game.skill || game.description}</span></span>
+                  <span><b className={cn("line-clamp-2 leading-snug", stage ? "text-base" : "text-sm")}>{game.title}</b><span className="mt-1 line-clamp-2 block text-xs text-muted-foreground">{game.skill || game.description}</span></span>
                   <span className="mt-auto text-[11px] text-muted-foreground">{roundsIn(game)} rounds{game.ageLabel ? ` · ${game.ageLabel}` : ""}</span>
                 </button>
               ))}

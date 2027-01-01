@@ -49,12 +49,11 @@ describe("in-class learning game picker", () => {
     expect(onSelectionChange).toHaveBeenCalledWith(expect.objectContaining({ source: "plugins", pluginId: "plurals" }));
   });
 
-  it("shows students the cards but does not let them pick", () => {
-    const { onSelectionChange } = open("student");
-    const card = screen.getByText("One or Many?").closest("button")!;
-    expect(card.disabled).toBe(true);
-    fireEvent.click(card);
-    expect(onSelectionChange).not.toHaveBeenCalled();
+  it("shows students a waiting screen instead of a list they cannot pick from", () => {
+    open("student", { selection: { source: "plugins" } });
+    expect(screen.getByRole("status").textContent).toMatch(/your teacher is choosing a game/i);
+    expect(screen.queryByText("One or Many?")).toBeNull();
+    expect(screen.queryByRole("textbox", { name: "Search learning games" })).toBeNull();
   });
 
   it("follows the teacher's chosen game and plays it to the end", () => {

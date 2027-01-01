@@ -314,7 +314,8 @@ export default function JitsiLive({
     const el = headerRef.current;
     if (!el || typeof ResizeObserver === "undefined") return;
     const observer = new ResizeObserver(([entry]) => {
-      if (entry) setHeaderHeight(Math.ceil(entry.contentRect.height));
+      // The whole box: contentRect leaves out the padding, which put the top of a full-screen board under the header.
+      if (entry) setHeaderHeight(el.offsetHeight);
     });
     observer.observe(el);
     return () => observer.disconnect();
