@@ -597,6 +597,7 @@ export default function InteractivePanel({ sessionId, mode, displayName, hubToke
             subscribeBoardOps={subscribeBoardOps}
             onMaximizedChange={onBoardMaximizedChange}
             hidden={hidden}
+            inPanel={inCall === false}
             openGames={openGames}
             onGamesOpened={() => setOpenGames(false)}
             onInteraction={() => postEngagement(sessionId, displayName, "WhiteboardInteraction")}

@@ -124,9 +124,11 @@ interface WhiteboardProps {
   onGamesOpened?: () => void;
   /** The panel holding this board is closed. */
   hidden?: boolean;
+  /** Set until this person has joined the video call: the board must not cover the join screen. */
+  inPanel?: boolean;
 }
 
-export default function Whiteboard({ canDraw, mode, activities, gameShare, onActivityComplete, onInteraction, onBoardOp, subscribeBoardOps, onMaximizedChange, openGames, onGamesOpened, hidden }: WhiteboardProps) {
+export default function Whiteboard({ canDraw, mode, activities, gameShare, onActivityComplete, onInteraction, onBoardOp, subscribeBoardOps, onMaximizedChange, openGames, onGamesOpened, hidden, inPanel }: WhiteboardProps) {
   const [pages, setPages] = useState<Page[]>([{ id: nextId(), strokes: [] }]);
   // Mirrors `pages` for the remote-ops subscription below, which deliberately only
   // subscribes once ([subscribeBoardOps], not [pages]) — its closure over `pages` would
@@ -151,7 +153,9 @@ export default function Whiteboard({ canDraw, mode, activities, gameShare, onAct
   const [maximized, setMaximized] = useState(false);
   // Learning games take the whole classroom, on this screen only: in the side panel they were too small to use.
   const [gameStage, setGameStage] = useState(false);
-  const fullScreen = maximized || gameStage;
+  // A refresh replays the teacher's big board and open game before the call is joined, so both wait here.
+  const onStage = gameStage && !inPanel;
+  const fullScreen = (maximized || gameStage) && !inPanel;
   // The one button that actually changes what the WHOLE CLASS sees, not just the local
   // drawer's own view — see the BoardOp "maximize" case's own doc comment above. Only the
   // teacher's toggle broadcasts; a student expanding their own cramped view (e.g. on a
@@ -207,7 +211,7 @@ export default function Whiteboard({ canDraw, mode, activities, gameShare, onAct
   // A teacher's browser recording shows the board when it's maximized (see recording/surfaces).
   // Not while a game covers it: the recording would show an empty board instead of the class.
   const coveredRef = useRef<HTMLCanvasElement>(null);
-  useRecordingSurface(gameStage ? coveredRef : canvasRef, "board");
+  useRecordingSurface(onStage ? coveredRef : canvasRef, "board");
   const containerRef = useRef<HTMLDivElement>(null);
   const drawingRef = useRef(false);
   const draftRef = useRef<Stroke | null>(null);
@@ -585,6 +589,8 @@ export default function Whiteboard({ canDraw, mode, activities, gameShare, onAct
           break;
         case "activitySelection":
           setActivitySelection(op.selection);
+          // A new pick brings the activity back on a screen that had closed it.
+          setShowActivity(true);
           break;
         case "maximize":
           setMaximized(op.value);
@@ -631,7 +637,7 @@ export default function Whiteboard({ canDraw, mode, activities, gameShare, onAct
     // the escape hatch a teacher would reach for to fight a too-small board, so it landing
     // on the same viewport bug undermined the one workaround that should have fixed it.
     <div
-      className={cn("flex h-full flex-col gap-2 p-3", fullScreen && "fixed inset-x-0 bottom-0 z-40 bg-call-surface p-4", gameStage && "p-0 sm:p-0")}
+      className={cn("flex h-full flex-col gap-2 p-3", fullScreen && "fixed inset-x-0 bottom-0 z-40 bg-call-surface p-4", onStage && "p-0 sm:p-0")}
       // Offset below the classroom header (a CSS var JitsiLive measures and exposes —
       // falls back to a close-enough constant for the demo-mode classroom, which doesn't
       // set it) instead of `inset-0`/`h-dvh` covering the whole viewport. The header holds
@@ -641,7 +647,7 @@ export default function Whiteboard({ canDraw, mode, activities, gameShare, onAct
       // currently-live classroom where "get out of this view" should never be a puzzle.
       style={fullScreen ? { top: "var(--classroom-header-h, 64px)" } : undefined}
     >
-      {gameStage ? null : canDraw ? (
+      {onStage ? null : canDraw ? (
         // Dark toolbar chrome matches the rest of the interactive panel (tabs, roster,
         // quiz) — only the canvas below stays a light "paper" surface, so this reads
         // as one dark product with a sheet of paper on it, not two stitched-together UIs.
@@ -879,7 +885,8 @@ export default function Whiteboard({ canDraw, mode, activities, gameShare, onAct
             }}
             onClose={() => toggleActivity(false)}
             onStageChange={setGameStage}
-            hidden={hidden}
+            hidden={hidden || inPanel}
+            inPanel={inPanel}
             onAllMatched={onActivityComplete}
           />
         )}

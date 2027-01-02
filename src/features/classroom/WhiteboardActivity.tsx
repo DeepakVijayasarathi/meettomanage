@@ -34,6 +34,8 @@ interface WhiteboardActivityProps {
   onStageChange?: (stage: boolean) => void;
   /** Still mounted but not on screen, so it must stay silent. */
   hidden?: boolean;
+  /** Not joined to the call yet, so it may not take the whole screen. */
+  inPanel?: boolean;
 }
 
 export interface WhiteboardActivitySelection {
@@ -49,7 +51,7 @@ export interface WhiteboardActivitySelection {
  * one hardcoded fruit/letter set (and a fixed "sh" sound hotspot game) every class shared
  * regardless of subject or grade.
  */
-export default function WhiteboardActivity({ activities, mode, onClose, onAllMatched, selection, onSelectionChange, share, onStageChange, hidden }: WhiteboardActivityProps) {
+export default function WhiteboardActivity({ activities, mode, onClose, onAllMatched, selection, onSelectionChange, share, onStageChange, hidden, inPanel }: WhiteboardActivityProps) {
   const [activeId, setActiveId] = useState(activities[0]?.id);
   const { games, subjects } = useLearningCatalog();
   const [source, setSource] = useState<"class" | "plugins">("class");
@@ -64,7 +66,7 @@ export default function WhiteboardActivity({ activities, mode, onClose, onAllMat
   const shownSource = shared ? "plugins" : source;
   const state = shared ?? (playing && ownState?.slug === playing.slug ? ownState : playing ? freshState(playing.slug) : null);
   const active = activities.find((a) => a.id === activeId) ?? activities[0];
-  const stage = !!share;
+  const stage = !!share && !inPanel;
   useEffect(() => {
     onStageChange?.(stage);
     return () => onStageChange?.(false);
@@ -116,7 +118,8 @@ export default function WhiteboardActivity({ activities, mode, onClose, onAllMat
   return (
     // On the stage, wide screens keep the right-hand side free for the floating class video.
     <div className={cn("absolute z-20 flex flex-col overflow-hidden border-border p-4", stage ? "inset-0 bg-card lg:pr-[392px]" : "inset-3 rounded-2xl border bg-card/95 shadow-pop backdrop-blur animate-pop-in sm:inset-6")}>
-      <div className="mb-3 flex items-center justify-between gap-2">
+      {/* A child only follows the teacher: no tabs or close button to get lost with. */}
+      {!(share && mode === "student") && <div className="mb-3 flex items-center justify-between gap-2">
         <div className="flex min-w-0 flex-1 items-center gap-1 overflow-x-auto rounded-xl bg-muted p-1">
           {(["class", "plugins"] as const).map((item) => (
             <button key={item} onClick={() => chooseSource(item)} className={cn("shrink-0 rounded-lg px-3 py-1.5 text-xs font-semibold capitalize", shownSource === item ? "bg-card text-primary shadow-soft" : "text-muted-foreground hover:text-foreground")}>
@@ -125,7 +128,7 @@ export default function WhiteboardActivity({ activities, mode, onClose, onAllMat
           ))}
         </div>
         <button onClick={() => { leaveShared(); onClose(); }} disabled={mode !== "teacher" && !!shared} aria-label="Close activity" className={cn("rounded-md text-muted-foreground hover:bg-accent hover:text-foreground disabled:hidden", stage ? "inline-flex shrink-0 items-center gap-1.5 border-2 px-4 py-2 text-sm font-bold text-foreground" : "p-1")}><X className="h-4 w-4" />{stage && "Back to class"}</button>
-      </div>
+      </div>}
 
       <div className="min-h-0 flex-1 overflow-y-auto">
       {shownSource === "class" && <div className={cn(stage && "mx-auto max-w-3xl")}>
